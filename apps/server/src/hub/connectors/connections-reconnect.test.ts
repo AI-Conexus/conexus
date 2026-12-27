@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { connectionsOn, linkSankhya, testOf } from './test-connections.ts'
@@ -41,4 +42,26 @@ test('conectar de novo no Sankhya: as chaves novas na mesma ligação', async (t
     credential: fake.credential,
   })
   assert.deepEqual([gone.statusCode, codeOf(gone)], [404, 'CONNECTION_NOT_FOUND'])
+})
+
+test('uma chamada que abriu a chave antiga e esperava a vez não deixa a sessão dela para a chave nova', async (t) => {
+  const { hub, fake, ana, base } = await connectionsOn(t)
+  const old = { ...fake.credential, clientSecret: 'segredo-antigo' }
+  const { connection } = Object((await linkSankhya(hub, ana, base, old)).json())
+  fake.switches.loginDelayMilliseconds = 1000
+  // The first holds the connection's turn at the login; the second has read the old key and waits.
+  const first = testOf(hub, ana, base, connection.id)
+  await sleep(200)
+  const waiting = testOf(hub, ana, base, connection.id)
+  await sleep(200)
+  const again = await call(hub, ana, 'PUT', `${base}/${connection.id}/credential`, {
+    credential: fake.credential,
+  })
+  assert.equal(again.statusCode, 200, again.body)
+  await Promise.all([first, waiting])
+  fake.switches.loginDelayMilliseconds = 0
+
+  const tested = Object((await testOf(hub, ana, base, connection.id)).json())
+
+  assert.deepEqual([tested.result, tested.connection.state], ['WORKING', 'ACTIVE'])
 })
