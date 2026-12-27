@@ -1,10 +1,10 @@
-import type { DeviceKind, ModelAccount, Owner, SignInId } from '@conexus/hub-api'
+import type { DeviceKind, ModelAccount, Owner, SignInId } from '@conexus/contracts'
 import {
   DEVICE_KINDS,
   isDeviceKind,
   ModelAccountId,
   SignInKind as SignInKindSchema,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'

@@ -1,4 +1,4 @@
-import type { CompanyId, LakeTableName, TreatTest } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName, TreatTest } from '@conexus/contracts'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { TreatmentReads } from './models.ts'

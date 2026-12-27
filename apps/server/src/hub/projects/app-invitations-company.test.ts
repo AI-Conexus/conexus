@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { APP_SESSION_HEADER, appHostOf, HostLabel } from '@conexus/hub-api'
+import { APP_SESSION_HEADER, appHostOf, HostLabel } from '@conexus/contracts'
 import { PEDIDOS, sessionOf } from '../apps/test-handoff.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import { CARLA, call, personOn } from '../identity/test-hub.ts'

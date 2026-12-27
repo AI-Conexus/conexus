@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Manifest } from '@conexus/app-contract'
-import { appCheckLogin, appLoginPassword, CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
+import { appCheckLogin, appLoginPassword, CompanyId, PersonId, ProjectId } from '@conexus/contracts'
 import pg from 'pg'
 import type { DatabaseUrl } from '../../platform/database.ts'
 import type { Hub } from '../identity/test-hub.ts'

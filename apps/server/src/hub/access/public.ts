@@ -1,5 +1,5 @@
-import type { CatalogSystem } from '@conexus/hub-api'
-import { OperationId } from '@conexus/hub-api'
+import type { CatalogSystem } from '@conexus/contracts'
+import { OperationId } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import type { Identity, IdentityPorts } from '../identity/public.ts'

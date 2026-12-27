@@ -1,5 +1,5 @@
 import type { AppKeys, Connector, Native } from '@conexus/connectors'
-import type { Revocation } from '@conexus/hub-api'
+import type { Revocation } from '@conexus/contracts'
 import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { OAuthConnector } from './apps.ts'

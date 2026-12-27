@@ -1,5 +1,5 @@
-import type { PersonId, StopTreatmentRunAnswer } from '@conexus/hub-api'
-import { TreatmentRunId } from '@conexus/hub-api'
+import type { PersonId, StopTreatmentRunAnswer } from '@conexus/contracts'
+import { TreatmentRunId } from '@conexus/contracts'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { CopyTasks } from '../../platform/aws.ts'
 import type { Database, Writer } from '../../platform/database.ts'

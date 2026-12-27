@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PersonId } from '@conexus/hub-api'
+import { PersonId } from '@conexus/contracts'
 import { withRoleLock } from '../../platform/test-database.ts'
 import { readerAt } from '../access/test-principal.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from '../connectors/test-connections.ts'

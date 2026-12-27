@@ -1,5 +1,5 @@
-import type { ClientLake, PersonId } from '@conexus/hub-api'
-import { CompanyId } from '@conexus/hub-api'
+import type { ClientLake, PersonId } from '@conexus/contracts'
+import { CompanyId } from '@conexus/contracts'
 import { and, eq, isNull } from 'drizzle-orm'
 import type { AwsAnswer, LakeStacks, LakeTables, Where } from '../../platform/aws.ts'
 import { bucketName, LakeId, StackId } from '../../platform/aws.ts'

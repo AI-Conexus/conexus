@@ -1,4 +1,4 @@
-import type { TableRef } from '@conexus/hub-api'
+import type { TableRef } from '@conexus/contracts'
 import type { ModelName } from './treat-task.ts'
 import { modelNameOf } from './treat-task.ts'
 

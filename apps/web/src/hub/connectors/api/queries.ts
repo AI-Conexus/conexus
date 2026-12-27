@@ -4,7 +4,7 @@ import type {
   ConnectionList,
   ConnectionSlug,
   ProjectId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   answerConnectionLink,
   completeConnectionSignIn,
@@ -25,7 +25,7 @@ import {
   TEST_LONGEST_MS,
   testConnection,
   unlinkConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
 /** The 100 s at which Cloudflare's edge cuts any answer (apps/server/src/platform/http.ts). */

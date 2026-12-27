@@ -1,4 +1,4 @@
-import { LakeTableName } from '@conexus/hub-api'
+import { LakeTableName } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { TreatmentPage } from '../../../hub/treatment/components/treatment-page.tsx'
 import { idOrNotFound } from '../../../platform/hub.ts'

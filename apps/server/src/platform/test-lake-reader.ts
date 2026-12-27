@@ -1,6 +1,6 @@
 import type { TestContext } from 'node:test'
-import type { PersonId } from '@conexus/hub-api'
-import { CompanyId } from '@conexus/hub-api'
+import type { PersonId } from '@conexus/contracts'
+import { CompanyId } from '@conexus/contracts'
 import type { ReaderAccess, ReaderWhere } from './aws.ts'
 import { readersOf } from './aws.ts'
 import { TEST_AWS_ACCOUNT, TEST_AWS_REGION } from './test-aws.ts'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ModelId } from '@conexus/hub-api'
+import { ModelId } from '@conexus/contracts'
 import { modelLabel } from './model-label.ts'
 
 const CASES: readonly [id: string, label: string][] = [

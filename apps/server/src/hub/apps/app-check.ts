@@ -1,6 +1,6 @@
 import type { Statement } from '@conexus/app-contract'
-import type { RowCount } from '@conexus/hub-api'
-import { ROW_COUNT_CAP } from '@conexus/hub-api'
+import type { RowCount } from '@conexus/contracts'
+import { ROW_COUNT_CAP } from '@conexus/contracts'
 import { z } from 'zod'
 import { columnTypeName } from '../../platform/company-postgres.ts'
 import type { AppDatabaseDeps } from './app-database.ts'

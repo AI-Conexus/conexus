@@ -4,7 +4,7 @@ description: What each runtime, library and outside service does inside Conexus;
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
   - "@conexus/agents"
   - "@conexus/app-dispatcher"
   - "@conexus/infra-aws"

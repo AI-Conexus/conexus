@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import * as contract from '@conexus/hub-api'
+import * as contract from '@conexus/contracts'
 import { call, post } from '../identity/test-hub.ts'
 import { codeOf, companyOn } from '../identity/test-library.ts'
 

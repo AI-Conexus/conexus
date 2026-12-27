@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LakeRunId } from '@conexus/hub-api'
+import { LakeRunId } from '@conexus/contracts'
 import {
   AT_REGULAR,
   arrive,

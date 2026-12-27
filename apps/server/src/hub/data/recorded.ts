@@ -6,8 +6,8 @@ import type {
   ReadAnswer,
   ReadRequest,
   TableRef,
-} from '@conexus/hub-api'
-import { companyData } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { companyData } from '@conexus/contracts'
 import type { ReadScreen } from '../../platform/aws.ts'
 import type { Principal } from '../access/public.ts'
 import { catalogOf } from './catalog.ts'

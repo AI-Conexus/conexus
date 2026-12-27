@@ -27,7 +27,7 @@ what a person may use of it follows the [role](../../docs/glossary.md#role) and 
 ([permissions](../access/permissions.md)).
 
 At Ligar the Hub mints the connection's `slug` from its name, unique in the company and never
-changed (`connectionSlugOf` in `packages/hub-api/src/address.ts`; `slugs.ts` takes a company lock).
+changed (`connectionSlugOf` in `packages/contracts/src/identity/address.ts`; `slugs.ts` takes a company lock).
 `getConnectionBySlug` reads a connection by it, with the answer of the read by id.
 
 Connectors declare the names and descriptions they author in `pt-BR` and `en`. The Hub sends

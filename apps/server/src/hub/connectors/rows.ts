@@ -7,8 +7,8 @@ import type {
   OperationId,
   Person,
   ProjectId,
-} from '@conexus/hub-api'
-import { CONNECTION_STATES, ConnectionId, ConnectionSlug, PersonId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { CONNECTION_STATES, ConnectionId, ConnectionSlug, PersonId } from '@conexus/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CloudflareBridges } from '../../platform/cloudflare-bridges.ts'

@@ -1,4 +1,4 @@
-import { getInvitation } from '@conexus/hub-api'
+import { getInvitation } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { failure, libraryFailure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'

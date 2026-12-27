@@ -4,7 +4,7 @@ description: Companies, people, sign-in and invitations on Better Auth's organiz
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
 code:
   - apps/server/src/hub/identity/
   - apps/web/src/hub/identity/
@@ -53,7 +53,7 @@ The operator is not a member of that company.
 ### Readable names
 
 The owner chooses the company's nickname once. It may not be a word of the Conexus, the first word
-of a Hub screen included (`RESERVED_NICKNAMES` in `packages/hub-api/src/address.ts`, held to the
+of a Hub screen included (`RESERVED_NICKNAMES` in `packages/contracts/src/identity/address.ts`, held to the
 route tree by [`reserved-words.test.tsx`](../../apps/web/src/config/reserved-words.test.tsx)).
 `getCompanyByNickname` reads a company by it, and `getProjectByName` reads a
 [Project](../../docs/glossary.md#project) by the name part of its app's label (`addressName`, `null`

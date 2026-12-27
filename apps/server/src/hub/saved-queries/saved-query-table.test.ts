@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { CompanyId, PersonId, QUERY_SQL_MAX } from '@conexus/hub-api'
+import { CompanyId, PersonId, QUERY_SQL_MAX } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { createTestDatabase } from '../../platform/test-database.ts'
 

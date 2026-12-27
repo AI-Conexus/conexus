@@ -6,7 +6,7 @@ import type {
   LakeCatalog,
   LakeRun,
   LakeTablesOfConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { copyingEntry } from '../utils/data-systems.ts'

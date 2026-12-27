@@ -1,5 +1,5 @@
-import type { TableReader } from '@conexus/hub-api'
-import { TABLE_MOVE_REFUSALS } from '@conexus/hub-api'
+import type { TableReader } from '@conexus/contracts'
+import { TABLE_MOVE_REFUSALS } from '@conexus/contracts'
 import type { QueryKey, UseQueryResult } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CircleAlertIcon, CornerDownRightIcon } from 'lucide-react'

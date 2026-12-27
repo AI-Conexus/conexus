@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { CompanyId } from '@conexus/hub-api'
+import { CompanyId } from '@conexus/contracts'
 import {
   BUCKET_PREFIX,
   COPY_LOGS,

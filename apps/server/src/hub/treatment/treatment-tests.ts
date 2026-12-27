@@ -1,5 +1,5 @@
-import type { ConnectionId, LakeTableName, ModelRunView } from '@conexus/hub-api'
-import { TestView, TreatTest } from '@conexus/hub-api'
+import type { ConnectionId, LakeTableName, ModelRunView } from '@conexus/contracts'
+import { TestView, TreatTest } from '@conexus/contracts'
 import type { MoldTest } from '../connectors/public.ts'
 
 /** A copied table that has a mold, as `models.ts` reads it. */

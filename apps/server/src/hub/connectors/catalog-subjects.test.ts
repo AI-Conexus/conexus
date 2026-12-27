@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CONNECTORS, TEXT_LANGUAGES as KIT_LANGUAGES } from '@conexus/connectors'
-import { TEXT_LANGUAGES } from '@conexus/hub-api'
+import { TEXT_LANGUAGES } from '@conexus/contracts'
 import { connectorEntryOf, subjectsOf } from './public.ts'
 import { appsOf } from './test-connections.ts'
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ConnectionId, LakeRunFailureCode, LakeRunId } from '@conexus/hub-api'
+import type { ConnectionId, LakeRunFailureCode, LakeRunId } from '@conexus/contracts'
 import type { LakeRunOn } from './test-lake-run.ts'
 import { lakeRunOn, queued } from './test-lake-run.ts'
 

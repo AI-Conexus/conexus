@@ -1,5 +1,5 @@
-import type { CompanyId, ModelFallback, ModelId, Provider } from '@conexus/hub-api'
-import { MODEL_FALLBACK_MAX_LENGTH, setModelFallback } from '@conexus/hub-api'
+import type { CompanyId, ModelFallback, ModelId, Provider } from '@conexus/contracts'
+import { MODEL_FALLBACK_MAX_LENGTH, setModelFallback } from '@conexus/contracts'
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'

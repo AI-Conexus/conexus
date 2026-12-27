@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
-import { LakeCopyState } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
+import { LakeCopyState } from '@conexus/contracts'
 import type { CommandTx } from '../../platform/database.ts'
 import type { EditTx } from '../../platform/edit.ts'
 import type { CopyTable } from '../connectors/public.ts'

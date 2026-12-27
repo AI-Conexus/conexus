@@ -1,4 +1,4 @@
-import type { CompanyId, TreatmentRunId } from '@conexus/hub-api'
+import type { CompanyId, TreatmentRunId } from '@conexus/contracts'
 import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyTasks, LakeTables } from '../../platform/aws.ts'

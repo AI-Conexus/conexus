@@ -1,6 +1,6 @@
 import { connectorOf, portugueseOf } from '@conexus/connectors'
-import type { ConnectionId } from '@conexus/hub-api'
-import { ConnectionId as ConnectionIdSchema, OperationId } from '@conexus/hub-api'
+import type { ConnectionId } from '@conexus/contracts'
+import { ConnectionId as ConnectionIdSchema, OperationId } from '@conexus/contracts'
 import { z } from 'zod'
 
 export type KitRead = Readonly<{

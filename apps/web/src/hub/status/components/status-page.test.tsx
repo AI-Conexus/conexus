@@ -1,4 +1,4 @@
-import { HubStatus } from '@conexus/hub-api'
+import { HubStatus } from '@conexus/contracts'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render, screen, within } from '@testing-library/react'

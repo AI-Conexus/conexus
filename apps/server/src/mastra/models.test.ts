@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CompanyId, PersonId } from '@conexus/hub-api'
+import { CompanyId, PersonId } from '@conexus/contracts'
 import { RequestContext } from '@mastra/core/request-context'
 import { company, connect, queueDeps } from '../harness/model-accounts/test-defaults.ts'
 import { resourceIdOf } from '../hub/conversations/public.ts'

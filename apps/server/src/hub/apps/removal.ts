@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { AppVersionId, appCheckWorkerOf, appWorkerOf, ProjectId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { AppVersionId, appCheckWorkerOf, appWorkerOf, ProjectId } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { CloudflareApps } from '../../platform/cloudflare.ts'
 import { removeWorkers } from '../../platform/cloudflare.ts'

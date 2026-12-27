@@ -1,5 +1,5 @@
 import { APIError } from '@better-auth/core/error'
-import { COMPANY_CODES } from '@conexus/hub-api'
+import { COMPANY_CODES } from '@conexus/contracts'
 
 /**
  * A member holds one role: the library accepts a list and stores it comma-joined, whose

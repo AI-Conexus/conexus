@@ -6,7 +6,7 @@ import type {
   OfProject,
   ProjectAccess,
   ProjectConnections,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { violatedConstraint, violatedReference } from '../../platform/database.ts'

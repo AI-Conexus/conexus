@@ -1,5 +1,5 @@
-import type { AppEnvironment, AppHost } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
+import type { AppEnvironment, AppHost } from '@conexus/contracts'
+import { FAILURES } from '@conexus/contracts'
 import { base64Of, sha256Of } from './digest.ts'
 import { frameAncestorOf, withSecurityHeaders } from './headers.ts'
 import type { NoAnswerReason } from './hub.ts'

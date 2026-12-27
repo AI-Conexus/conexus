@@ -16,7 +16,7 @@ import {
 } from '@aws-sdk/client-s3tables'
 import { DeleteMessageCommand, ReceiveMessageCommand } from '@aws-sdk/client-sqs'
 import { DeleteParameterCommand, PutParameterCommand } from '@aws-sdk/client-ssm'
-import { LakeRunId } from '@conexus/hub-api'
+import { LakeRunId } from '@conexus/contracts'
 import { z } from 'zod'
 import {
   putRunInput,

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, ConnectionId, GrantTo, LakeLayer } from '@conexus/hub-api'
-import { ConnectionAccess, LakeAccess, PersonId, TeamId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, GrantTo, LakeLayer } from '@conexus/contracts'
+import { ConnectionAccess, LakeAccess, PersonId, TeamId } from '@conexus/contracts'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, or } from 'drizzle-orm'
 import { dataGrant } from './tables.ts'

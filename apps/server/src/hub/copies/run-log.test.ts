@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DataRunLog } from '@conexus/hub-api'
+import { DataRunLog } from '@conexus/contracts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'

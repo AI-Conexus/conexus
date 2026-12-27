@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
-import { CompanyId } from '@conexus/hub-api'
+import { CompanyId } from '@conexus/contracts'
 import { CARLA, post } from '../../../hub/identity/test-hub.ts'
 import { codeOf, memberOn, plantCompany } from '../../../hub/identity/test-library.ts'
 import { ACCESS, ACCOUNT_ID, REFRESH, USER_CODE } from '../../../platform/test-openai-codex.ts'

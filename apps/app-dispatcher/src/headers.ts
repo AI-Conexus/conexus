@@ -1,6 +1,6 @@
 import { appContentSecurityPolicy } from '@conexus/app-contract'
-import type { AppEnvironment } from '@conexus/hub-api'
-import { APP_SESSION_COOKIE, APP_SESSION_HEADER } from '@conexus/hub-api'
+import type { AppEnvironment } from '@conexus/contracts'
+import { APP_SESSION_COOKIE, APP_SESSION_HEADER } from '@conexus/contracts'
 
 /**
  * The dispatcher's own cookies on an app's host, `APP_SESSION_COOKIE` among them; the app never reads

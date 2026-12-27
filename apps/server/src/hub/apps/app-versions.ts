@@ -1,5 +1,5 @@
-import type { CompanyId, Person, PersonId, PreviewData, ProjectId, RunId } from '@conexus/hub-api'
-import { PreviewFailure } from '@conexus/hub-api'
+import type { CompanyId, Person, PersonId, PreviewData, ProjectId, RunId } from '@conexus/contracts'
+import { PreviewFailure } from '@conexus/contracts'
 import { databaseFailure } from '../../platform/database.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { PublishDeps } from './live.ts'

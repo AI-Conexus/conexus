@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ActAnswer, Catalog } from '@conexus/hub-api'
+import { ActAnswer, Catalog } from '@conexus/contracts'
 import { LANCAR, ORDER, placedAnswer } from '../connectors/test-write.ts'
 import { turnWorld } from './test-turn.ts'
 

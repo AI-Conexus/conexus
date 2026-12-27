@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { LAKE_COPY_TABLES_MAX, LakeTablesOfConnection, SourceTableId } from '@conexus/hub-api'
+import { LAKE_COPY_TABLES_MAX, LakeTablesOfConnection, SourceTableId } from '@conexus/contracts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'

@@ -1,5 +1,5 @@
-import type { NoticedConnection, NoticedTable } from '@conexus/hub-api'
-import { NotificationRow } from '@conexus/hub-api'
+import type { NoticedConnection, NoticedTable } from '@conexus/contracts'
+import { NotificationRow } from '@conexus/contracts'
 import type { notification } from './tables.ts'
 
 type Stored = typeof notification.$inferSelect

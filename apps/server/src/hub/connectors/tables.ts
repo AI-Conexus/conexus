@@ -1,5 +1,5 @@
-import type { LocalizedText } from '@conexus/hub-api'
-import { CONNECTION_STATES, DATABASE_REACH_KINDS } from '@conexus/hub-api'
+import type { LocalizedText } from '@conexus/contracts'
+import { CONNECTION_STATES, DATABASE_REACH_KINDS } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import {
   boolean,

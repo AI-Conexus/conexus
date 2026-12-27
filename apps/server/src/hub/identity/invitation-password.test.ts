@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Email } from '@conexus/hub-api'
+import { Email } from '@conexus/contracts'
 import type { Hub } from './test-hub.ts'
 import { Failure, hubOn, INVITEE, id, SESSION_COOKIE } from './test-hub.ts'
 import { acceptInvitation, codeOf, companyOn, libraryCall } from './test-library.ts'

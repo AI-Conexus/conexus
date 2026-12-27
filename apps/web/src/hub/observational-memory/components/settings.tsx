@@ -1,4 +1,4 @@
-import { ModelId } from '@conexus/hub-api'
+import { ModelId } from '@conexus/contracts'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'

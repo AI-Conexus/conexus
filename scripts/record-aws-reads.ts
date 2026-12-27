@@ -19,7 +19,7 @@ import {
   StopQueryExecutionCommand,
 } from '@aws-sdk/client-athena'
 import { fromTemporaryCredentials } from '@aws-sdk/credential-providers'
-import { LakeTableName } from '@conexus/hub-api'
+import { LakeTableName } from '@conexus/contracts'
 import { z } from 'zod'
 import { athenaCatalogName, LakeId, workgroupName } from '../apps/server/src/platform/aws-names.ts'
 import { policyOf } from '../apps/server/src/platform/aws-reader.ts'

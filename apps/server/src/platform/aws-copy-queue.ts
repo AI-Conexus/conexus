@@ -4,7 +4,7 @@ import {
   RenameTableCommand,
 } from '@aws-sdk/client-s3tables'
 import { DeleteMessageCommand, ReceiveMessageCommand } from '@aws-sdk/client-sqs'
-import type { ConnectionId } from '@conexus/hub-api'
+import type { ConnectionId } from '@conexus/contracts'
 import { z } from 'zod'
 import type { LakeId } from './aws-names.ts'
 import { bucketName } from './aws-names.ts'

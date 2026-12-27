@@ -1,12 +1,12 @@
 import type { CallerAccess } from '@conexus/app-contract'
-import type { AppEntry, AppEnvironment, CompanyId, HostLabel, PersonId } from '@conexus/hub-api'
+import type { AppEntry, AppEnvironment, CompanyId, HostLabel, PersonId } from '@conexus/contracts'
 import {
   appHostOf,
   CompanyId as CompanyIdSchema,
   HostLabel as HostLabelSchema,
   ProjectId,
   previewHostOf,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, exists, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'

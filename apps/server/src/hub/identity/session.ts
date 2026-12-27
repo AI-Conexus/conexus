@@ -1,4 +1,4 @@
-import { Person, PersonId } from '@conexus/hub-api'
+import { Person, PersonId } from '@conexus/contracts'
 import { and, eq, gt, sql } from 'drizzle-orm'
 import type { SessionReader } from '../../platform/access.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'

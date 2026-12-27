@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import type { AwsAnswer, LakeId, LakeTables, Where } from '../../platform/aws.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'

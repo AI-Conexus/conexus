@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
-import { ProjectId } from '@conexus/hub-api'
+import { ProjectId } from '@conexus/contracts'
 import { appTablesOf } from '../../platform/test-company-postgres.ts'
 import { ANA_OWNER, BRUNO, CARLA, call, post } from '../identity/test-hub.ts'
 import { codeOf, memberOn, removeMemberOf } from '../identity/test-library.ts'

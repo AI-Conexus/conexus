@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { unlinkConnection } from '@conexus/hub-api'
+import { unlinkConnection } from '@conexus/contracts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
 import { COMPANY } from './src/platform/fixtures.ts'

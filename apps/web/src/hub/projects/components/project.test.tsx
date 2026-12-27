@@ -1,4 +1,4 @@
-import { deleteProject } from '@conexus/hub-api'
+import { deleteProject } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

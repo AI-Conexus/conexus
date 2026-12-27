@@ -1,4 +1,4 @@
-import { ConnectionId } from '@conexus/hub-api'
+import { ConnectionId } from '@conexus/contracts'
 import { z } from 'zod'
 import type { Caller, CloudflareAnswer, Sent } from './cloudflare.ts'
 import { CLOUDFLARE_DEADLINE_MS, refused, send } from './cloudflare.ts'

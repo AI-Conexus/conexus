@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { IncomingMessage, ServerResponse } from 'node:http'
 import type { Socket } from 'node:net'
 import { join } from 'node:path'
-import type { DeclaredOperation, FailureCode, Operation, Person } from '@conexus/hub-api'
+import type { DeclaredOperation, FailureCode, Operation, Person } from '@conexus/contracts'
 import {
   ATTEMPT_KEY_HEADER,
   AttemptKey,
@@ -11,7 +11,7 @@ import {
   PROBLEM_MEDIA_TYPE,
   Problem,
   phraseOf,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import fastifyHelmet from '@fastify/helmet'
 import fastifyRateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'

@@ -1,6 +1,6 @@
 import type { TableDeclaration, TableMode } from '@conexus/connectors'
 import { listedOf, sourceOf, startDateLimits } from '@conexus/connectors'
-import type { LocalizedText } from '@conexus/hub-api'
+import type { LocalizedText } from '@conexus/contracts'
 
 /** A copied column's description as a screen shows it, from the column as the copy stored it. */
 export type ColumnDescription = (

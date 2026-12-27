@@ -12,7 +12,7 @@ import {
   listLakeTables,
   listTreatedTables,
   readCompanyData,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { createHarness, DESKTOP, ok, sessionReply } from './layout-harness.ts'
 import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'

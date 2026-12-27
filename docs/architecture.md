@@ -130,7 +130,7 @@ apps/
   extraction/          copy tasks, Python
 infra/aws/             the CDK platform
 packages/
-  hub-api/             the shape of the Hub's routes
+  contracts/           the Hub's operations, by domain
   client/              the Hub's typed client
   app-contract/        the generated app's contract, versioned
   agents/              agents

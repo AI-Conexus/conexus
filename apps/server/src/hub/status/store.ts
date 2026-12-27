@@ -1,4 +1,4 @@
-import { Version } from '@conexus/hub-api'
+import { Version } from '@conexus/contracts'
 import { desc } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/zod'
 import type { z } from 'zod'

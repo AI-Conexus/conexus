@@ -65,7 +65,7 @@
     "apps/web/refusal-view.layout.test.ts",
     "apps/web/gone-target.layout.test.ts",
     "apps/web/src/hub/model-accounts/components/rename-refusal.test.tsx",
-    "packages/hub-api/src/lake-marks.test.ts",
+    "packages/contracts/src/access/lake-marks.test.ts",
     "apps/web/src/hub/access/utils/reach.test.ts",
     "apps/web/src/hub/apps/components/app-refused.test.tsx",
     "apps/web/src/hub/connectors/components/lake-copied-changed.test.tsx",
@@ -798,15 +798,15 @@
       "name": "recusado antes de qualquer chamada"
     },
     {
-      "file": "packages/hub-api/src/address.test.ts",
+      "file": "packages/contracts/src/identity/address.test.ts",
       "name": "endereço: o nome sem acento, minúsculo, cada trecho de outro caractere um hífen"
     },
     {
-      "file": "packages/hub-api/src/company-data.test.ts",
+      "file": "packages/contracts/src/data/company-data.test.ts",
       "name": "uma tabela que o papel não lê não aparece no catálogo e pedir pelo nome responde NOT_IN_CATALOG sem pedir linhas"
     },
     {
-      "file": "packages/hub-api/src/company-data.test.ts",
+      "file": "packages/contracts/src/data/company-data.test.ts",
       "name": "uma consulta que nomeia a tabela que o papel não lê responde NOT_IN_CATALOG e não devolve linha"
     },
     {

@@ -1,5 +1,5 @@
-import type { CompanyId, ConnectionId, ConnectorId } from '@conexus/hub-api'
-import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, ConnectorId } from '@conexus/contracts'
+import { ConnectionId as ConnectionIdSchema } from '@conexus/contracts'
 import type { Database } from '../../platform/database.ts'
 import { transactionLock } from '../../platform/database.ts'
 import type { CopySource, CopyTable } from '../connectors/public.ts'

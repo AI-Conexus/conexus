@@ -1,14 +1,14 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { AccountOf, ConnectorId, GrantAnswered } from '@conexus/connectors'
 import { authorizeUrl, codeRequest, connectorOf } from '@conexus/connectors'
-import type { Connection, SignInCompleted } from '@conexus/hub-api'
+import type { Connection, SignInCompleted } from '@conexus/contracts'
 import {
   ConnectionId,
   ConnectionName,
   ConnectionSignInId,
   GRANT_DEADLINE_MS,
   REDIRECT_PATH,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, eq, lte, sql } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { violatedConstraint } from '../../platform/database.ts'

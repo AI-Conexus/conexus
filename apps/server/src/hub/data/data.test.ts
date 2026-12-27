@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Catalog, OperationId, PersonId } from '@conexus/hub-api'
+import { Catalog, OperationId, PersonId } from '@conexus/contracts'
 import { unreachableDatabase } from '../../platform/test-database.ts'
 import type { Place } from '../access/public.ts'
 import { createAccess } from '../access/public.ts'

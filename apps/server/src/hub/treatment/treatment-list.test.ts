@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { listTreatedTableRuns, ProposedTreatment } from '@conexus/hub-api'
+import { listTreatedTableRuns, ProposedTreatment } from '@conexus/contracts'
 import type { Connector } from '../connectors/public.ts'
 import { CONNECTORS } from '../connectors/public.ts'
 import { EARLIER_TEMPLATE } from '../copies/test-lake-copy.ts'

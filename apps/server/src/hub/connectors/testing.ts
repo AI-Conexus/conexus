@@ -1,5 +1,5 @@
 import { AccountRef } from '@conexus/connectors'
-import type { CompanyId, ConnectionId, TestResult } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, TestResult } from '@conexus/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'

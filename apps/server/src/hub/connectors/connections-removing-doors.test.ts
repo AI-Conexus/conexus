@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
-import { SourceTableId } from '@conexus/hub-api'
+import { SourceTableId } from '@conexus/contracts'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, runsOf } from '../copies/test-lake-copy.ts'
 import { discovering } from '../copies/test-lake-database.ts'

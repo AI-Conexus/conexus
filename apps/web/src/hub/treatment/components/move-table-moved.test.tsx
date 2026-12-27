@@ -1,4 +1,4 @@
-import { FAILURES } from '@conexus/hub-api'
+import { FAILURES } from '@conexus/contracts'
 import { focusManager } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

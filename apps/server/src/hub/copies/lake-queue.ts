@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { CompanyId } from '@conexus/hub-api'
-import { LakeRunId, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { LakeRunId, SYSTEM_MESSAGE_MAX } from '@conexus/contracts'
 import { eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyQueue, CopyTasks } from '../../platform/aws.ts'

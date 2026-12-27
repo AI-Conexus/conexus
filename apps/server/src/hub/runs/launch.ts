@@ -1,4 +1,4 @@
-import type { LakeRunId, TreatmentRunId } from '@conexus/hub-api'
+import type { LakeRunId, TreatmentRunId } from '@conexus/contracts'
 import type { AwsAnswer, CopyTasks, Where } from '../../platform/aws.ts'
 import { TaskArn } from '../../platform/aws.ts'
 import { databaseFailure } from '../../platform/database.ts'

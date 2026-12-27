@@ -1,5 +1,5 @@
-import type { CompanyId, PersonId, ProjectId, RowCount } from '@conexus/hub-api'
-import { AppTableName, ROW_COUNT_CAP } from '@conexus/hub-api'
+import type { CompanyId, PersonId, ProjectId, RowCount } from '@conexus/contracts'
+import { AppTableName, ROW_COUNT_CAP } from '@conexus/contracts'
 import { z } from 'zod'
 import { quoted } from '../../platform/app-sql.ts'
 import { Failure } from '../../platform/failure.ts'

@@ -1,4 +1,4 @@
-import type { Connection, LakeLayer } from '@conexus/hub-api'
+import type { Connection, LakeLayer } from '@conexus/contracts'
 import {
   ConnectionId,
   LAKE_LAYERS,
@@ -14,7 +14,7 @@ import {
   ModelRunView,
   readCompanyData,
   TreatedTables,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

@@ -1,4 +1,4 @@
-import { CompanyId, ConnectionList, ProjectConnections, ProjectId } from '@conexus/hub-api'
+import { CompanyId, ConnectionList, ProjectConnections, ProjectId } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'

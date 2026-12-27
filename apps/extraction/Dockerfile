@@ -23,7 +23,7 @@ COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY apps/app-dispatcher/package.json apps/app-dispatcher/
 COPY apps/extraction/tap/package.json apps/extraction/tap/
-COPY packages/hub-api/package.json packages/hub-api/
+COPY packages/contracts/package.json packages/contracts/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/

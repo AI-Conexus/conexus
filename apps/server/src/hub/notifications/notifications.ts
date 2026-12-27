@@ -1,5 +1,5 @@
-import type { CompanyId, NotificationId, Person } from '@conexus/hub-api'
-import { ConnectionId } from '@conexus/hub-api'
+import type { CompanyId, NotificationId, Person } from '@conexus/contracts'
+import { ConnectionId } from '@conexus/contracts'
 import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import type { PublicOrigin } from '../../platform/config.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'

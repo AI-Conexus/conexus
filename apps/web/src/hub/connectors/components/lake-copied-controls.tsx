@@ -1,4 +1,4 @@
-import type { LakeFullRead, LakeInterval, LakeTablesOfConnection } from '@conexus/hub-api'
+import type { LakeFullRead, LakeInterval, LakeTablesOfConnection } from '@conexus/contracts'
 import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

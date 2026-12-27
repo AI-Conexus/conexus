@@ -1,4 +1,4 @@
-import type { ConnectorEntry } from '@conexus/hub-api'
+import type { ConnectorEntry } from '@conexus/contracts'
 import { cn } from '../../../platform/cn.ts'
 
 /**

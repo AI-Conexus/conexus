@@ -1,4 +1,4 @@
-import { DATA_READ_AGENTS, DATA_READ_VERBS } from '@conexus/hub-api'
+import { DATA_READ_AGENTS, DATA_READ_VERBS } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import {
   check,

@@ -1,5 +1,5 @@
-import type { LakeTableName } from '@conexus/hub-api'
-import { TableRef } from '@conexus/hub-api'
+import type { LakeTableName } from '@conexus/contracts'
+import { TableRef } from '@conexus/contracts'
 import { z } from 'zod'
 import type { Named } from '../../platform/failure.ts'
 import {

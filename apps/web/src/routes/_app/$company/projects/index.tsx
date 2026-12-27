@@ -1,4 +1,4 @@
-import { listProjects } from '@conexus/hub-api'
+import { listProjects } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { projectsQuery } from '../../../../hub/projects/api/queries.ts'

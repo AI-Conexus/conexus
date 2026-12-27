@@ -6,8 +6,8 @@ import type {
   LakeTableId,
   ListedFolder,
   TreatmentModelId,
-} from '@conexus/hub-api'
-import { setLakeAccess } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { setLakeAccess } from '@conexus/contracts'
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useState } from 'react'

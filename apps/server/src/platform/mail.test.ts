@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { Email } from '@conexus/hub-api'
+import { Email } from '@conexus/contracts'
 import { createMail } from './mail.ts'
 import { testConfig, unreachableDatabaseUrl } from './test-database.ts'
 

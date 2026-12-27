@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SourceTableId } from '@conexus/hub-api'
+import { SourceTableId } from '@conexus/contracts'
 import { z } from 'zod'
 import {
   busiestSecond,

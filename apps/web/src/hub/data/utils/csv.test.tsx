@@ -1,5 +1,5 @@
-import type { DataReadEntry } from '@conexus/hub-api'
-import { DataReadEntry as Entry } from '@conexus/hub-api'
+import type { DataReadEntry } from '@conexus/contracts'
+import { DataReadEntry as Entry } from '@conexus/contracts'
 import { expect, test } from 'vitest'
 import type { z } from 'zod'
 import { readsCsv } from './csv.ts'

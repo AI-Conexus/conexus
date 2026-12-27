@@ -1,4 +1,4 @@
-import type { LakeInterval } from '@conexus/hub-api'
+import type { LakeInterval } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import { Field } from '../../../components/ui/field.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'

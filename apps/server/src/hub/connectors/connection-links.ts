@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { ClientCredentialsAuth, Connector } from '@conexus/connectors'
 import { connectorOf } from '@conexus/connectors'
-import type { ConnectionId, ConnectionLink } from '@conexus/hub-api'
+import type { ConnectionId, ConnectionLink } from '@conexus/contracts'
 import {
   CONNECTION_LINK_MINUTES,
   CompanyId,
@@ -9,7 +9,7 @@ import {
   ConnectionLinkPage,
   ConnectionName,
   PersonId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx } from '../../platform/database.ts'

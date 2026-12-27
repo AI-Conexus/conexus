@@ -1,4 +1,4 @@
-import type { Email } from '@conexus/hub-api'
+import type { Email } from '@conexus/contracts'
 import { z } from 'zod'
 import { cappedText } from './capped-text.ts'
 import type { Config } from './config.ts'

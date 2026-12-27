@@ -4,7 +4,7 @@ description: What the Hub's screens, a company's apps and the agents' contract r
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
 code:
   - apps/server/src/hub/data/
   - apps/server/src/hub/saved-queries/
@@ -86,7 +86,7 @@ what was published to it, and publishing checked the publisher.
 ### The agents' contract
 
 [`hub/data`](../../apps/server/src/hub/data/) binds the contract `CompanyData`
-([`company-data.ts`](../../packages/hub-api/src/company-data.ts)) to who asks and where:
+([`company-data.ts`](../../packages/contracts/src/data/company-data.ts)) to who asks and where:
 
 - `catalog.ts` lists the systems the principal may use ([permissions](../access/permissions.md))
   and the lake tables the person reads, or `CATALOG_UNAVAILABLE`.
@@ -158,7 +158,7 @@ calls the contract.
 A new kind of read goes through `hub/data` or leaves its line with the same writer, `recordRead`.
 A new column of the record changes [`tables.ts`](../../apps/server/src/hub/data/tables.ts) with a
 migration, with `record.ts`, `reads.ts` and the wire shape in
-[`data-reads.ts`](../../packages/hub-api/src/data-reads.ts).
+[`data-reads.ts`](../../packages/contracts/src/data/data-reads.ts).
 
 ## Decisions and rules
 

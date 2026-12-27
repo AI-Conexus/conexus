@@ -4,7 +4,7 @@
 // update and a resource only declares. A handler cannot answer without it (`Compared`), and a writer
 // that takes `EditTx` runs nowhere else. A resource imports from edit.ts: who opens the piece is
 // held by dependency-cruiser, so no resource states for itself what its author saw.
-import { same } from '@conexus/hub-api'
+import { same } from '@conexus/contracts'
 import type { z } from 'zod'
 import type { CommandTx } from './database.ts'
 import { Failure } from './failure.ts'

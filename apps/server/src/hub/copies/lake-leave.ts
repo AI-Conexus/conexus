@@ -1,5 +1,5 @@
-import type { CompanyId, ConnectionId } from '@conexus/hub-api'
-import { ConnectionId as ConnectionIdSchema, LakeRunId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId } from '@conexus/contracts'
+import { ConnectionId as ConnectionIdSchema, LakeRunId } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { TaskArn, Where } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'

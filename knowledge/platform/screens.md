@@ -3,7 +3,7 @@ title: The screens
 description: The Hub's screens, with one route file per address, the pieces in components/, the data layer on TanStack Query and the build.
 packages:
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
   - "@conexus/client"
 code:
   - apps/web/src/routes/

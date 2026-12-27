@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { APP_SESSION_HEADER, appLogin, dataSchema, ProjectId, publishLogin } from '@conexus/hub-api'
+import {
+  APP_SESSION_HEADER,
+  appLogin,
+  dataSchema,
+  ProjectId,
+  publishLogin,
+} from '@conexus/contracts'
 import { forgetPublishedPlace, queryAsLogin } from '../../platform/test-app-logins.ts'
 import {
   appLoginsOf,

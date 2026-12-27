@@ -1,5 +1,5 @@
-import type { LakeTablesOfConnection } from '@conexus/hub-api'
-import { LakeRun, LakeTablesOfConnection as View } from '@conexus/hub-api'
+import type { LakeTablesOfConnection } from '@conexus/contracts'
+import { LakeRun, LakeTablesOfConnection as View } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, http } from 'msw'
 import { expect, test } from 'vitest'

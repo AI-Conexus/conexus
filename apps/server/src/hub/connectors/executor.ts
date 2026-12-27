@@ -23,7 +23,7 @@ import {
   revokeRequest,
   toRequest,
 } from '@conexus/connectors'
-import type { ConnectionId } from '@conexus/hub-api'
+import type { ConnectionId } from '@conexus/contracts'
 import { z } from 'zod'
 import { Failure } from '../../platform/failure.ts'
 import type { Credential } from '../../platform/seal.ts'

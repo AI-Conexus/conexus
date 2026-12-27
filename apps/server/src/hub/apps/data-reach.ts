@@ -1,6 +1,6 @@
 import type { Manifest } from '@conexus/app-contract'
-import type { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
-import { dataSchema } from '@conexus/hub-api'
+import type { CompanyId, PersonId, ProjectId } from '@conexus/contracts'
+import { dataSchema } from '@conexus/contracts'
 import type { ReadTx } from '../../platform/database.ts'
 import { NEON_CALL_BUDGET_MS } from '../../platform/neon.ts'
 import type { IdentityPorts } from '../identity/public.ts'

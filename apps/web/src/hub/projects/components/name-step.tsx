@@ -1,5 +1,5 @@
-import type { CompanyDetail, Project } from '@conexus/hub-api'
-import { appHostOf, createProject, hostLabelOf, PROJECT_NAME_MAX_LENGTH } from '@conexus/hub-api'
+import type { CompanyDetail, Project } from '@conexus/contracts'
+import { appHostOf, createProject, hostLabelOf, PROJECT_NAME_MAX_LENGTH } from '@conexus/contracts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'

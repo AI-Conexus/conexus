@@ -1,5 +1,5 @@
-import type { Connection as ConnectionOf } from '@conexus/hub-api'
-import { Connection, ConnectorEntry, TestResult } from '@conexus/hub-api'
+import type { Connection as ConnectionOf } from '@conexus/contracts'
+import { Connection, ConnectorEntry, TestResult } from '@conexus/contracts'
 import { ANA } from '../../../platform/fixtures.ts'
 import { SANKHYA_SUBJECTS } from '../../../platform/test-kit.ts'
 

@@ -14,8 +14,8 @@ import type {
   ConnectorId,
   LakeUnavailable,
   LocalizedText,
-} from '@conexus/hub-api'
-import { LAKE_TABLE_NAME_PATTERN } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LAKE_TABLE_NAME_PATTERN } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

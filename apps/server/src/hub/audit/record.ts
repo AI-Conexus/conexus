@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { AdminEntry, CompanyId, PersonId } from '@conexus/hub-api'
+import type { AdminEntry, CompanyId, PersonId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'

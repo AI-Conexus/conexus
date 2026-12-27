@@ -1,4 +1,4 @@
-import { getCompany, listSavedQueries } from '@conexus/hub-api'
+import { getCompany, listSavedQueries } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { serve } from '../../platform/http.ts'
 import type { Door } from './door.ts'

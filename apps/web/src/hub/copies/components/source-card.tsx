@@ -1,4 +1,4 @@
-import type { CompanyId, LakeTableSummary } from '@conexus/hub-api'
+import type { CompanyId, LakeTableSummary } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { SystemCard, systemCardLink } from '../../../components/system-card.tsx'

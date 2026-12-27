@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import type { CompanyId } from '@conexus/hub-api'
-import { LakeRunId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { LakeRunId } from '@conexus/contracts'
 import type { CopyTasks } from '../../platform/aws.ts'
 import { createAws, RunParameter, runParameterName } from '../../platform/aws.ts'
 import type { Config } from '../../platform/config.ts'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
 import type { TestContext } from 'node:test'
-import { AppHost, appOfHost } from '@conexus/hub-api'
+import { AppHost, appOfHost } from '@conexus/contracts'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import { ANA_OWNER, BRUNO, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'

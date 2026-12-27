@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Manifest } from '@conexus/app-contract'
-import type { AppCall, AppCaller, AppHost, Person } from '@conexus/hub-api'
+import type { AppCall, AppCaller, AppHost, Person } from '@conexus/contracts'
 import {
   APP_SESSION_HEADER,
   AppSessionToken,
@@ -16,7 +16,7 @@ import {
   HANDOFF_SECONDS,
   PersonId,
   ProjectId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, eq, gt, sql } from 'drizzle-orm'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'

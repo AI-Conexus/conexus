@@ -1,5 +1,5 @@
 import type { GenericEndpointContext } from '@better-auth/core'
-import { PersonId } from '@conexus/hub-api'
+import { PersonId } from '@conexus/contracts'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { and, eq, gt } from 'drizzle-orm'
 import { z } from 'zod'

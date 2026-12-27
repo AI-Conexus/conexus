@@ -4,7 +4,7 @@ import {
   getClient,
   listClients,
   registerClient,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answer, serve } from '../../platform/http.ts'
 import type { IdentityPorts } from '../identity/public.ts'

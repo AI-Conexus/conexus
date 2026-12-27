@@ -1,4 +1,4 @@
-import type { CompanyId, ProjectAddressName, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, ProjectAddressName, ProjectId } from '@conexus/contracts'
 import {
   cancelAppInvitation,
   changeAppAccess,
@@ -14,7 +14,7 @@ import {
   revokeAppAccess,
   shareProject,
   unshareProject,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { infiniteQueryOptions } from '@tanstack/react-query'
 import {
   hubMutation,

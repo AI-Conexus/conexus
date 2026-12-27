@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Connector, ConnectorId, Native, ProviderAnswer } from '@conexus/connectors'
-import type { ConnectionId, ConnectionSignInId } from '@conexus/hub-api'
+import type { ConnectionId, ConnectionSignInId } from '@conexus/contracts'
 import { z } from 'zod'
 import type { FailureLog } from '../../platform/failure.ts'
 import { retryAfterMs } from '../../platform/retry-after.ts'

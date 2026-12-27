@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { LakeTableName, TableRef } from '@conexus/hub-api'
+import { LakeTableName, TableRef } from '@conexus/contracts'
 import { renamedReads } from './public.ts'
 
 const FROM = TableRef.parse({ layer: 'silver', table: 'pedidos' })

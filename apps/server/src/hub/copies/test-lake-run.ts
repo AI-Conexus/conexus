@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
-import type { CompanyId, ConnectionId, LakeRunId } from '@conexus/hub-api'
-import { CompanyId as CompanyIdSchema, ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeRunId } from '@conexus/contracts'
+import {
+  CompanyId as CompanyIdSchema,
+  ConnectionId as ConnectionIdSchema,
+} from '@conexus/contracts'
 import { z } from 'zod'
 import { createAws } from '../../platform/aws.ts'
 import type { Config } from '../../platform/config.ts'

@@ -1,5 +1,5 @@
 import { tmpdir } from 'node:os'
-import { listSavedQueries, Person } from '@conexus/hub-api'
+import { listSavedQueries, Person } from '@conexus/contracts'
 import { answer, createServer } from '../../platform/http.ts'
 import { testConfig, unreachableDatabaseUrl } from '../../platform/test-database.ts'
 import { serveMember } from './door.ts'

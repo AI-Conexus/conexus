@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ProviderId } from '@conexus/hub-api'
+import { ProviderId } from '@conexus/contracts'
 import { z } from 'zod'
 
 /** The provider replies `scripts/record-provider.ts` saved: `<provider>-<case>.sse` and its `.json`. */

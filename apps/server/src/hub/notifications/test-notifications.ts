@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
-import { CompanyId, PersonId, TreatmentRunId } from '@conexus/hub-api'
+import { CompanyId, PersonId, TreatmentRunId } from '@conexus/contracts'
 import { MailApiUrl } from '../../platform/config.ts'
 import { mailServer } from '../../platform/test-mail.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'

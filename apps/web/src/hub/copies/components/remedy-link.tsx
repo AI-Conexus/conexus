@@ -1,4 +1,4 @@
-import type { CompanyNickname, Connection } from '@conexus/hub-api'
+import type { CompanyNickname, Connection } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { remedyLabel, remedyOf, standingOf } from '../../connectors/utils/connection-standing.ts'

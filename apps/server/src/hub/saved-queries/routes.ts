@@ -1,4 +1,4 @@
-import { deleteSavedQuery, listSavedQueries, saveQuery } from '@conexus/hub-api'
+import { deleteSavedQuery, listSavedQueries, saveQuery } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answer } from '../../platform/http.ts'
 import type { IdentityPorts } from '../identity/public.ts'

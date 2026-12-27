@@ -1,7 +1,7 @@
 // A Projeto's published lake data in its company's database: the place the lake's publisher writes
 // and the app only reads, the names it keeps from the app's own tables, and what leaves it.
 import type { Statement } from '@conexus/app-contract'
-import { appCheckLogin, appLogin, dataSchema, publishLogin } from '@conexus/hub-api'
+import { appCheckLogin, appLogin, dataSchema, publishLogin } from '@conexus/contracts'
 import type { AppIds, Context, SqlAnswer } from './app-sql.ts'
 import { quoted } from './app-sql.ts'
 import type { DatabaseUrl } from './database.ts'

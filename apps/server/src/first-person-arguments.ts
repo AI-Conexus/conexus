@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { Email } from '@conexus/hub-api'
+import { Email } from '@conexus/contracts'
 import { z } from 'zod'
 import { Failure } from './platform/failure.ts'
 

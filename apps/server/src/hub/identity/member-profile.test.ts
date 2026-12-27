@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { listMembers, MEMBER_PROFILE_MAX, setMemberProfile } from '@conexus/hub-api'
+import { listMembers, MEMBER_PROFILE_MAX, setMemberProfile } from '@conexus/contracts'
 import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
 import { call, personOn } from './test-hub.ts'
 import { codeOf, plantCompany } from './test-library.ts'

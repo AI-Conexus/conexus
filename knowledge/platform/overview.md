@@ -4,7 +4,7 @@ description: The pieces every subject stands on, from the Hub's API and its scre
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
   - "@conexus/client"
 code:
   - apps/server/src/platform/http.ts
@@ -47,7 +47,7 @@ and the clock start outside any request's trace.
 | Part | Code |
 | --- | --- |
 | The server's shared code | [`apps/server/src/platform/`](../../apps/server/src/platform/) |
-| The operations | [`packages/hub-api/`](../../packages/hub-api/) |
+| The operations | [`packages/contracts/`](../../packages/contracts/) |
 | The screens | [`apps/web/`](../../apps/web/) |
 
 ## What exists today

@@ -5,8 +5,8 @@ import type {
   PersonId,
   ProjectId,
   StateOf,
-} from '@conexus/hub-api'
-import { changeAppAccess, inviteToApp } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { changeAppAccess, inviteToApp } from '@conexus/contracts'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { APP_SESSION_HEADER, callAppConnector } from '@conexus/hub-api'
+import { APP_SESSION_HEADER, callAppConnector } from '@conexus/contracts'
 import {
   edge,
   HOST,

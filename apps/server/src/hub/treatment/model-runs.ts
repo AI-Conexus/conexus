@@ -1,5 +1,5 @@
-import type { CompanyId, DataTreatmentRun, TreatedTableRun } from '@conexus/hub-api'
-import { ModelRunView, PAGE_SIZE, RunView, TreatmentRunId } from '@conexus/hub-api'
+import type { CompanyId, DataTreatmentRun, TreatedTableRun } from '@conexus/contracts'
+import { ModelRunView, PAGE_SIZE, RunView, TreatmentRunId } from '@conexus/contracts'
 import type { SQL } from 'drizzle-orm'
 import { and, desc, eq, getTableColumns, gte, inArray, lt, ne } from 'drizzle-orm'
 import { z } from 'zod'

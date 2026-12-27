@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { ProviderId } from '@conexus/hub-api'
+import { ProviderId } from '@conexus/contracts'
 import { APICallError } from 'ai'
 import { z } from 'zod'
 import { codexModel, subscriptionModel } from '../apps/server/src/harness/model-accounts/public.ts'

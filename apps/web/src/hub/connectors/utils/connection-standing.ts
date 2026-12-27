@@ -5,8 +5,8 @@ import type {
   LakeCatalog,
   LakeCatalogTable,
   LakeRun,
-} from '@conexus/hub-api'
-import { LAKE_REFUSED_LOGIN_CODES } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LAKE_REFUSED_LOGIN_CODES } from '@conexus/contracts'
 import { whenOf } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 

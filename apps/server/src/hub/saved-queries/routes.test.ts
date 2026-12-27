@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { SavedQuery } from '@conexus/hub-api'
+import { SavedQuery } from '@conexus/contracts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { call, personOn, post } from '../identity/test-hub.ts'
 import { companyOn, memberOn, plantCompany } from '../identity/test-library.ts'

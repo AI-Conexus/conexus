@@ -3,13 +3,13 @@ title: How a treated table swaps
 description: How a treatment run builds each Silver or Gold table beside the published one, tests it, and swaps it in only when no blocking test fails; what a held, failed or skipped model leaves.
 packages:
   - "@conexus/server"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
 code:
   - apps/extraction/src/conexus_extraction/swap.py
   - apps/extraction/src/conexus_extraction/treat.py
   - apps/server/src/hub/treatment/treat-task.ts
-  - packages/hub-api/src/treatment.ts
-  - packages/hub-api/src/treatment-tests.ts
+  - packages/contracts/src/lakehouse/treatment.ts
+  - packages/contracts/src/lakehouse/treatment-tests.ts
 ---
 
 # How a treated table swaps
@@ -56,7 +56,7 @@ swaps alone: there is no transaction over two.
 
 ## What the Hub shows
 
-A [table's view](../../packages/hub-api/src/treatment.ts) carries the last run, each test with its
+A [table's view](../../packages/contracts/src/lakehouse/treatment.ts) carries the last run, each test with its
 last result and, while that run is `HELD`, when the table last built. A run asks again for every
 model that did not end `BUILT`, once a copy touches some model's input. Who may approve treatments
 [is told](../platform/central.md#the-bell) when a model holds and when it builds again.

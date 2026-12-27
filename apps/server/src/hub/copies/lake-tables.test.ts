@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LakeInterval, LakeRunFailureCode } from '@conexus/hub-api'
+import { LakeInterval, LakeRunFailureCode } from '@conexus/contracts'
 import { createTestDatabase } from '../../platform/test-database.ts'
 import {
   A,

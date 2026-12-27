@@ -6,8 +6,8 @@
 // stop reasoning comes from the Anthropic provider's own model capabilities.
 
 import { getModelCapabilities } from '@ai-sdk/anthropic/internal'
-import type { ModelId } from '@conexus/hub-api'
-import { Effort, runningEffort } from '@conexus/hub-api'
+import type { ModelId } from '@conexus/contracts'
+import { Effort, runningEffort } from '@conexus/contracts'
 import type { ModelReasoningOption } from '@mastra/core/llm'
 import { getModelReasoningOptions, parseModelString } from '@mastra/core/llm'
 import type { z } from 'zod'

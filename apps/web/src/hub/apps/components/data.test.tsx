@@ -1,4 +1,4 @@
-import { AppTables as TablesShape } from '@conexus/hub-api'
+import { AppTables as TablesShape } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay } from 'msw'
 import { beforeEach, expect, test, vi } from 'vitest'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { PAGE_SIZE } from '@conexus/hub-api'
+import { PAGE_SIZE } from '@conexus/contracts'
 import type { Hub } from '../identity/test-hub.ts'
 import { call } from '../identity/test-hub.ts'
 import { lakeWorld } from '../lake/test-lake.ts'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CompanyId, ProjectId, publishLogin } from '@conexus/hub-api'
+import { CompanyId, ProjectId, publishLogin } from '@conexus/contracts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { call, post } from '../identity/test-hub.ts'
 import { memberOn, removeMemberOf } from '../identity/test-library.ts'

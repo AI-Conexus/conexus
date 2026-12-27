@@ -6,8 +6,8 @@ import type {
   MovedTableId,
   TreatTest,
   VersionView,
-} from '@conexus/hub-api'
-import { LakeTableName, TableRef, TREATMENT_SQL_MAX } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LakeTableName, TableRef, TREATMENT_SQL_MAX } from '@conexus/contracts'
 import { and, desc, eq, isNull, notInArray, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

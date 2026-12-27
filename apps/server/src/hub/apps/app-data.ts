@@ -7,8 +7,8 @@ import type {
   CompanyAppCount,
   CompanyId,
   Person,
-} from '@conexus/hub-api'
-import { ProjectId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { ProjectId } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import { Failure } from '../../platform/failure.ts'
 import { appRowsOf } from './app-rows.ts'

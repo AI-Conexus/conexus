@@ -5,8 +5,8 @@
  * forward while the move still holds, back when it does not. The rename is safe to repeat under it,
  * since a table the lake lacks is not a refusal.
  */
-import type { CompanyId } from '@conexus/hub-api'
-import { LakeFolder, LakeTableName, MovedTableId, PersonId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { LakeFolder, LakeTableName, MovedTableId, PersonId } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { LakeTables } from '../../platform/aws.ts'
 import type { CommandTx } from '../../platform/database.ts'

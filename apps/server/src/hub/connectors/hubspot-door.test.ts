@@ -10,7 +10,7 @@ import {
   PersonId,
   ProjectId,
   REDIRECT_PATH,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { chooserAt } from '../access/test-principal.ts'
 import { call, post } from '../identity/test-hub.ts'

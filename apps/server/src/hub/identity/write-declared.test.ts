@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import type { Operation } from '@conexus/hub-api'
-import * as api from '@conexus/hub-api'
-import { isDeclaredOperation } from '@conexus/hub-api'
+import type { Operation } from '@conexus/contracts'
+import * as api from '@conexus/contracts'
+import { isDeclaredOperation } from '@conexus/contracts'
 import { z } from 'zod'
 
 /** The writes still to declare. `scripts/not-declared.ts` writes it and only shrinks it. */

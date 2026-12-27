@@ -6,7 +6,7 @@ import {
   InvitationId,
   PASSWORD_LENGTH,
   PersonName,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createAuthEndpoint } from 'better-auth/api'
 import { z } from 'zod'
 import { Failure } from '../../platform/failure.ts'

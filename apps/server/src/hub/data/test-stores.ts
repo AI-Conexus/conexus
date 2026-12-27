@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
+import { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from '../connectors/test-connections.ts'
 
 export const STORE_A = { ref: '111000111', label: 'LOJA_A' }

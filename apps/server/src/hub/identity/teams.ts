@@ -1,5 +1,5 @@
-import type { CompanyId, TeamView } from '@conexus/hub-api'
-import { PersonId, TeamId } from '@conexus/hub-api'
+import type { CompanyId, TeamView } from '@conexus/contracts'
+import { PersonId, TeamId } from '@conexus/contracts'
 import { and, asc, eq } from 'drizzle-orm'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import { memberDoors } from './member-doors.ts'

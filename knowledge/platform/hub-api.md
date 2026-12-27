@@ -2,11 +2,11 @@
 title: The Hub's API
 description: How an operation is declared once and read by the server, the client and the OpenAPI document, how a failure is a Problem, and which declared operations no route serves.
 packages:
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
   - "@conexus/client"
   - "@conexus/server"
 code:
-  - packages/hub-api/src/
+  - packages/contracts/src/
   - packages/client/
   - apps/server/src/platform/operation-route.ts
   - apps/server/src/platform/http.ts
@@ -24,7 +24,7 @@ code:
 ### An operation
 
 An [operation](../../docs/glossary.md#operation) is one declaration with `defineOperation` in
-[`packages/hub-api`](../../packages/hub-api/src/operation.ts): its id, method, path, body limit,
+[`packages/contracts`](../../packages/contracts/src/core/operation.ts): its id, method, path, body limit,
 the Zod schemas of its input and success, and the failure codes it can answer. The server, the
 client and the OpenAPI document all read that declaration. A reply may depend on who asks:
 `listSavedQueries` answers the asker's queries and, if they read the lake, the company's shared ones.
@@ -33,7 +33,7 @@ A session is required unless the operation says otherwise: `session: 'optional'`
 `session: 'none'` or `edge: true`. A create marked `attemptKey` takes the `Idempotency-Key`
 header, a UUID ([code C37](../../docs/guides/code.md)).
 
-[`localized-text.ts`](../../packages/hub-api/src/localized-text.ts) mirrors the connector kit's
+[`localized-text.ts`](../../packages/contracts/src/core/localized-text.ts) mirrors the connector kit's
 language list and wire shape: `pt-BR` and `en`. Screen replies use it for connector texts,
 the label of a refused check read, copy and treatment metadata, and table labels in notices.
 `OfferedRead` keeps its Portuguese label and summary as strings for agents and apps.
@@ -65,14 +65,14 @@ list, run `node scripts/not-declared.ts`.
 ### Declared write
 
 An operation that is not a `GET` declares `write`: what it does about a change someone else made
-([`write.ts`](../../packages/hub-api/src/write.ts)). A `read` only asks. A `command` replaces
+([`write.ts`](../../packages/contracts/src/core/write.ts)). A `read` only asks. A `command` replaces
 nothing anyone read; `onlyAt` names the body field holding the version its author saw; `outside`
 says what stays written before a step the database cannot undo, so a crash between the two is found
 (card #2422 lists the ones that write nothing). An `edit`
 replaces something read: its `state` are the parts a person decides together, and its body, made by
 `edit()`, is `{ from, set }` over the parts that change. `last-writer-wins` is a choice written with
 its reason. A declaration that does not hold fails at typecheck
-([`write.check.ts`](../../packages/hub-api/src/write.check.ts)).
+([`write.check.ts`](../../packages/contracts/src/core/write.check.ts)).
 
 The write of an edit belongs to [`edit-open.ts`](../../apps/server/src/platform/edit-open.ts): in
 the command's transaction it takes the lock, reads what stands, compares it with `from` in one
@@ -115,7 +115,7 @@ neither declared nor listed. The list only shrinks: `node scripts/not-declared.t
 
 ### Failures
 
-Every code has one row in `FAILURES` ([`failures.ts`](../../packages/hub-api/src/failures.ts) and
+Every code has one row in `FAILURES` ([`failures.ts`](../../packages/contracts/src/core/failures.ts) and
 the tables it joins): status, category, whether it `settles` a write's outcome, and the Portuguese
 sentence and action a person reads. A refusal leaves as `application/problem+json` with the code
 and the request's `traceId`. Every operation can also answer `REQUEST_ORIGIN_REFUSED`,
@@ -150,7 +150,7 @@ the public one for every other.
 
 | What | Code |
 | --- | --- |
-| Operations, schemas and failure rows, by [subject](../../docs/glossary.md#subject) | [`packages/hub-api/src/`](../../packages/hub-api/src/) |
+| Operations, schemas and failure rows, by [subject](../../docs/glossary.md#subject) | [`packages/contracts/src/`](../../packages/contracts/src/) |
 | The client | [`packages/client/src/`](../../packages/client/src/) |
 | The route | [`operation-route.ts`](../../apps/server/src/platform/operation-route.ts), [`http.ts`](../../apps/server/src/platform/http.ts) |
 | The emitter | [`emit-openapi.ts`](../../scripts/emit-openapi.ts) |

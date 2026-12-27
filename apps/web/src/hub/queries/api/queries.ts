@@ -1,5 +1,5 @@
-import type { CompanyId, ReadAnswer } from '@conexus/hub-api'
-import { deleteSavedQuery, listOwnQueries, listSavedQueries, saveQuery } from '@conexus/hub-api'
+import type { CompanyId, ReadAnswer } from '@conexus/contracts'
+import { deleteSavedQuery, listOwnQueries, listSavedQueries, saveQuery } from '@conexus/contracts'
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 import { lakeRead } from '../../../platform/lake-read.ts'

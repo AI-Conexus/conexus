@@ -1,5 +1,5 @@
-import type { CompanyDetail, CompanyMay, PersonId } from '@conexus/hub-api'
-import { CompanyId, CompanyNickname } from '@conexus/hub-api'
+import type { CompanyDetail, CompanyMay, PersonId } from '@conexus/contracts'
+import { CompanyId, CompanyNickname } from '@conexus/contracts'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ParsedLocation } from '@tanstack/react-router'
 import { redirect } from '@tanstack/react-router'

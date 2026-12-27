@@ -1,6 +1,6 @@
 import type { Db as AppDb, DbResult, Row } from '@conexus/app-contract'
-import type { AppHost, AppSessionToken } from '@conexus/hub-api'
-import { appLoginPassword, FAILURES, QUERY_SQL_MAX } from '@conexus/hub-api'
+import type { AppHost, AppSessionToken } from '@conexus/contracts'
+import { appLoginPassword, FAILURES, QUERY_SQL_MAX } from '@conexus/contracts'
 import { NeonDbError, neon } from '@neondatabase/serverless'
 import type { HubPort } from './hub.ts'
 

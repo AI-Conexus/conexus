@@ -1,4 +1,4 @@
-import type { CompanyId, LakeLayer } from '@conexus/hub-api'
+import type { CompanyId, LakeLayer } from '@conexus/contracts'
 import {
   listDataGrants,
   listLakeFolders,
@@ -6,7 +6,7 @@ import {
   listTreatedTables,
   setConnectionAccess,
   setLakeAccess,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
 /** Every grant of data of the company, by target, for an owner or an administrator. */

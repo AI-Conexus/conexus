@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId, LakeCopyState } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeCopyState } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { LakeStacks } from '../../platform/aws.ts'
 import { StackName, stackName } from '../../platform/aws.ts'

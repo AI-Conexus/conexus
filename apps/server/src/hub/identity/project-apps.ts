@@ -7,7 +7,7 @@ import type {
   Person,
   PersonId,
   ProjectId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { CommandTx } from '../../platform/database.ts'
 
 /**

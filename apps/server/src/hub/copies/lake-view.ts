@@ -1,5 +1,10 @@
-import type { CompanyId, ConnectionId, LakeRun } from '@conexus/hub-api'
-import { LakeTableId, LakeTableName, LakeTablesOfConnection, SourceTableId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeRun } from '@conexus/contracts'
+import {
+  LakeTableId,
+  LakeTableName,
+  LakeTablesOfConnection,
+  SourceTableId,
+} from '@conexus/contracts'
 import { and, desc, eq, inArray, or } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import type { CopyConnection, CopySource } from '../connectors/public.ts'

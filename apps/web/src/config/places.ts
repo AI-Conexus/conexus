@@ -1,5 +1,5 @@
-import type { CompanyMay } from '@conexus/hub-api'
-import { CompanyNickname, isReservedNickname } from '@conexus/hub-api'
+import type { CompanyMay } from '@conexus/contracts'
+import { CompanyNickname, isReservedNickname } from '@conexus/contracts'
 import type { LinkProps } from '@tanstack/react-router'
 import type { ParseKeys } from 'i18next'
 import type { LucideIcon } from 'lucide-react'

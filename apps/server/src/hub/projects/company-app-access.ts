@@ -1,11 +1,11 @@
-import type { CompanyAppPerson, CompanyId, Person } from '@conexus/hub-api'
+import type { CompanyAppPerson, CompanyId, Person } from '@conexus/contracts'
 import {
   HostLabel,
   PAGE_SIZE,
   PersonId as PersonIdSchema,
   ProjectId as ProjectIdSchema,
   projectAddressNameOf,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'

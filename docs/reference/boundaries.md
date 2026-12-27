@@ -127,7 +127,7 @@ changes, reread the line it names.
   invitation, its cancel and its renewal when the admission is the operator's
   (`CompanyOperatorProof`) in `invitations.ts` and `invitation-management.ts`. The Hub's admission
   decides who writes (`admitOperator`, `admitCompany`), the role is only owner
-  (`OPERATOR_INVITES_AS` in `hub-api`, read by the Hub and by the Central's form), and a renewal writes
+  (`OPERATOR_INVITES_AS` in `@conexus/contracts`, read by the Hub and by the Central's form), and a renewal writes
   its expiry from the plugin's option (`invitationExpiry` in `auth.ts`). A member's invitation,
   cancel and renewal go through the endpoints, `auth.api.createInvitation`, `cancelInvitation` and
   `createInvitation` with `resend: true`, which own the roles, the member check and the expiry.
@@ -855,10 +855,10 @@ changes, reread the line it names.
   `safeParse`; and, in `apps/web/src/platform/hub.ts`, `sentenceOf`, `readOrNotFound`,
   `idOrNotFound` and `hubQuery`'s keys.
 - **Why.** [Web W9](../guides/web.md) and [code C28](../guides/code.md): the screens call the
-  operations of `packages/hub-api` and no second contract; a client generated from the OpenAPI
+  operations of `packages/contracts` and no second contract; a client generated from the OpenAPI
   document would be that second copy and would drop the reply's Zod parse. A native HTTP status
   cannot say whether a write committed, so each row of the failure table says whether a whole answer
-  with its code settles the outcome (`settles` in `packages/hub-api/src/failures.ts`). The tests in
+  with its code settles the outcome (`settles` in `packages/contracts/src/core/failures.ts`). The tests in
   `packages/client/src/client.test.ts` (cut body, deadline, edge HTML, definite and uncertain
   failure) cover it, with "resposta que não decide" for a failure that does not settle the outcome.
 
@@ -934,17 +934,17 @@ changes, reread the line it names.
 - **Library line.** `@fastify/swagger` 9.9.5 reads the `schema` of every route (`app.swagger()`)
   and `fastify-type-provider-zod` 7.0.0 converts the Zod schemas (`jsonSchemaTransform`,
   `jsonSchemaTransformObject`; peers `fastify ^5.5.0`, `zod >=4.1.5`).
-- **Hand-made piece.** `defineOperation` in `packages/hub-api/src/operation.ts` and
+- **Hand-made piece.** `defineOperation` in `packages/contracts/src/core/operation.ts` and
   `scripts/emit-openapi.ts`. `defineOperation` marks an operation with the `DECLARED` symbol; the
   emitter registers only the exports `isDeclaredOperation` accepts, each through `routeOf` (the
   same route `serve` registers) on a Fastify with no handlers, and prints `app.swagger()`. The mark
   opts an operation in; it does not register it: a declared operation passed to `serve` but not
-  exported by `@conexus/hub-api` answers and is not in the document. The route's `schema` carries the
+  exported by `@conexus/contracts` answers and is not in the document. The route's `schema` carries the
   `operationId`, the `security` from the operation's access (the `cookieSession` apiKey scheme for
   `session`, `security: []` for every other access), the parameters, the request body, the success
   and the failures grouped by their status in the failure table, with one `Problem` component. A
   reply with no body is added by the emitter, since Fastify has no schema to check for it. The failures are the operation's
-  own and the platform's (`failuresOf` in `packages/hub-api/src/operation.ts`: origin, malformed
+  own and the platform's (`failuresOf` in `packages/contracts/src/core/operation.ts`: origin, malformed
   request, media type, size and unexpected error, for every operation). The plugin turns a schema
   with no JSON form into `{}`; the emitter passes `unrepresentable: 'throw'` and stops with the
   operation's id and exit code 1 (a planted `z.date()` in `emit-openapi.test.ts`); a transform

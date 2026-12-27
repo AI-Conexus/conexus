@@ -4,7 +4,7 @@
  * deletes the row. Every writer of the copy finishes what it finds before its own work, and so does
  * the Hub's start, so a table is never left half dropped and counted as copied.
  */
-import type { CompanyId, ConnectionId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import { and, eq, isNotNull } from 'drizzle-orm'
 import type { LakeTables } from '../../platform/aws.ts'
 import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/database.ts'

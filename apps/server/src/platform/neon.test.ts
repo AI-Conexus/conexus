@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { CompanyId, CompanyNickname } from '@conexus/hub-api'
+import { CompanyId, CompanyNickname } from '@conexus/contracts'
 import {
   companyProjectName,
   createNeonProjects,

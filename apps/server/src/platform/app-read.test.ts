@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { test } from 'node:test'
-import { appLogin, appLoginPassword, CompanyId, ProjectId, publishLogin } from '@conexus/hub-api'
+import { appLogin, appLoginPassword, CompanyId, ProjectId, publishLogin } from '@conexus/contracts'
 import { publishAddress, readAddress } from './app-read.ts'
 import { testAppsConfig } from './test-cloudflare.ts'
 import { pgTransport } from './test-company-postgres.ts'

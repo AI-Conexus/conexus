@@ -1,4 +1,4 @@
-import type { DataSources, LakeAnswer, TableRef } from '@conexus/hub-api'
+import type { DataSources, LakeAnswer, TableRef } from '@conexus/contracts'
 import type { LakeQueryAnswer, ReadScreen } from '../../platform/aws.ts'
 import type { Principal } from '../access/public.ts'
 import type { DataDeps } from './deps.ts'

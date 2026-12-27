@@ -1,4 +1,4 @@
-import type { CompanyId, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, ProjectId } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'

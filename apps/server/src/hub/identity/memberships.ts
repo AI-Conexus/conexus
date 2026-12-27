@@ -1,4 +1,4 @@
-import type { CompanyId, changeMemberRole, Person, PersonId, StateOf } from '@conexus/hub-api'
+import type { CompanyId, changeMemberRole, Person, PersonId, StateOf } from '@conexus/contracts'
 import {
   Email,
   LIBRARY_ID,
@@ -6,7 +6,7 @@ import {
   PAGE_SIZE,
   PersonId as PersonIdSchema,
   Role,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'

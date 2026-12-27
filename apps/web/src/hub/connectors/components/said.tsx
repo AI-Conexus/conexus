@@ -1,4 +1,4 @@
-import type { TestResult as Answer, ConnectionLinkAnswered, Native } from '@conexus/hub-api'
+import type { TestResult as Answer, ConnectionLinkAnswered, Native } from '@conexus/contracts'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { buttonVariants } from '../../../components/ui/button.tsx'

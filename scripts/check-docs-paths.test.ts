@@ -122,7 +122,7 @@ test('recusa path-missing: no documento de um pacote, a pasta de outro pacote n�
 test('aceita a pasta que existe, a rota, o pacote e a construção', () => {
   const run = check({
     'AGENTS.md':
-      'See `hub/copies/`, `apps/server/src`, `/apps/open`, `@conexus/hub-api`, `apps/web/dist` and `origin/main`.\n',
+      'See `hub/copies/`, `apps/server/src`, `/apps/open`, `@conexus/contracts`, `apps/web/dist` and `origin/main`.\n',
     'apps/server/AGENTS.md': 'See `hub/copies/` and `apps/server/src/hub/`.\n',
   })
   assert.equal(run.status, 0, run.stderr)

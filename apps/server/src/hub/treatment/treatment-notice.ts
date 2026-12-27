@@ -1,4 +1,4 @@
-import type { CompanyId, PersonId, TreatmentRunId } from '@conexus/hub-api'
+import type { CompanyId, PersonId, TreatmentRunId } from '@conexus/contracts'
 import type { ModelName } from './treat-task.ts'
 
 /** A model that went on hold or came back, for the people who may approve treatments to be told. */

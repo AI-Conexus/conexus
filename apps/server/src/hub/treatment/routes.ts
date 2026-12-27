@@ -11,7 +11,7 @@ import {
   proposeTreatmentVersion,
   runTreatmentNow,
   stopTreatmentRun,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx, Writer } from '../../platform/database.ts'
 import { answering } from '../../platform/edit.ts'

@@ -1,6 +1,6 @@
 import type { ConnectorId } from '@conexus/connectors'
-import type { CompanyId, ConnectionSlug } from '@conexus/hub-api'
-import { connectionSlugOf } from '@conexus/hub-api'
+import type { CompanyId, ConnectionSlug } from '@conexus/contracts'
+import { connectionSlugOf } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import { transactionLock } from '../../platform/database.ts'

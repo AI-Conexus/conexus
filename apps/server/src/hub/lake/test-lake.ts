@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import { CompanyId } from '@conexus/hub-api'
+import { CompanyId } from '@conexus/contracts'
 import { LakeId, StackId } from '../../platform/aws.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import { ANA, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'

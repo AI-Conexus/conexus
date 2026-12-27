@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { APP_SESSION_HEADER, QUERY_SQL_MAX } from '@conexus/hub-api'
+import { APP_SESSION_HEADER, QUERY_SQL_MAX } from '@conexus/contracts'
 import type { Hub } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { opened } from './test-conference.ts'

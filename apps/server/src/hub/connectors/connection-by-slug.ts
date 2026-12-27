@@ -1,5 +1,5 @@
-import type { ConnectionDetail, ConnectionSlug } from '@conexus/hub-api'
-import { ConnectionId } from '@conexus/hub-api'
+import type { ConnectionDetail, ConnectionSlug } from '@conexus/contracts'
+import { ConnectionId } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import { Failure } from '../../platform/failure.ts'
 import { detail } from './connections.ts'

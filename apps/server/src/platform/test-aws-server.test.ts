@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CompanyId, LakeRunId } from '@conexus/hub-api'
+import { CompanyId, LakeRunId } from '@conexus/contracts'
 import { z } from 'zod'
 import { TEST_AWS_ACCOUNT, TEST_AWS_REGION } from './test-aws.ts'
 import {

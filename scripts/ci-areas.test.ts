@@ -49,7 +49,7 @@ test('um pull request só de um programa não liga o outro', () => {
 })
 
 test('um pacote liga todos os que dependem dele, pelo grafo do workspace', () => {
-  assert.equal(changed('packages/hub-api/src/a.ts'), 'code server web image')
+  assert.equal(changed('packages/contracts/src/a.ts'), 'code server web image')
   assert.equal(changed('packages/app-contract/src/a.ts'), 'code server web image')
   assert.equal(changed('packages/client/src/a.ts'), 'code web image')
   assert.equal(changed('packages/app-authoring/src/a.ts'), 'code server image')

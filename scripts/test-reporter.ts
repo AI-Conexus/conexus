@@ -12,7 +12,7 @@
 // run shows where its time went; the test "a lista dos mais lentos" holds that. It appends and
 // prints the time of each test file too: scripts/server-shards.ts reads those lines from a job's
 // log to balance the shards (test "o tempo de cada arquivo"). A test that a shared runner registers
-// (runDataConformance in packages/hub-api) reports the runner as its file, not the file that ran it;
+// (runDataConformance in packages/contracts) reports the runner as its file, not the file that ran it;
 // the time of such a runner goes to the file whose summary follows it (test "o tempo de um corredor
 // compartilhado").
 // When CONEXUS_FAILURES_FILE names a file, each failed test is appended there as one JSON line, for

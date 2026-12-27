@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
-import type { Member } from '@conexus/hub-api'
+import type { Member } from '@conexus/contracts'
 import type { TestDatabase } from '../../platform/test-database.ts'
 import { WRITE_HEADERS } from '../../platform/test-database.ts'
 import type { Hub, MailHub, Person, Who } from './test-hub.ts'

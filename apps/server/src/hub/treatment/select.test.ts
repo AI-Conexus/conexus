@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TableRef } from '@conexus/hub-api'
+import { TableRef } from '@conexus/contracts'
 import type { LastStatus, ModelGraph } from './public.ts'
 import { ModelName, selection } from './public.ts'
 

@@ -8,7 +8,7 @@ import {
   TREATMENT_TESTS_MAX,
   TreatmentRunId,
   TreatTest,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { z } from 'zod'
 import { AwsRegion } from '../../platform/config-aws.ts'
 import { LakeArea } from '../../platform/lake-areas.ts'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ConnectionId, ProjectId } from '@conexus/hub-api'
+import { ConnectionId, ProjectId } from '@conexus/contracts'
 import { principalFor } from '../access/public.ts'
 import { post } from '../identity/test-hub.ts'
 import { changeRoleOf, plantCompany } from '../identity/test-library.ts'

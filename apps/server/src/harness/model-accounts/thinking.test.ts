@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Effort, ModelId } from '@conexus/hub-api'
+import { Effort, ModelId } from '@conexus/contracts'
 import { getModelReasoningOptions, PROVIDER_REGISTRY } from '@mastra/core/llm'
 import { effortFor, effortsOf } from './public.ts'
 import { GROQ_MODEL } from './test-defaults.ts'

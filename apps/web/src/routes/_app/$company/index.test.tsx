@@ -1,4 +1,4 @@
-import { listCompanyApps, ProjectSummary } from '@conexus/hub-api'
+import { listCompanyApps, ProjectSummary } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render, screen, within } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'

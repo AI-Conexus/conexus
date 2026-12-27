@@ -1,6 +1,6 @@
 import { runWithTransaction } from '@better-auth/core/context'
-import type { Email } from '@conexus/hub-api'
-import { Person } from '@conexus/hub-api'
+import type { Email } from '@conexus/contracts'
+import { Person } from '@conexus/contracts'
 import type { PublicOrigin } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import { transactionLock } from '../../platform/database.ts'

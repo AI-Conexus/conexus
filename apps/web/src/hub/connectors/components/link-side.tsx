@@ -1,4 +1,4 @@
-import type { ConnectorEntry } from '@conexus/hub-api'
+import type { ConnectorEntry } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import type { LinkState } from '../../../components/link-stage.tsx'
 import { LinkStage } from '../../../components/link-stage.tsx'

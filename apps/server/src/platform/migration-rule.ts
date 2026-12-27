@@ -1,6 +1,6 @@
 import type { Manifest } from '@conexus/app-contract'
-import type { MigrationCause } from '@conexus/hub-api'
-import { MigrationSubject } from '@conexus/hub-api'
+import type { MigrationCause } from '@conexus/contracts'
+import { MigrationSubject } from '@conexus/contracts'
 import type { CreateFunctionStmt, Node } from 'libpg-query'
 import { loadModule, parsePlPgSQLSync, parseSync } from 'libpg-query'
 

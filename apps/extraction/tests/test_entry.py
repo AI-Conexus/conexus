@@ -803,7 +803,7 @@ UNSHOWN = {
 def test_o_hub_le_todo_codigo_que_a_tarefa_grava() -> None:
     """The Hub drops a line whose code it does not know, so a new one is listed there too."""
     repo = Path(__file__).parents[3]
-    contract = (repo / "packages/hub-api/src/data-runs.ts").read_text()
+    contract = (repo / "packages/contracts/src/lakehouse/data-runs.ts").read_text()
     listed = contract.split("export const RUN_LOG_CODES = [")[1].split("]")[0]
     read = set(re.findall(r"'([A-Z_]+)'", listed))
     written = {

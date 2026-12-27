@@ -11,7 +11,7 @@ import {
   ProjectId,
   publishLogin,
   RunId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { z } from 'zod'
 import { queryAsLogin } from '../../platform/test-app-logins.ts'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'

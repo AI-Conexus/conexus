@@ -1,5 +1,5 @@
-import type { Provider } from '@conexus/hub-api'
-import { ModelId, ProviderId } from '@conexus/hub-api'
+import type { Provider } from '@conexus/contracts'
+import { ModelId, ProviderId } from '@conexus/contracts'
 import type { ProviderConfig } from '@mastra/core/llm'
 import { PROVIDER_REGISTRY, parseModelString } from '@mastra/core/llm'
 import { effortsOf } from './thinking.ts'

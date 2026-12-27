@@ -6,9 +6,9 @@
 // Revalidate by 2027-06-30, or when both lists are empty: then delete this script and the lists.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Operation } from '@conexus/hub-api'
-import * as api from '@conexus/hub-api'
-import { isDeclaredOperation } from '@conexus/hub-api'
+import type { Operation } from '@conexus/contracts'
+import * as api from '@conexus/contracts'
+import { isDeclaredOperation } from '@conexus/contracts'
 import { z } from 'zod'
 
 const operations = Object.values(api).flatMap((value): Operation[] =>

@@ -1,5 +1,5 @@
-import type { GrantTo } from '@conexus/hub-api'
-import { listDataGrants, setConnectionAccess, setLakeAccess } from '@conexus/hub-api'
+import type { GrantTo } from '@conexus/contracts'
+import { listDataGrants, setConnectionAccess, setLakeAccess } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answering } from '../../platform/edit.ts'
 import type { FailureLog } from '../../platform/failure.ts'

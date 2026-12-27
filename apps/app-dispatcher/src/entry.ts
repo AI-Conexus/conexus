@@ -1,5 +1,5 @@
-import type { AppHost } from '@conexus/hub-api'
-import { FRAME_ENTRY } from '@conexus/hub-api'
+import type { AppHost } from '@conexus/contracts'
+import { FRAME_ENTRY } from '@conexus/contracts'
 import { withSecurityHeaders } from './headers.ts'
 
 // Inside the Hub's Prévia the dispatcher cannot send the browser to `/apps/open`: the Hub's cookie

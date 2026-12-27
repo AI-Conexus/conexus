@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import { AppRows } from '@conexus/hub-api'
+import { AppRows } from '@conexus/contracts'
 import type { Person } from '../identity/test-hub.ts'
 import { call } from '../identity/test-hub.ts'
 import { memberOn } from '../identity/test-library.ts'

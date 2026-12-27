@@ -1,4 +1,4 @@
-import type { CompanyData } from '@conexus/hub-api'
+import type { CompanyData } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { Principal } from '../access/public.ts'
 import type { DataDeps } from './deps.ts'

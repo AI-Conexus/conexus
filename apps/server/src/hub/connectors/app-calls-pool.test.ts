@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { APP_SESSION_HEADER } from '@conexus/hub-api'
+import { APP_SESSION_HEADER } from '@conexus/contracts'
 import { appCalls, HOST, sankhyaDoor } from './test-app-calls.ts'
 
 test('vinte leituras ao mesmo tempo, cada uma numa ligação, não prendem o banco: a sessão do app responde com as vinte ainda abertas e as vinte dão OK', async (t) => {

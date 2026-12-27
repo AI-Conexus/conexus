@@ -1,4 +1,4 @@
-import type { ClientSummary } from '@conexus/hub-api'
+import type { ClientSummary } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'

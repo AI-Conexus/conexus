@@ -1,4 +1,4 @@
-import type { LakeRun } from '@conexus/hub-api'
+import type { LakeRun } from '@conexus/contracts'
 import { count } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { attemptText } from '../../connectors/utils/lake-run-sentences.ts'

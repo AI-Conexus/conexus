@@ -1,4 +1,4 @@
-import { appLogin, appLoginPassword, publishLogin } from '@conexus/hub-api'
+import { appLogin, appLoginPassword, publishLogin } from '@conexus/contracts'
 import type { LakeReads } from './aws.ts'
 import { createAws } from './aws.ts'
 import type { CompanyPostgres } from './company-postgres.ts'

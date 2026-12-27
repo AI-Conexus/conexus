@@ -6,7 +6,7 @@ import {
   StartQueryExecutionCommand,
   StopQueryExecutionCommand,
 } from '@aws-sdk/client-athena'
-import type { LakeColumn, PersonId } from '@conexus/hub-api'
+import type { LakeColumn, PersonId } from '@conexus/contracts'
 import type { LakeId } from './aws-names.ts'
 import { athenaCatalogName, workgroupName } from './aws-names.ts'
 import type { ReaderAccess, ReaderWhere, readersOf } from './aws-reader.ts'

@@ -1,4 +1,4 @@
-import type { AppHost, recordAppRead } from '@conexus/hub-api'
+import type { AppHost, recordAppRead } from '@conexus/contracts'
 import type { z } from 'zod'
 import { Failure } from '../../platform/failure.ts'
 import type { RecordAppRead } from './app-data-record.ts'

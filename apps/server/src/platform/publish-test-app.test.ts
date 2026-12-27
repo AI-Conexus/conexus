@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { HostLabel, testAppOf } from '@conexus/hub-api'
+import { HostLabel, testAppOf } from '@conexus/contracts'
 import { testAppSender } from './publish-test-app.ts'
 import { fakeCloudflare } from './test-cloudflare.ts'
 

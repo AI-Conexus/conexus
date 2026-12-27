@@ -15,7 +15,7 @@ import {
   setModelFallback,
   setMyModelDefault,
   startModelAccountSignIn,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answering } from '../../platform/edit.ts'
 import { answer, serve } from '../../platform/http.ts'

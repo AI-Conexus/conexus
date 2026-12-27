@@ -1,4 +1,4 @@
-import type { AppHost, AppSessionToken, FailureCode, Operation } from '@conexus/hub-api'
+import type { AppHost, AppSessionToken, FailureCode, Operation } from '@conexus/contracts'
 import {
   APP_CONNECTOR_REPLY_BYTES,
   APP_SESSION_HEADER,
@@ -8,7 +8,7 @@ import {
   listAppConnections,
   Problem,
   recordAppRead,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { z } from 'zod'
 
 /** Why the Hub gave no answer; it names no request data, so the log line can carry it (S41). */

@@ -1,6 +1,6 @@
 import type { discoverTables } from '@conexus/connectors'
 import { sourceOf, sourceServed } from '@conexus/connectors'
-import type { ConnectionId } from '@conexus/hub-api'
+import type { ConnectionId } from '@conexus/contracts'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { databaseFailure } from '../../platform/database.ts'

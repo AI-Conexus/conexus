@@ -4,8 +4,8 @@ import type {
   ProblemField,
   ProblemPosition,
   ProblemReason,
-} from '@conexus/hub-api'
-import { FAILURES, Problem } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { FAILURES, Problem } from '@conexus/contracts'
 
 export class HubFailure extends Error {
   readonly code: FailureCode

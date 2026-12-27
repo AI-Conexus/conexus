@@ -1,4 +1,4 @@
-import type { LakeFolder, LakeLayer } from '@conexus/hub-api'
+import type { LakeFolder, LakeLayer } from '@conexus/contracts'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { folderLinks } from '../../../components/folder-links.tsx'

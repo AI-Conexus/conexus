@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@conexus/app-contract": "workspace:*",
-    "@conexus/hub-api": "workspace:*",
+    "@conexus/contracts": "workspace:*",
     "@neondatabase/serverless": "1.2.0",
     "zod": "4.6.5"
   },

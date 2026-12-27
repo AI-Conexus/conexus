@@ -1,5 +1,5 @@
-import type { AdminEntry } from '@conexus/hub-api'
-import { CompanyId, InvitationId, PersonId, Role, TeamId } from '@conexus/hub-api'
+import type { AdminEntry } from '@conexus/contracts'
+import { CompanyId, InvitationId, PersonId, Role, TeamId } from '@conexus/contracts'
 import { getSessionFromCtx } from 'better-auth/api'
 import { z } from 'zod'
 import type { CommandTx, Database } from '../../platform/database.ts'

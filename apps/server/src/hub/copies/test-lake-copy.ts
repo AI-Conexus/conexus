@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { ConnectionId, LakeRunMachine } from '@conexus/hub-api'
+import type { ConnectionId, LakeRunMachine } from '@conexus/contracts'
 import {
   CompanyId as CompanyIdSchema,
   ConnectionId as ConnectionIdSchema,
   LakeRunId,
   LakeTableName,
   LakeTablesOfConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { z } from 'zod'
 import type { CopyTasks, LakeReads, LakeStacks, LakeTables, Where } from '../../platform/aws.ts'
 import { createAws, LakeId } from '../../platform/aws.ts'

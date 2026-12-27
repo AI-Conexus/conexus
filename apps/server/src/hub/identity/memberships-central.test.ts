@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Member } from '@conexus/hub-api'
+import type { Member } from '@conexus/contracts'
 import { id, post } from './test-hub.ts'
 import { codeOf } from './test-library.ts'
 import { act, change, remove, rolesOf, world } from './test-members.ts'

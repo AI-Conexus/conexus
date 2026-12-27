@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ConnectionId, LakeRunFailureCode, LakeRunId } from '@conexus/hub-api'
+import type { ConnectionId, LakeRunFailureCode, LakeRunId } from '@conexus/contracts'
 import {
   LakeCopyRun,
   LakeRunId as LakeRunIdSchema,
   LakeTableName,
   SourceTableId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { queued as waitingOnLock } from '../../platform/test-database.ts'
 import { call } from '../identity/test-hub.ts'

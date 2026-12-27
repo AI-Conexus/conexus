@@ -1,4 +1,4 @@
-import type { LakeRun } from '@conexus/hub-api'
+import type { LakeRun } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'

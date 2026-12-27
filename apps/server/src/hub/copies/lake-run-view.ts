@@ -1,5 +1,5 @@
-import type { ConnectionId, LakeCopyRunTable, LakeTableProgress } from '@conexus/hub-api'
-import { LakeColumnKind, LakeRun, LakeRunMachine, LakeTableId } from '@conexus/hub-api'
+import type { ConnectionId, LakeCopyRunTable, LakeTableProgress } from '@conexus/contracts'
+import { LakeColumnKind, LakeRun, LakeRunMachine, LakeTableId } from '@conexus/contracts'
 import { and, desc, eq, getTableColumns, inArray, isNull, or, sql } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { CompanyId, PersonId } from '@conexus/hub-api'
+import { CompanyId, PersonId } from '@conexus/contracts'
 import { ANA_OWNER, BRUNO, CARLA, call, hubWithMail, personOn } from './test-hub.ts'
 import {
   acceptInvitation,

@@ -1,4 +1,4 @@
-import type { ModelId, SubscriptionKind } from '@conexus/hub-api'
+import type { ModelId, SubscriptionKind } from '@conexus/contracts'
 import type { ModelWithRetries } from '@mastra/core/agent'
 import type { GatewayLanguageModel, MastraModelGatewayInterface } from '@mastra/core/llm'
 import { ModelRouterLanguageModel, ModelsDevGateway, parseModelString } from '@mastra/core/llm'

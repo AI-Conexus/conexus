@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import { LakeRunId, LakeTableName } from '@conexus/hub-api'
+import { LakeRunId, LakeTableName } from '@conexus/contracts'
 import type { CopyTasks, LakeTables } from '../../platform/aws.ts'
 import type { RunEnd } from './lake-close.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'

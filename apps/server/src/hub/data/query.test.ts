@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Catalog, PersonId } from '@conexus/hub-api'
+import { Catalog, PersonId } from '@conexus/contracts'
 import { readerAt } from '../access/test-principal.ts'
 import { personOn } from '../identity/test-hub.ts'
 import type { CompanyOn } from './test-company.ts'

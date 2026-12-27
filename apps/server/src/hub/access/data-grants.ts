@@ -10,8 +10,8 @@ import type {
   StateOf,
   setConnectionAccess,
   setLakeAccess,
-} from '@conexus/hub-api'
-import { ConnectionId, LAKE_LAYERS, same, withMark, withoutMark } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { ConnectionId, LAKE_LAYERS, same, withMark, withoutMark } from '@conexus/contracts'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, inArray, or } from 'drizzle-orm'
 import type { z } from 'zod'

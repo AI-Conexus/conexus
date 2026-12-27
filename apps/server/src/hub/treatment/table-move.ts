@@ -6,8 +6,8 @@ import type {
   MovedTableId,
   ReachTarget,
   TableReader,
-} from '@conexus/hub-api'
-import { TableRef } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { TableRef } from '@conexus/contracts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { Compared, OnlyAt, Open } from '../../platform/edit.ts'
 import { answering } from '../../platform/edit.ts'

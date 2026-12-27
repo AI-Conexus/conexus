@@ -1,4 +1,4 @@
-import type { CompanyId, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, ProjectId } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'

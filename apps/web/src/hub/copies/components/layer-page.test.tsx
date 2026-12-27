@@ -1,4 +1,4 @@
-import { ConnectionId, TreatedTables } from '@conexus/hub-api'
+import { ConnectionId, TreatedTables } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'

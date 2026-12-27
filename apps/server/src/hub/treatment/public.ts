@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId, LakeTableName } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeTableName } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
 import type { CopySource } from '../connectors/public.ts'

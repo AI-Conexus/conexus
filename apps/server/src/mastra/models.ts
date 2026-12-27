@@ -1,5 +1,5 @@
 import type { HarnessModels } from '@conexus/agents'
-import { ModelId } from '@conexus/hub-api'
+import { ModelId } from '@conexus/contracts'
 import type { RequestContext } from '@mastra/core/request-context'
 import { z } from 'zod'
 import type { MemoryChoice, QueueDeps } from '../harness/model-accounts/public.ts'

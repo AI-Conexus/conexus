@@ -7,7 +7,7 @@ import type {
   ModelAccountId,
   PersonId,
   SignInId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { Failure } from './failure.ts'
 import { Secret } from './secret.ts'
 

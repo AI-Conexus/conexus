@@ -1,4 +1,4 @@
-import type { CompanyId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, PersonId } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { FolderIcon, LayoutGridIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

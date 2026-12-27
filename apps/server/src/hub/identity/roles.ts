@@ -1,4 +1,4 @@
-import type { Role } from '@conexus/hub-api'
+import type { Role } from '@conexus/contracts'
 import { createAccessControl } from 'better-auth/plugins/access'
 import {
   adminAc,

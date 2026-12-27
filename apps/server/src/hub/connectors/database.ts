@@ -6,8 +6,8 @@ import type {
   ConnectorEntry,
   DatabaseReachKind,
   DatabaseStatus,
-} from '@conexus/hub-api'
-import { ConnectionId, ConnectionName } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { ConnectionId, ConnectionName } from '@conexus/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Bridge } from '../../platform/cloudflare-bridges.ts'

@@ -17,7 +17,7 @@ code:
   - apps/server/src/hub/connectors/copy-source.ts
   - apps/extraction/
   - infra/aws/lib/
-  - packages/hub-api/src/company-data.ts
+  - packages/contracts/src/data/company-data.ts
 ---
 
 # Lakehouse

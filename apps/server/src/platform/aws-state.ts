@@ -1,5 +1,5 @@
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
-import type { ConnectionId } from '@conexus/hub-api'
+import type { ConnectionId } from '@conexus/contracts'
 import { z } from 'zod'
 import { stateBucketName, stateKey } from './aws-names.ts'
 import type { Session, Where } from './aws-session.ts'

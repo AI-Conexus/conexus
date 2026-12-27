@@ -110,8 +110,8 @@ change.
 | `date-fns` | `packages/app-authoring/starter`, `packages/app-authoring/skills` | `node_modules/date-fns/docs/` | none | — | — | — |
 | `react-day-picker` | `packages/app-authoring/starter` | README | none | — | — | — |
 | `recharts` | `packages/app-authoring/starter`, `packages/app-authoring/skills`, `apps/web/src/components/ui` | README | none | — | — | shadcn's `ChartStyle` writes a `<style>` element, which the app's policy blocks |
-| `@brazilian-utils/brazilian-utils` | `packages/hub-api`, `apps/web/src/hub` | README | none | — | — | — |
-| `tldts` | `packages/hub-api` | README | none | — | C75 | `parse` without `allowPrivateDomains: true` takes `github.io` for a domain a star may open |
+| `@brazilian-utils/brazilian-utils` | `packages/contracts`, `apps/web/src/hub` | README | none | — | — | — |
+| `tldts` | `packages/contracts` | README | none | — | C75 | `parse` without `allowPrivateDomains: true` takes `github.io` for a domain a star may open |
 | `vite` | `apps/web` | `vite.dev/llms.txt` | none | — | 0002 | — |
 | `@vitejs/plugin-react` | `apps/web` | `vite.dev/llms.txt` | none | — | 0002 | — |
 | `vitest` | `apps/web` | `vitest.dev/llms.txt` | none | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui/vitest.config.ts` | 0034 | — |

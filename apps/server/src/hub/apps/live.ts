@@ -6,8 +6,8 @@ import type {
   Person,
   PersonId,
   ProjectId,
-} from '@conexus/hub-api'
-import { ProjectId as ProjectIdSchema } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { ProjectId as ProjectIdSchema } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'

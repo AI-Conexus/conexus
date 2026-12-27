@@ -1,7 +1,7 @@
 import type { discoverTables, Native, SourceServed, TableSourceFailure } from '@conexus/connectors'
 import { isRefusedLogin, sourceOf } from '@conexus/connectors'
-import type { SystemMessage } from '@conexus/hub-api'
-import { SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
+import type { SystemMessage } from '@conexus/contracts'
+import { SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/contracts'
 import type { CopyTable } from './copy-table.ts'
 
 /** A column of the dictionary, as the lake keeps it. */

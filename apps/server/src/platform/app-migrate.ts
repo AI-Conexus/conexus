@@ -1,8 +1,8 @@
 // The app's migrations in its company's database, applied as its migration login (decision 0046).
 import { createHash } from 'node:crypto'
 import type { Manifest, Row } from '@conexus/app-contract'
-import type { AppLogins } from '@conexus/hub-api'
-import { appLoginPassword } from '@conexus/hub-api'
+import type { AppLogins } from '@conexus/contracts'
+import { appLoginPassword } from '@conexus/contracts'
 import { namesFree, nameTaken } from './app-published.ts'
 import type { Context, SqlAnswer } from './app-sql.ts'
 import { LEDGER, quoted } from './app-sql.ts'

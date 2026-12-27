@@ -83,8 +83,8 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'program-imports-program-by-name': [
     'apps/web/src/hub/a/w.ts',
-    '../../../../../packages/hub-api/src/index.ts',
-    { 'packages/hub-api/src/index.ts': PUBLIC },
+    '../../../../../packages/contracts/src/index.ts',
+    { 'packages/contracts/src/index.ts': PUBLIC },
   ],
   'test-enters-through-the-public-door': [
     'apps/server/src/hub/a/a.test.ts',

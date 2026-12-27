@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { CompanyId, LakeTableId, PersonId } from '@conexus/hub-api'
+import { CompanyId, LakeTableId, PersonId } from '@conexus/contracts'
 import { plantLakeTable } from '../apps/test-versions.ts'
 import type { AppCalls, Person } from '../connectors/test-app-calls.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'

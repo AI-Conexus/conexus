@@ -1,5 +1,5 @@
-import type { ConnectionId } from '@conexus/hub-api'
-import { setLakeCopy } from '@conexus/hub-api'
+import type { ConnectionId } from '@conexus/contracts'
+import { setLakeCopy } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { CommandTx } from '../../platform/database.ts'
 import { answer, serve } from '../../platform/http.ts'

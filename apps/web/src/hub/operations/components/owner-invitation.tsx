@@ -1,5 +1,5 @@
-import type { CompanyId, OwnerInvitation } from '@conexus/hub-api'
-import { Email } from '@conexus/hub-api'
+import type { CompanyId, OwnerInvitation } from '@conexus/contracts'
+import { Email } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

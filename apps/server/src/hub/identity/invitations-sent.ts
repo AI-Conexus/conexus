@@ -1,4 +1,4 @@
-import type { CompanyId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, PersonId } from '@conexus/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import { invitation } from './tables.ts'

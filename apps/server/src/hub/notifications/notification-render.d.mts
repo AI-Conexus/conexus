@@ -1,4 +1,4 @@
-import type { NotificationRow } from '@conexus/hub-api'
+import type { NotificationRow } from '@conexus/contracts'
 
 export type TreatmentMailProps = {
   /** The label of a Tratado table, the name of a Negócio one. */

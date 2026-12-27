@@ -1,4 +1,4 @@
-import type { CompanyId, DataRun } from '@conexus/hub-api'
+import type { CompanyId, DataRun } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { SquareFunctionIcon } from 'lucide-react'
 import { cn } from '../../../platform/cn.ts'

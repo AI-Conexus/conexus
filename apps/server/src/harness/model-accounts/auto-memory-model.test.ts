@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ModelId } from '@conexus/hub-api'
+import { ModelId } from '@conexus/contracts'
 import { autoMemoryModel } from './public.ts'
 
 const GEMINI = ModelId.parse('google/gemini-3.5-flash')

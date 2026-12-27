@@ -1,5 +1,5 @@
 import { databaseOf } from '@conexus/connectors'
-import { ConnectionId, OperationId } from '@conexus/hub-api'
+import { ConnectionId, OperationId } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { AccessSources } from '../access/public.ts'
 import { operationsOf, systemOf } from './catalog-subjects.ts'

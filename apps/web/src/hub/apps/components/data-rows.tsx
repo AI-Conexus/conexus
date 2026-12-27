@@ -1,5 +1,5 @@
-import type { AppCell, AppTableName, CompanyId, ProjectId } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
+import type { AppCell, AppTableName, CompanyId, ProjectId } from '@conexus/contracts'
+import { FAILURES } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'

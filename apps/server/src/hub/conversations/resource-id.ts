@@ -1,4 +1,4 @@
-import { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
+import { CompanyId, PersonId, ProjectId } from '@conexus/contracts'
 import { z } from 'zod'
 import { Failure } from '../../platform/failure.ts'
 

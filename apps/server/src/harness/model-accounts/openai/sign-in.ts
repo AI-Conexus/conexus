@@ -5,7 +5,7 @@
 // no local server), no logging but a refusal that carries the vendor's status, and the Hub's own
 // originator.
 
-import { ProviderId } from '@conexus/hub-api'
+import { ProviderId } from '@conexus/contracts'
 import { z } from 'zod'
 import { cappedText } from '../../../platform/capped-text.ts'
 import { Failure } from '../../../platform/failure.ts'

@@ -1,4 +1,4 @@
-import type { CompanyId, DeclaredOperation } from '@conexus/hub-api'
+import type { CompanyId, DeclaredOperation } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'

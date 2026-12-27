@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Email } from '@conexus/hub-api'
+import { Email } from '@conexus/contracts'
 import {
   createTestDatabase,
   serveEnvironment,

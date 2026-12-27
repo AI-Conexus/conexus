@@ -1,4 +1,4 @@
-import type { CompanyId, ModelAccountId, PersonId, SignInId } from '@conexus/hub-api'
+import type { CompanyId, ModelAccountId, PersonId, SignInId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'

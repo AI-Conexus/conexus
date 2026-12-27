@@ -9,7 +9,7 @@ import {
   dataSchema,
   ProjectId,
   publishLogin,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import pg from 'pg'
 import { testAppsConfig } from './test-cloudflare.ts'
 import { createCompanyDatabase, testCompanyPostgres } from './test-company-postgres.ts'

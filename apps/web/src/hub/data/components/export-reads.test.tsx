@@ -1,4 +1,4 @@
-import { exportDataReads } from '@conexus/hub-api'
+import { exportDataReads } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'

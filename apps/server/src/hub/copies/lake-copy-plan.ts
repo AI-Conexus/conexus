@@ -1,5 +1,5 @@
 // What a save of a connection's copy would mark and unmark, decided before anything is written.
-import type { ConnectorId, LakeCopyState, LakeFullRead, LakeInterval } from '@conexus/hub-api'
+import type { ConnectorId, LakeCopyState, LakeFullRead, LakeInterval } from '@conexus/contracts'
 import type { Sent } from '../../platform/edit.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { CopySource, CopyTable } from '../connectors/public.ts'

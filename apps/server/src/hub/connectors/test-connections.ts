@@ -19,8 +19,8 @@ import {
 
 export { hubspotFake, MERCADO_LIVRE_FACTS, mercadoLivreFake }
 
-import type { CompanyId } from '@conexus/hub-api'
-import { ConnectionId, REDIRECT_PATH } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { ConnectionId, REDIRECT_PATH } from '@conexus/contracts'
 import { z } from 'zod'
 import type { Config } from '../../platform/config.ts'
 import { ConnectorApps } from '../../platform/config-connectors.ts'

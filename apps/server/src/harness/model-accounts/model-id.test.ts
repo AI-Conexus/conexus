@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { providerOfModel } from '@conexus/hub-api'
+import { providerOfModel } from '@conexus/contracts'
 import { PROVIDER_REGISTRY, parseModelString } from '@mastra/core/llm'
 
 test('a tela e o servidor leem o fornecedor de um modelo igual, em todo modelo do registro e nas formas sem fornecedor', () => {

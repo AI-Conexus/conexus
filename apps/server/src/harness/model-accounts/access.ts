@@ -1,4 +1,4 @@
-import type { ModelId, TurnFailureCode } from '@conexus/hub-api'
+import type { ModelId, TurnFailureCode } from '@conexus/contracts'
 import type { AccountRow, Context } from './accounts.ts'
 import { isUsable, kindOpen } from './accounts.ts'
 import { servesModel } from './served.ts'

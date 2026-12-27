@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
-import { appCheckLogin, appLogin, ProjectId } from '@conexus/hub-api'
+import { appCheckLogin, appLogin, ProjectId } from '@conexus/contracts'
 import { savedOf } from '../../platform/test-company-postgres.ts'
 import { call } from '../identity/test-hub.ts'
 import { asAppLogin, checkDatabaseOf, confer, opened } from './test-conference.ts'

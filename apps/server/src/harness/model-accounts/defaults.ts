@@ -1,5 +1,5 @@
-import type { ConversationStart, ModelId } from '@conexus/hub-api'
-import { ModelDefault } from '@conexus/hub-api'
+import type { ConversationStart, ModelId } from '@conexus/contracts'
+import { ModelDefault } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

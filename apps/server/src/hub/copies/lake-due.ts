@@ -1,4 +1,4 @@
-import { DAY_ZONE } from '@conexus/hub-api'
+import { DAY_ZONE } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { lakeCopy } from './tables.ts'
 

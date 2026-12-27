@@ -1,5 +1,5 @@
 import { appendFileSync } from 'node:fs'
-import { FAILURES } from '@conexus/hub-api'
+import { FAILURES } from '@conexus/contracts'
 import { firstPersonArguments } from './first-person-arguments.ts'
 import { createIdentity, passwordLinkText } from './hub/identity/public.ts'
 import { readConfig } from './platform/config.ts'

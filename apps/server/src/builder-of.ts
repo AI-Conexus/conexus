@@ -1,4 +1,4 @@
-import { CompanyId } from '@conexus/hub-api'
+import { CompanyId } from '@conexus/contracts'
 import { hostLabelOfProject } from './hub/projects/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
 import { e2bMachines, hubModels } from './mastra/index.ts'

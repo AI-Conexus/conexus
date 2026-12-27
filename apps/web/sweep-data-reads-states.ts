@@ -1,5 +1,5 @@
-import type { DataReadEntry } from '@conexus/hub-api'
-import { listDataReads } from '@conexus/hub-api'
+import type { DataReadEntry } from '@conexus/contracts'
+import { listDataReads } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import type { z } from 'zod'
 import type { Replies } from './layout-harness.ts'

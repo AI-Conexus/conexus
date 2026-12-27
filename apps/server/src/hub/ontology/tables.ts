@@ -155,7 +155,7 @@ export const proofRun = ontology.table(
     reason: text('reason'),
     // Zero is a proof.
     rows: bigint('rows', { mode: 'number' }).notNull(),
-    // `ProofShape` of `@conexus/hub-api`, parsed again at each read (code C27).
+    // `ProofShape` of `@conexus/contracts`, parsed again at each read (code C27).
     shape: jsonb('shape').notNull(),
     // Only on the proof of a role's source: its rows with no pair in the base's.
     outsideBase: bigint('outside_base', { mode: 'number' }),
@@ -240,7 +240,7 @@ export const proposalItem = ontology.table(
     kind: text('kind', { enum: ITEM_KINDS }).notNull(),
     // The address of the element: `pedido`, `pedido.tipo_operacao`, `pedido.tipo_operacao=101`, `@pedido_vendedor`.
     target: text('target').notNull(),
-    // `ItemContent` of `@conexus/hub-api`, parsed again at each read (code C27).
+    // `ItemContent` of `@conexus/contracts`, parsed again at each read (code C27).
     content: jsonb('content').notNull(),
     proofRunId: uuid('proof_run_id'),
     decision: text('decision', { enum: ['PENDING', 'APPROVED', 'REFUSED'] }).notNull(),

@@ -7,8 +7,8 @@ import type {
   LakeRunId,
   PersonId,
   TreatmentRunId,
-} from '@conexus/hub-api'
-import { ConnectionId, countedAs, DAY_HOURS, LakeTableId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { ConnectionId, countedAs, DAY_HOURS, LakeTableId } from '@conexus/contracts'
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'

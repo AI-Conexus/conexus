@@ -1,5 +1,5 @@
-import type { CompanyId, Email, PersonId } from '@conexus/hub-api'
-import { FIXED_ROLES, OPERATOR_INVITES_AS, Role } from '@conexus/hub-api'
+import type { CompanyId, Email, PersonId } from '@conexus/contracts'
+import { FIXED_ROLES, OPERATOR_INVITES_AS, Role } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

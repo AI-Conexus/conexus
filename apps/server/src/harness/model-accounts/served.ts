@@ -1,5 +1,5 @@
-import type { CompanyId, ModelAccountId, ModelId } from '@conexus/hub-api'
-import { CompanyId as CompanyIdSchema } from '@conexus/hub-api'
+import type { CompanyId, ModelAccountId, ModelId } from '@conexus/contracts'
+import { CompanyId as CompanyIdSchema } from '@conexus/contracts'
 import { parseModelString } from '@mastra/core/llm'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'

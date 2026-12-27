@@ -143,7 +143,7 @@ export const relationVersion = ontology.table(
     cardinality: text('cardinality', {
       enum: ['MANY_TO_ONE', 'ONE_TO_ONE', 'MANY_TO_MANY'],
     }).notNull(),
-    // `RelationPairs` of `@conexus/hub-api`, parsed again at each read (code C27).
+    // `RelationPairs` of `@conexus/contracts`, parsed again at each read (code C27).
     pairs: jsonb('pairs').notNull(),
     // What each side is called from the other: "atendido por", "veio de".
     fromName: text('from_name').notNull(),
@@ -198,7 +198,7 @@ export const sourceVersion = ontology.table(
     concept: text('concept').notNull(),
     revision: integer('revision').notNull(),
     connectionId: uuid('connection_id').notNull(),
-    // `SourceRead` of `@conexus/hub-api`, parsed again at each read (code C27).
+    // `SourceRead` of `@conexus/contracts`, parsed again at each read (code C27).
     read: jsonb('read').notNull(),
     proofRunId: uuid('proof_run_id').notNull(),
   },

@@ -1,11 +1,11 @@
-import type { CompanyId, LakeLayer, LakeTableName, PersonId } from '@conexus/hub-api'
+import type { CompanyId, LakeLayer, LakeTableName, PersonId } from '@conexus/contracts'
 import {
   createLakeFolder,
   LAKE_FOLDER_MAX,
   LakeFolder,
   ListedFolder,
   listLakeFolders,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { eq, sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
 import { test } from 'node:test'
-import { APP_SESSION_HEADER } from '@conexus/hub-api'
+import { APP_SESSION_HEADER } from '@conexus/contracts'
 import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
 import type { Hub } from '../identity/test-hub.ts'
 import { CARLA, call, personOn, post, signOut } from '../identity/test-hub.ts'

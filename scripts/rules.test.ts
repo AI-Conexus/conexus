@@ -20,7 +20,7 @@ type Violation = { from: string; to: string; rule: { name: string } }
 function cruise(dir: string): Violation[] {
   cpSync(join(ROOT, 'tsconfig.base.json'), join(dir, 'tsconfig.base.json'))
   mkdirSync(join(dir, 'node_modules/@conexus'), { recursive: true })
-  symlinkSync(join(dir, 'packages/hub-api'), join(dir, 'node_modules/@conexus/hub-api'))
+  symlinkSync(join(dir, 'packages/contracts'), join(dir, 'node_modules/@conexus/contracts'))
   symlinkSync(join(dir, 'packages/client'), join(dir, 'node_modules/@conexus/client'))
   symlinkSync(join(dir, 'packages/connectors'), join(dir, 'node_modules/@conexus/connectors'))
   // `@mastra/core` is a real, resolving package, so its ee files are reached by their resolved path;
@@ -61,7 +61,7 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/web/src/hub/copies/utils/ok.ts': '../../connectors/api/queries.ts',
   // The one kind of file that stays at a subject's root.
   'apps/web/src/hub/status/test-hub.ts': '../../platform/hub.ts',
-  'apps/web/src/hub/a/api/queries.ts': '@conexus/hub-api',
+  'apps/web/src/hub/a/api/queries.ts': '@conexus/contracts',
   'apps/web/src/platform/hub.ts': '@conexus/client',
   'apps/web/src/routeTree.gen.ts': './platform/hub.ts',
   'apps/server/src/harness/a/agent.ts': '@mastra/core/agent',
@@ -92,9 +92,9 @@ const TYPES_FROM_THE_KIT = 'packages/app-sdk/src/connectors.ts'
 let violations: Violation[] = []
 before(() => {
   const files: Record<string, string> = {
-    'packages/hub-api/package.json':
-      '{"name":"@conexus/hub-api","type":"module","exports":{".":"./src/index.ts"}}',
-    'packages/hub-api/src/index.ts': PUBLIC,
+    'packages/contracts/package.json':
+      '{"name":"@conexus/contracts","type":"module","exports":{".":"./src/index.ts"}}',
+    'packages/contracts/src/index.ts': PUBLIC,
     'packages/connectors/package.json':
       '{"name":"@conexus/connectors","type":"module","exports":{".":"./src/index.ts","./calls":"./src/calls.ts","./testing":"./src/testing.ts"}}',
     'packages/connectors/src/index.ts': PUBLIC,

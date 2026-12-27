@@ -1,4 +1,4 @@
-import { TreatmentRunId } from '@conexus/hub-api'
+import { TreatmentRunId } from '@conexus/contracts'
 import { isNull } from 'drizzle-orm'
 import type { CopyTasks } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'

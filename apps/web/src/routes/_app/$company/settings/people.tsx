@@ -1,4 +1,4 @@
-import { listCompanyAppAccess, listMembers } from '@conexus/hub-api'
+import { listCompanyAppAccess, listMembers } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { UsersIcon } from 'lucide-react'
 import { z } from 'zod'

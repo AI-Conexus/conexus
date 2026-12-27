@@ -6,8 +6,8 @@ import type {
   LakeInterval,
   LakeTablesOfConnection,
   LocalizedText,
-} from '@conexus/hub-api'
-import { LAKE_INTERVAL_DEFAULT, setLakeCopy } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LAKE_INTERVAL_DEFAULT, setLakeCopy } from '@conexus/contracts'
 import type { QueryClient } from '@tanstack/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'

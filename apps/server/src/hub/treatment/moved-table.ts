@@ -1,4 +1,4 @@
-import type { LakeTableName } from '@conexus/hub-api'
+import type { LakeTableName } from '@conexus/contracts'
 import { and, desc, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

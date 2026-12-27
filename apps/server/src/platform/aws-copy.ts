@@ -9,7 +9,7 @@ import {
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import type { PutParameterCommandInput } from '@aws-sdk/client-ssm'
 import { DeleteParameterCommand, PutParameterCommand } from '@aws-sdk/client-ssm'
-import type { LakeRunId, TreatmentRunId } from '@conexus/hub-api'
+import type { LakeRunId, TreatmentRunId } from '@conexus/contracts'
 import { z } from 'zod'
 import {
   COPY_CONTAINER,

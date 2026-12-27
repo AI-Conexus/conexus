@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { connectorOf } from '@conexus/connectors'
-import { ConnectionId } from '@conexus/hub-api'
+import { ConnectionId } from '@conexus/contracts'
 import { z } from 'zod'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Credential } from '../../platform/seal.ts'

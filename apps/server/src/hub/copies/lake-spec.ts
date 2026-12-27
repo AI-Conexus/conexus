@@ -1,6 +1,6 @@
 import type { Dataset } from '@conexus/app-contract'
-import type { ColumnsChanged, ConnectionId } from '@conexus/hub-api'
-import { dataSchema, LakeTableName, SourceTableId } from '@conexus/hub-api'
+import type { ColumnsChanged, ConnectionId } from '@conexus/contracts'
+import { dataSchema, LakeTableName, SourceTableId } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Where } from '../../platform/aws.ts'

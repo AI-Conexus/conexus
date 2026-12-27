@@ -1,6 +1,6 @@
 // Which part of the common piece of an edit (card #2350) a route's contract asks for: the types its
 // handler sees and what `register` opens for it.
-import type { EditOperation, Operation, StateOf } from '@conexus/hub-api'
+import type { EditOperation, Operation, StateOf } from '@conexus/contracts'
 import type { z } from 'zod'
 import type { Compared, Edit, OnlyAt } from './edit.ts'
 import { openEdit, openOnlyAt } from './edit-open.ts'

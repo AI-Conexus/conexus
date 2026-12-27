@@ -13,7 +13,7 @@ import {
   LakeTableTotals,
   SourceTableId,
   SystemMessage,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { z } from 'zod'
 import { AwsRegion } from '../../platform/config-aws.ts'
 import { taskOutcome } from '../../platform/task-outcome.ts'

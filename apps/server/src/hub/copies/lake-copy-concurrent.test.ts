@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import type { ConnectionId } from '@conexus/hub-api'
+import type { ConnectionId } from '@conexus/contracts'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
 import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'

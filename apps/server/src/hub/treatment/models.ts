@@ -4,8 +4,8 @@ import type {
   TreatedTableRun,
   TreatedTables,
   TreatTest,
-} from '@conexus/hub-api'
-import { TableRef } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { TableRef } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'

@@ -6,7 +6,7 @@ import {
   HostLabel,
   QUERY_SQL_MAX,
   recordAppRead,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { DbProps } from './db.ts'
 import { dbOf } from './db.ts'
 import { edge, HOST, problem, SESSION } from './test-edge.ts'

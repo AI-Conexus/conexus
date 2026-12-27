@@ -1,10 +1,10 @@
-import type { CompanyId, ConnectionId, DataReadFilters } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, DataReadFilters } from '@conexus/contracts'
 import {
   exportDataReads,
   listAdminEntries,
   listDataReads,
   listSourceReaders,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { mutationOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 

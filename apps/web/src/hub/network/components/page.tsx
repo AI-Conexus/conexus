@@ -1,5 +1,5 @@
-import type { CompanyId, CompanyNetworkDomain } from '@conexus/hub-api'
-import { DEVELOPMENT_HOSTS } from '@conexus/hub-api'
+import type { CompanyId, CompanyNetworkDomain } from '@conexus/contracts'
+import { DEVELOPMENT_HOSTS } from '@conexus/contracts'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { getRouteApi } from '@tanstack/react-router'

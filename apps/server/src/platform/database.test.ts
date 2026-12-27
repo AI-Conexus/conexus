@@ -3,7 +3,7 @@ import type { Socket } from 'node:net'
 import { connect, createServer } from 'node:net'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
-import { PersonId } from '@conexus/hub-api'
+import { PersonId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { DatabaseUrl, databaseFailure, openDatabase, POOL_TIMINGS } from './database.ts'
 import {

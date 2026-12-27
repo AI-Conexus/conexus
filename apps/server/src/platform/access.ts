@@ -1,4 +1,4 @@
-import type { FailureCode, Person } from '@conexus/hub-api'
+import type { FailureCode, Person } from '@conexus/contracts'
 import { fromNodeHeaders } from 'better-auth/node'
 import type { FastifyInstance, FastifyRequest, RouteOptions } from 'fastify'
 import type { PublicOrigin } from './config.ts'

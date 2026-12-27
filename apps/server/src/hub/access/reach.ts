@@ -1,4 +1,4 @@
-import type { ConnectionId, OperationEffect } from '@conexus/hub-api'
+import type { ConnectionId, OperationEffect } from '@conexus/contracts'
 import type { Reach, Snapshot } from './model.ts'
 import { LeafKey } from './model.ts'
 

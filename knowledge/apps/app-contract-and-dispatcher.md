@@ -79,7 +79,7 @@ holds no table of apps or versions and asks the [Hub](../../docs/glossary.md#hub
    published app, the person must also reach all the app's data (`reachesAppData`,
    `hub/apps/data-reach.ts`).
 5. The host says the environment: `<label>--previa` is the [Prévia](../../docs/glossary.md#preview)'s, the label alone the
-   published app's (`appOfHost` in `packages/hub-api/src/address.ts`). The Hub answers with that
+   published app's (`appOfHost` in `packages/contracts/src/identity/address.ts`). The Hub answers with that
    environment's version, the run login's address and the `caller` it built (`callTo`).
 6. The dispatcher loads the version's Worker `v-<versionId>` from the Workers for Platforms
    namespace and passes `caller`, a `db` and a `connectors`, both `WorkerEntrypoint` stubs of the
@@ -111,7 +111,7 @@ A browser that does not keep the session cookie gets a 401 page with a link that
 
 The dispatcher's `Db` entrypoint holds the run login's name, host and database, and the call's
 deadline (`apps/app-dispatcher/src/db.ts`). It derives the password on each call as an HMAC-SHA-256 of the
-login name under `APP_LOGIN_KEY` (`packages/hub-api/src/app-login.ts`), as the Hub does when it
+login name under `APP_LOGIN_KEY` (`packages/contracts/src/apps/app-login.ts`), as the Hub does when it
 creates the login, so no password is stored or sent. Each `db` call is a new HTTP transaction
 through Neon's serverless driver, and the stub aborts a request in flight at the deadline.
 

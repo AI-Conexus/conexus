@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
+import { CompanyId, PersonId, ProjectId } from '@conexus/contracts'
 import type { Person } from '../identity/test-hub.ts'
 import { companyForVersions, folder, MIGRATION, send } from './test-versions.ts'
 

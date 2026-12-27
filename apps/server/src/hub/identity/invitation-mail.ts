@@ -1,4 +1,4 @@
-import type { Email, InvitationId } from '@conexus/hub-api'
+import type { Email, InvitationId } from '@conexus/contracts'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { CommandTx, Database, Scope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

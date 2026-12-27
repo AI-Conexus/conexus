@@ -19,8 +19,8 @@ write those.
 1. **The card.** A card, a GitHub issue on the board ([delivery L5](../../.agents/references/delivery.md)).
 2. **The decision.** A record in `docs/decisions/<module>/` for a choice that is costly to undo, then
    `pnpm run knowledge`, which lists it in the generated map.
-3. **The contract.** `packages/hub-api/src/<subject>.ts`, each route by `defineOperation`
-   (`packages/hub-api/src/operation.ts`), exported from `packages/hub-api/src/index.ts`. `pnpm run
+3. **The contract.** `packages/contracts/src/<subject>.ts`, each route by `defineOperation`
+   (`packages/contracts/src/core/operation.ts`), exported from `packages/contracts/src/index.ts`. `pnpm run
    openapi` emits the contract, and `apps/server/src/openapi-contract.test.ts` compares the routes with it.
 4. **The tables.** `apps/server/src/hub/<subject>/tables.ts`, with `pgSchema` and a row policy. Drizzle
    finds every `tables.ts` by the glob in `apps/server/drizzle.config.ts`. Run `pnpm --filter

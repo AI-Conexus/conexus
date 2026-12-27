@@ -13,7 +13,7 @@ import {
   LAKE_TABLE_NAME_PATTERN,
   LakeTableName,
   SourceTableId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 
 test('o id da tabela: todo nome e origem que o kit declara passam no esquema do fio', () => {
   let seen = 0

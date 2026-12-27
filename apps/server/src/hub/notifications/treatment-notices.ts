@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, CompanyNickname, NoticedTable, PersonId } from '@conexus/hub-api'
-import { noticedTablePath } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname, NoticedTable, PersonId } from '@conexus/contracts'
+import { noticedTablePath } from '@conexus/contracts'
 import type { PublicOrigin } from '../../platform/config.ts'
 import type { Database, Scope } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'

@@ -7,8 +7,8 @@ import type {
   ProposeTreatmentVersion,
   TableRef,
   TreatTest,
-} from '@conexus/hub-api'
-import { TreatmentModelId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { TreatmentModelId } from '@conexus/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { transactionLock, violatedConstraint } from '../../platform/database.ts'

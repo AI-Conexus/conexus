@@ -1,4 +1,4 @@
-import { getCompany, listInvitations, listMembers, listProjects } from '@conexus/hub-api'
+import { getCompany, listInvitations, listMembers, listProjects } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import type { within } from '@testing-library/react'
 import { render } from '@testing-library/react'

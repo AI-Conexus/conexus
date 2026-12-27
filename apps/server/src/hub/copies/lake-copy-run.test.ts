@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bodyOfStatus, runLakeCopy } from '@conexus/hub-api'
+import { bodyOfStatus, runLakeCopy } from '@conexus/contracts'
 import { codeOf } from '../identity/test-library.ts'
 import { bornAtNoon, fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
 import {

@@ -4,7 +4,7 @@ import type {
   LakeTableName,
   LocalizedText,
   TableRef,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { ReadTx } from '../../platform/database.ts'
 import { portugueseOf } from '../connectors/public.ts'
 import { businessModelsOf, readsIt, same } from './business-models.ts'

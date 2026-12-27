@@ -6,7 +6,7 @@ import type {
   LakeTableName,
   LocalizedText,
   TableRef,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { LakeId, LakeReads, Where } from '../../platform/aws.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'

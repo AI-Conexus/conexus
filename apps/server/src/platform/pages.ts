@@ -1,5 +1,5 @@
-import type { Next } from '@conexus/hub-api'
-import { PAGE_SIZE } from '@conexus/hub-api'
+import type { Next } from '@conexus/contracts'
+import { PAGE_SIZE } from '@conexus/contracts'
 import type { SQL, SQLWrapper } from 'drizzle-orm'
 import { gt, lt } from 'drizzle-orm'
 import type { z } from 'zod'

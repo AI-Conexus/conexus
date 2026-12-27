@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { CompanyId, InvitationId, PersonId } from '@conexus/hub-api'
+import { CompanyId, InvitationId, PersonId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import type { TestDatabase } from './test-database.ts'
 import { createTestDatabase, withRoleLock } from './test-database.ts'

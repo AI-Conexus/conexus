@@ -1,4 +1,4 @@
-import type { Operation } from '@conexus/hub-api'
+import type { Operation } from '@conexus/contracts'
 import {
   ATTEMPT_KEY_HEADER,
   AttemptKey,
@@ -6,7 +6,7 @@ import {
   failuresOf,
   PROBLEM_MEDIA_TYPE,
   Problem,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { RouteOptions } from 'fastify'
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod'
 import { z } from 'zod'

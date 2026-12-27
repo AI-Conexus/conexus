@@ -1,5 +1,5 @@
-import type { CompanyId, ProjectId } from '@conexus/hub-api'
-import { createAppFrameHandoff, getProject } from '@conexus/hub-api'
+import type { CompanyId, ProjectId } from '@conexus/contracts'
+import { createAppFrameHandoff, getProject } from '@conexus/contracts'
 import type { QueryClient } from '@tanstack/react-query'
 import { hubMutation, hubQueryPrefix } from '../../../../platform/hub.ts'
 

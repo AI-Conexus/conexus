@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LakeRunId, LakeTableName } from '@conexus/hub-api'
+import { LakeRunId, LakeTableName } from '@conexus/contracts'
 import { call, post } from '../identity/test-hub.ts'
 import { memberOn } from '../identity/test-library.ts'
 import {

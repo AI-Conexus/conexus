@@ -7,8 +7,8 @@ import type {
   PersonId,
   ProjectId,
   VersionFileInput,
-} from '@conexus/hub-api'
-import { AppVersionFailure, AppVersionId, ProjectId as ProjectIdSchema } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { AppVersionFailure, AppVersionId, ProjectId as ProjectIdSchema } from '@conexus/contracts'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'

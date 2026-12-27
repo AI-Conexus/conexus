@@ -5,7 +5,7 @@ import type {
   GrantTo,
   ProjectId,
   TeamId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { i18n } from '../../../platform/i18n.ts'
 import { roleLabel } from '../../../platform/role-label.ts'
 

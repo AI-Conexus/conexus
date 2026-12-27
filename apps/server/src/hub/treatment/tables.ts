@@ -1,4 +1,4 @@
-import { LAKE_TABLE_NAME_PATTERN, TREATMENT_RUN_FAILURES } from '@conexus/hub-api'
+import { LAKE_TABLE_NAME_PATTERN, TREATMENT_RUN_FAILURES } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import {
   bigint,

@@ -1,4 +1,4 @@
-import type { CatalogSystem } from '@conexus/hub-api'
+import type { CatalogSystem } from '@conexus/contracts'
 import { operationLeaf } from './reach.ts'
 import type { AccessView } from './view.ts'
 import { viewOf } from './view.ts'

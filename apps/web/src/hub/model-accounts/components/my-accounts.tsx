@@ -1,4 +1,4 @@
-import type { ModelAccount, ProviderOrder } from '@conexus/hub-api'
+import type { ModelAccount, ProviderOrder } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useRef } from 'react'

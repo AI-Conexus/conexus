@@ -1,4 +1,4 @@
-import type { FailureCode, LakeTableSummary } from '@conexus/hub-api'
+import type { FailureCode, LakeTableSummary } from '@conexus/contracts'
 import {
   FAILURES,
   getCompany,
@@ -12,7 +12,7 @@ import {
   TreatedTables,
   TreatmentModel,
   VersionView,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

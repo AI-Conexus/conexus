@@ -1,6 +1,6 @@
 // Defect: an edit sends parts nobody touched, or forgets what its author saw, and so writes over
 // another person's change (card #2350).
-import { defineOperation, edit, setLakeCopy, setOf } from '@conexus/hub-api'
+import { defineOperation, edit, setLakeCopy, setOf } from '@conexus/contracts'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'

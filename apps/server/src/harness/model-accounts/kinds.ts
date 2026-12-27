@@ -1,5 +1,5 @@
-import type { CompanyId, Person, SignInKind, StateOf, setAccountKinds } from '@conexus/hub-api'
-import { SignInKind as SignInKindSchema } from '@conexus/hub-api'
+import type { CompanyId, Person, SignInKind, StateOf, setAccountKinds } from '@conexus/contracts'
+import { SignInKind as SignInKindSchema } from '@conexus/contracts'
 import { and, eq, notInArray } from 'drizzle-orm'
 import type { IdentityPorts, OperatorProof } from '../../hub/identity/public.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'

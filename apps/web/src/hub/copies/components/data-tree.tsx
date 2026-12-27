@@ -1,4 +1,4 @@
-import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
+import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/contracts'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowLeftIcon, TableIcon } from 'lucide-react'
 import type { ReactNode } from 'react'

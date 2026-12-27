@@ -1,5 +1,5 @@
-import type { CatalogSystem } from '@conexus/hub-api'
-import { OperationEffect } from '@conexus/hub-api'
+import type { CatalogSystem } from '@conexus/contracts'
+import { OperationEffect } from '@conexus/contracts'
 import type { LeafKey, Snapshot, Verdict } from './model.ts'
 import { operationLeaf, reach } from './reach.ts'
 

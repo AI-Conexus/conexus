@@ -1,6 +1,6 @@
 import type { AppProps } from '@conexus/app-contract'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
-import type { AppCall, AppEnvironment } from '@conexus/hub-api'
+import type { AppCall, AppEnvironment } from '@conexus/contracts'
 import {
   APP_OPEN_PATH,
   APP_SESSION_COOKIE,
@@ -9,7 +9,7 @@ import {
   appOfHost,
   createAppSession,
   HANDOFF_PATH,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { ConnectorsProps } from './connectors.ts'
 import type { DbProps } from './db.ts'
 import { base64Of, sha256Of } from './digest.ts'

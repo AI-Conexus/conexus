@@ -1,5 +1,5 @@
-import type { CompanyId, Role, TeamId } from '@conexus/hub-api'
-import { createInvitation, FIXED_ROLES } from '@conexus/hub-api'
+import type { CompanyId, Role, TeamId } from '@conexus/contracts'
+import { createInvitation, FIXED_ROLES } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

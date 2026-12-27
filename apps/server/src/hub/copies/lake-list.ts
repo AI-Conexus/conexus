@@ -1,11 +1,11 @@
-import type { CompanyId, LakeRun, LakeTableMissing, PersonId } from '@conexus/hub-api'
+import type { CompanyId, LakeRun, LakeTableMissing, PersonId } from '@conexus/contracts'
 import {
   ConnectionId,
   LakeTableId,
   LakeTableSummary,
   listLakeTableRuns,
   listLakeTables,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   and,
   arrayContains,

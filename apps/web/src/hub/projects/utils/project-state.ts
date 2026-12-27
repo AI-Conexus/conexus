@@ -1,4 +1,4 @@
-import type { ProjectSummary } from '@conexus/hub-api'
+import type { ProjectSummary } from '@conexus/contracts'
 import { i18n } from '../../../platform/i18n.ts'
 
 /** What a Projeto's app is, in the words a person reads: published, still being built, or not begun. */

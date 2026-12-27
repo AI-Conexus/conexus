@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { LakeCatalog, LakeTableView } from '@conexus/hub-api'
+import { LakeCatalog, LakeTableView } from '@conexus/contracts'
 import { lakeCopyOn, NOTAS } from './test-lake-copy.ts'
 import { read as get } from './test-lake-list.ts'
 import { again, closed, counted, opened } from './test-lake-rounds.ts'

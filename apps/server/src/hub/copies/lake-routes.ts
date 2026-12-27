@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId, PersonId, RunLakeCopy } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, PersonId, RunLakeCopy } from '@conexus/contracts'
 import {
   getLakeTablesOfConnection,
   listLakeCopyRuns,
@@ -6,7 +6,7 @@ import {
   runLakeCopy,
   setLakeCopy,
   stopLakeCopyRun,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { Writer } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'

@@ -1,4 +1,4 @@
-import type { ClientLake, CompanyId } from '@conexus/hub-api'
+import type { ClientLake, CompanyId } from '@conexus/contracts'
 import {
   correctClient,
   createClientLake,
@@ -10,7 +10,7 @@ import {
   listClients,
   registerClient,
   renewInvitation,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { queryOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 

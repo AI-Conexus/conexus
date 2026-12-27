@@ -6,7 +6,7 @@ import type {
   OfProject,
   Person,
   PersonId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   AppInvitationView,
   CompanyId as CompanyIdSchema,
@@ -14,7 +14,7 @@ import {
   InvitationId as InvitationIdSchema,
   PersonId as PersonIdSchema,
   ProjectId as ProjectIdSchema,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx, Scope } from '../../platform/database.ts'

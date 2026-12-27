@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CompanyId, PersonId } from '@conexus/hub-api'
+import { CompanyId, PersonId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import type { TestDatabase } from '../../platform/test-database.ts'
 import { createTestDatabase } from '../../platform/test-database.ts'

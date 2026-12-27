@@ -5,7 +5,7 @@ import {
   ConnectionId,
   PersonId,
   ProjectId as ProjectIdSchema,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Config } from '../../platform/config.ts'
 import { linkSankhya, testOf } from '../connectors/test-connections.ts'
 import { sankhyaFake } from '../connectors/test-sales.ts'

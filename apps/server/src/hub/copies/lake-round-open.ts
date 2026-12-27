@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import type { Writer } from '../../platform/database.ts'
 import { violatedConstraint } from '../../platform/database.ts'

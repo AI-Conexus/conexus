@@ -1,4 +1,4 @@
-import { ACCOUNT_KINDS, ACCOUNT_STATES, EFFORTS } from '@conexus/hub-api'
+import { ACCOUNT_KINDS, ACCOUNT_STATES, EFFORTS } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import {

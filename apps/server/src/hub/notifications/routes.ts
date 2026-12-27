@@ -1,4 +1,4 @@
-import { listNotifications, markNotificationsRead, NotificationId } from '@conexus/hub-api'
+import { listNotifications, markNotificationsRead, NotificationId } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answer, serve } from '../../platform/http.ts'
 import { pageKey } from '../../platform/pages.ts'

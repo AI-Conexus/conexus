@@ -11,7 +11,7 @@ import {
   listCompanyAppTables,
   publishAppVersion,
   recordAppRead,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'

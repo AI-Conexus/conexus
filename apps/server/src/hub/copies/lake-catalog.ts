@@ -7,8 +7,8 @@ import type {
   LakeTableSummary,
   LakeTableView,
   PersonId,
-} from '@conexus/hub-api'
-import { getLakeTable, LAKE_LAYERS, listLakeCatalog } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { getLakeTable, LAKE_LAYERS, listLakeCatalog } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

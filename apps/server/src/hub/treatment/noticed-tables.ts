@@ -1,5 +1,5 @@
-import type { CompanyId, NoticedTable } from '@conexus/hub-api'
-import { LakeTableName } from '@conexus/hub-api'
+import type { CompanyId, NoticedTable } from '@conexus/contracts'
+import { LakeTableName } from '@conexus/contracts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { TreatmentReads } from './models.ts'
 import { markedAndTemplatesOf } from './models.ts'

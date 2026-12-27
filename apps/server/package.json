@@ -31,7 +31,7 @@
     "@conexus/agents": "workspace:*",
     "@conexus/app-contract": "workspace:*",
     "@conexus/connectors": "workspace:*",
-    "@conexus/hub-api": "workspace:*",
+    "@conexus/contracts": "workspace:*",
     "@fastify/helmet": "13.1.1",
     "@fastify/rate-limit": "11.3.0",
     "@fastify/static": "10.1.5",

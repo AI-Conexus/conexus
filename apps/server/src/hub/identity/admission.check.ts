@@ -1,4 +1,4 @@
-import type { CompanyId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, PersonId } from '@conexus/contracts'
 import type { OperatorRow } from './admission.ts'
 import { CompanyOperatorProof, MemberProof, OperatorProof } from './admission.ts'
 

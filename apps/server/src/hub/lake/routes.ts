@@ -1,4 +1,4 @@
-import { createClientLake, deleteClientLake, getClientLake } from '@conexus/hub-api'
+import { createClientLake, deleteClientLake, getClientLake } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answer, serve } from '../../platform/http.ts'
 import type { createLake } from './lake.ts'

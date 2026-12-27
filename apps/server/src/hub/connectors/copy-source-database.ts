@@ -1,6 +1,6 @@
 import type { DatabaseSource } from '@conexus/connectors'
-import type { CompanyId, ConnectionId, ConnectorId } from '@conexus/hub-api'
-import { ConnectorId as ConnectorIdSchema } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, ConnectorId } from '@conexus/contracts'
+import { ConnectorId as ConnectorIdSchema } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { LakeRunId, LakeTableName } from '@conexus/hub-api'
+import { LakeRunId, LakeTableName } from '@conexus/contracts'
 import { silent } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import { clockOn, dueIn, dueOf, NEXT_STEP, NO_TIME, watchedDatabase } from './test-lake-clock.ts'

@@ -7,7 +7,7 @@ import type {
   LocalizedText,
   TableRef,
   TreatedTable,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { TableFreshness } from '../../../platform/freshness.ts'
 import { freshnessOf } from '../../../platform/freshness.ts'
 import { textOf } from '../../../platform/i18n.ts'

@@ -1,4 +1,4 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import { HealthCard } from '../../../components/health-card.tsx'
 import { LinkStage } from '../../../components/link-stage.tsx'

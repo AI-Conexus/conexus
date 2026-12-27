@@ -4,7 +4,7 @@ description: The Operations Central with its clients and their deletion, the bel
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
 code:
   - apps/server/src/hub/operations/
   - apps/server/src/hub/status/
@@ -106,7 +106,7 @@ All four run. The treatment is the bell's one producer. Notifications also have 
 ## How to change it
 
 A new act in the record adds its kind to `ADMIN_ENTRY_KINDS` and its shape to `AdminEntry` in
-[`admin-entries.ts`](../../packages/hub-api/src/admin-entries.ts), calls `recordAdmin` where the act
+[`admin-entries.ts`](../../packages/contracts/src/access/admin-entries.ts), calls `recordAdmin` where the act
 commits (`recordAfterLibrary` for a library's act), writes its sentence in
 [`admin-sentences.ts`](../../apps/web/src/hub/data/utils/admin-sentences.ts), with its words in the
 `data` catalogs, and takes a migration for the table's

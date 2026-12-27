@@ -1,6 +1,6 @@
 import type { Native } from '@conexus/connectors'
 import { deniesAccess } from '@conexus/connectors'
-import type { LocalizedText } from '@conexus/hub-api'
+import type { LocalizedText } from '@conexus/contracts'
 import type { Executor, OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import type { ConnectionSession } from './tokens.ts'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { DataGrantTarget, GrantTo, LakeAccess, TeamView } from '@conexus/hub-api'
+import type { DataGrantTarget, GrantTo, LakeAccess, TeamView } from '@conexus/contracts'
 import {
   LakeFolder,
   LakeTableId,
@@ -8,7 +8,7 @@ import {
   PersonId,
   TeamId,
   TreatmentModelId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { LakeNames, Place } from './reach.ts'
 import { holds, originOf } from './reach.ts'
 

@@ -1,5 +1,5 @@
-import type { ModelId } from '@conexus/hub-api'
-import { ModelId as ParsedModelId } from '@conexus/hub-api'
+import type { ModelId } from '@conexus/contracts'
+import { ModelId as ParsedModelId } from '@conexus/contracts'
 import { resolveAutoModelId } from '@mastra/memory'
 import { isChoosable } from './providers.ts'
 

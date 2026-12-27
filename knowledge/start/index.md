@@ -4,7 +4,7 @@ description: What Conexus is and its architecture on one page, with the one serv
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
   - "@conexus/app-dispatcher"
   - "@conexus/agents"
 code:
@@ -20,7 +20,7 @@ code:
   - apps/server/src/hub/notifications/routes.ts
   - apps/server/src/hub/identity/member-doors.ts
   - apps/web/src/hub/notifications/api/queries.ts
-  - packages/hub-api/src/operation.ts
+  - packages/contracts/src/core/operation.ts
   - infra/compose.yaml
   - apps/app-dispatcher/wrangler.jsonc
 ---
@@ -79,7 +79,7 @@ instead of the server: `migrate`, `reseal` and `first-person`. When a release's 
 ## The path of a request
 
 A screen never builds a URL by hand. Each operation of the Hub's API is an `Operation` declared
-once in [`@conexus/hub-api`](../../packages/hub-api/src/operation.ts), and both sides read that one
+once in [`@conexus/contracts`](../../packages/contracts/src/core/operation.ts), and both sides read that one
 declaration; sign-in (`/api/auth/*`), opening an app, the pages and Mastra's routes are the
 exceptions. Here is the bell's list of notifications, from the screen to the row:
 
@@ -188,7 +188,7 @@ expose a `public.ts`; `ontology` holds only its tables and their versions so far
 ## How to change it
 
 A new subject follows [add a subject](../../docs/how-to/add-a-subject.md) and enters `subjectsOf`
-and `hubRoutes`. A new route is a new `defineOperation` in `@conexus/hub-api` plus a `serve` or `serveMember` call.
+and `hubRoutes`. A new route is a new `defineOperation` in `@conexus/contracts` plus a `serve` or `serveMember` call.
 
 To ask the documentation, download `https://dev.conexus.fun/llms-full.txt` signed in with the
 AI-Conexus login and attach it to Claude, or open Claude Code in the repository.

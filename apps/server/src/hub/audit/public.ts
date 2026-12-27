@@ -1,4 +1,4 @@
-import { listAdminEntries as listAdminEntriesContract } from '@conexus/hub-api'
+import { listAdminEntries as listAdminEntriesContract } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answer, serve } from '../../platform/http.ts'
 import type { AuditDeps } from './read.ts'

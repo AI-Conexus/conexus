@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ProjectId } from '@conexus/hub-api'
+import { ProjectId } from '@conexus/contracts'
 import { z } from 'zod'
 import { EXCLUIDAS, NOTAS, PRODUTOS, wholeOf } from './test-lake-copy.ts'
 import { listed, named } from './test-lake-list.ts'

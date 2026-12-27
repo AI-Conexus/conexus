@@ -4,12 +4,12 @@ import type {
   ObservationalMemoryRole,
   Person,
   PersonId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   ObservationalMemoryModels,
   readObservationalMemoryModels,
   setObservationalMemoryModel,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { Failure, logFailure } from '../../platform/failure.ts'

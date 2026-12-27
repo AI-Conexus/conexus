@@ -1,4 +1,4 @@
-import type { LakeFolder, LakeLayer, LakeTableName } from '@conexus/hub-api'
+import type { LakeFolder, LakeLayer, LakeTableName } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { ShieldCheckIcon } from 'lucide-react'
 import { i18n } from '../platform/i18n.ts'

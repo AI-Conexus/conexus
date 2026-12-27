@@ -1,4 +1,4 @@
-import { DataRun, TreatedTables } from '@conexus/hub-api'
+import { DataRun, TreatedTables } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'

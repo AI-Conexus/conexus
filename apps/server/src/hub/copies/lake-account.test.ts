@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { ConnectionId, LakeTableName, LakeTableSummary } from '@conexus/hub-api'
+import { ConnectionId, LakeTableName, LakeTableSummary } from '@conexus/contracts'
 import { z } from 'zod'
 import { completeOf, consentAt, startOf } from '../connectors/test-connections.ts'
 import { googleDriveServed } from '../connectors/test-google-drive.ts'

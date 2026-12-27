@@ -5,7 +5,7 @@ import type {
   PersonId,
   ProviderId,
   SubscriptionKind,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Database, Scope } from '../../platform/database.ts'

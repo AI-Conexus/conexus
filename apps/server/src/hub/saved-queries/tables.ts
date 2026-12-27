@@ -1,5 +1,5 @@
-import type { PersonId } from '@conexus/hub-api'
-import { QUERY_SQL_MAX, SAVED_QUERY_NAME_MAX } from '@conexus/hub-api'
+import type { PersonId } from '@conexus/contracts'
+import { QUERY_SQL_MAX, SAVED_QUERY_NAME_MAX } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import {
   boolean,

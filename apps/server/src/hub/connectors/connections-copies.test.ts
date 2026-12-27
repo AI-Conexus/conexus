@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mercadoLivreFake } from '@conexus/connectors/testing'
-import { REDIRECT_PATH } from '@conexus/hub-api'
+import { REDIRECT_PATH } from '@conexus/contracts'
 import { createTestDatabase, serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub, startHub } from '../../platform/test-hub-process.ts'
 import { ANA_OWNER, hubWithMail, personOn } from '../identity/test-hub.ts'

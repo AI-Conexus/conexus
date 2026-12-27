@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { Catalog, PersonId, ProjectId } from '@conexus/hub-api'
+import { Catalog, PersonId, ProjectId } from '@conexus/contracts'
 import { readerAt } from '../access/test-principal.ts'
 import { call, post } from '../identity/test-hub.ts'
 import { lakeReadingOn } from './test-lake-world.ts'

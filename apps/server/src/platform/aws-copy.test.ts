@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CompanyId, LakeRunId, TreatmentRunId } from '@conexus/hub-api'
+import { CompanyId, LakeRunId, TreatmentRunId } from '@conexus/contracts'
 import { z } from 'zod'
 import { COPY_CLUSTER, COPY_CONTAINER } from '../../../../infra/aws/lib/names.ts'
 import { RunParameter, TaskArn } from './aws-copy.ts'

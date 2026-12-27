@@ -1,4 +1,4 @@
-import type { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, PersonId, ProjectId } from '@conexus/contracts'
 import type { CommandTx, ReadTx, Scope } from '../../platform/database.ts'
 
 /**

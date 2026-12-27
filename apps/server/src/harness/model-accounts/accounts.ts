@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, ModelAccount, Owner, Person, SignInId, SignInKind } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ModelAccount,
+  Owner,
+  Person,
+  SignInId,
+  SignInKind,
+} from '@conexus/contracts'
 import {
   ACCOUNT_LABEL_MAX_LENGTH,
   AccountKind,
@@ -7,7 +14,7 @@ import {
   ModelAccountId,
   PersonId,
   ProviderId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, asc, eq, isNull, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { IdentityPorts, MemberProof } from '../../hub/identity/public.ts'

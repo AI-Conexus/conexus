@@ -4,7 +4,7 @@ import type {
   TreatmentModel,
   TreatmentModelId,
   VersionView,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   LAKE_TABLE_NAME_MAX,
   ProposeTreatment,
@@ -12,7 +12,7 @@ import {
   same,
   TREATMENT_DESCRIPTION_MAX,
   TREATMENT_SQL_MAX,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'

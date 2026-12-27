@@ -9,7 +9,7 @@
     "test": "node ../../scripts/test-run.ts --test-timeout=60000 --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@conexus/hub-api": "workspace:*"
+    "@conexus/contracts": "workspace:*"
   },
   "devDependencies": {
     "wrangler": "4.151.1"

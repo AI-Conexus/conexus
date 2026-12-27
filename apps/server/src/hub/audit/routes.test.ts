@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PAGE_SIZE } from '@conexus/hub-api'
+import { PAGE_SIZE } from '@conexus/contracts'
 import { ANA_OWNER, BRUNO, CARLA, call, hubOn, personOn } from '../identity/test-hub.ts'
 import { codeOf, memberOn, plantCompany } from '../identity/test-library.ts'
 import { entriesAt } from './test-admin-entries.ts'

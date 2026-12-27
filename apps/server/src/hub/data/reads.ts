@@ -5,7 +5,7 @@ import type {
   Next,
   PersonId,
   SourceReader,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   DATA_READS_EXPORT_MAX,
   DataReadEntry,
@@ -14,7 +14,7 @@ import {
   PersonId as PersonIdSchema,
   ProjectId as ProjectIdSchema,
   SOURCE_READERS_DAYS,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

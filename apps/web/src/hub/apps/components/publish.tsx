@@ -1,4 +1,4 @@
-import type { CompanyId, Project, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, Project, ProjectId } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { UploadIcon } from 'lucide-react'

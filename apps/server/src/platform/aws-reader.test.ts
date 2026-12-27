@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LakeFolder, LakeTableName, PersonId } from '@conexus/hub-api'
+import { LakeFolder, LakeTableName, PersonId } from '@conexus/contracts'
 import type { LakeContainer, ReaderAccess } from './aws-reader.ts'
 import { policyOf } from './aws-reader.ts'
 import { TEST_OTHER_LAKE_ID } from './test-aws-wire.ts'

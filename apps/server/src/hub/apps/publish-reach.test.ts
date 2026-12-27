@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { dataSchema, ProjectId, publishLogin } from '@conexus/hub-api'
+import { dataSchema, ProjectId, publishLogin } from '@conexus/contracts'
 import { queryAsLogin } from '../../platform/test-app-logins.ts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'

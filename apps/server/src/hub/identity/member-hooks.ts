@@ -1,6 +1,6 @@
 import { APIError } from '@better-auth/core/error'
-import type { ProjectId } from '@conexus/hub-api'
-import { COMPANY_CODES, CompanyId, PersonId } from '@conexus/hub-api'
+import type { ProjectId } from '@conexus/contracts'
+import { COMPANY_CODES, CompanyId, PersonId } from '@conexus/contracts'
 import type { createAuthMiddleware } from 'better-auth/api'
 import { getSessionFromCtx } from 'better-auth/api'
 import { z } from 'zod'

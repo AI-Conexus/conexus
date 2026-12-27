@@ -1,4 +1,4 @@
-import { CompanyId, Email, PersonId, ROLE_LABELS, Role } from '@conexus/hub-api'
+import { CompanyId, Email, PersonId, ROLE_LABELS, Role } from '@conexus/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'

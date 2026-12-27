@@ -13,7 +13,7 @@ COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/agents/package.json packages/agents/
 COPY packages/client/package.json packages/client/
-COPY packages/hub-api/package.json packages/hub-api/
+COPY packages/contracts/package.json packages/contracts/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
@@ -38,7 +38,7 @@ COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/agents/package.json packages/agents/
 COPY packages/client/package.json packages/client/
-COPY packages/hub-api/package.json packages/hub-api/
+COPY packages/contracts/package.json packages/contracts/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
@@ -65,7 +65,7 @@ WORKDIR /app
 # Node refuses .ts files under node_modules, so the workspace packages stay linked to their folders.
 COPY --from=prod-deps /app/node_modules node_modules
 COPY packages/agents packages/agents
-COPY packages/hub-api packages/hub-api
+COPY packages/contracts packages/contracts
 COPY packages/app-contract packages/app-contract
 COPY packages/connector-sdk packages/connector-sdk
 COPY packages/connectors packages/connectors

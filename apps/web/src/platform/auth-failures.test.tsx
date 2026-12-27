@@ -1,4 +1,4 @@
-import { COMPANY_CODES, FAILURES } from '@conexus/hub-api'
+import { COMPANY_CODES, FAILURES } from '@conexus/contracts'
 import { expect, test } from 'vitest'
 import {
   AUTH_FAILURES,

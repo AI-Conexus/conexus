@@ -1,4 +1,4 @@
-import { ADMIN_ACTOR_KINDS, ADMIN_ENTRY_KINDS } from '@conexus/hub-api'
+import { ADMIN_ACTOR_KINDS, ADMIN_ENTRY_KINDS } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import {
   check,

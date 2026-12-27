@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
 import type { Declared } from '../identity/public.ts'
 import type { Place } from './model.ts'
 import type { Principal } from './principal.ts'

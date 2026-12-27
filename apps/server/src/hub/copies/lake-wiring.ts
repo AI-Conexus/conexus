@@ -1,4 +1,4 @@
-import { ConnectionId } from '@conexus/hub-api'
+import { ConnectionId } from '@conexus/contracts'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'

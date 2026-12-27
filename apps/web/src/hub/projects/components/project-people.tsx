@@ -1,4 +1,10 @@
-import type { CompanyId, PersonId, ProjectId, ProjectPeople, ProjectPerson } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  PersonId,
+  ProjectId,
+  ProjectPeople,
+  ProjectPerson,
+} from '@conexus/contracts'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

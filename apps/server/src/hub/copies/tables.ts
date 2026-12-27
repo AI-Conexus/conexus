@@ -11,7 +11,7 @@ import {
   SYSTEM_CODE_MAX,
   SYSTEM_MESSAGE_MAX,
   SYSTEM_REFERENCE_MAX,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { isNull, sql } from 'drizzle-orm'
 import {
   bigint,

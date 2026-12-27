@@ -13,7 +13,7 @@ import type {
   PersonId,
   ProjectId,
   TreatmentModelId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
 import type { Declared } from '../identity/public.ts'

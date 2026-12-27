@@ -1,5 +1,5 @@
 import type { MachineTemplate } from '@conexus/agents/e2b'
-import { Email, Version } from '@conexus/hub-api'
+import { Email, Version } from '@conexus/contracts'
 import { z } from 'zod'
 import { AppLoginKey, CloudflareAppsToken, CloudflareName } from './config-apps.ts'
 import type { AwsConfig } from './config-aws.ts'

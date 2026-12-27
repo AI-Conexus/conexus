@@ -1,5 +1,5 @@
-import type { Company, PendingInvitation } from '@conexus/hub-api'
-import { ROLE_LABELS } from '@conexus/hub-api'
+import type { Company, PendingInvitation } from '@conexus/contracts'
+import { ROLE_LABELS } from '@conexus/contracts'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'

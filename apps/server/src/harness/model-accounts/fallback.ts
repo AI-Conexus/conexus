@@ -1,5 +1,5 @@
-import type { CompanyId, ModelFallback } from '@conexus/hub-api'
-import { ModelFallback as ModelFallbackSchema } from '@conexus/hub-api'
+import type { CompanyId, ModelFallback } from '@conexus/contracts'
+import { ModelFallback as ModelFallbackSchema } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { companyModelFallback } from './tables.ts'

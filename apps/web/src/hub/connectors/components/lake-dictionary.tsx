@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId, LakeTablesOfConnection } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeTablesOfConnection } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'

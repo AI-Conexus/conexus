@@ -1,4 +1,4 @@
-import type { CompanyId, TestView, TreatedTable } from '@conexus/hub-api'
+import type { CompanyId, TestView, TreatedTable } from '@conexus/contracts'
 import { CheckIcon, MinusIcon, TriangleAlertIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'

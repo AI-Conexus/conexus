@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, PersonId } from '@conexus/contracts'
 import type { Database } from '../../platform/database.ts'
 import { databaseFailure, memberScope } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'

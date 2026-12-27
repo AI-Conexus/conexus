@@ -8,8 +8,8 @@ import type {
   MigrationCause,
   PersonId,
   ProjectId,
-} from '@conexus/hub-api'
-import { appLogin, appWorkerOf, AppVersionId as VersionId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { appLogin, appWorkerOf, AppVersionId as VersionId } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { CloudflareApps, WorkerFile } from '../../platform/cloudflare.ts'
 import type { CommandTx, DatabaseUrl, ReadTx, Scope } from '../../platform/database.ts'

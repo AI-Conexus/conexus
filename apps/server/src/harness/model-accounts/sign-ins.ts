@@ -7,8 +7,8 @@ import type {
   PersonId,
   ProviderId,
   SignInKind,
-} from '@conexus/hub-api'
-import { isDeviceKind, SignInId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { isDeviceKind, SignInId } from '@conexus/contracts'
 import { and, eq, lte, sql } from 'drizzle-orm'
 import type { MemberProof } from '../../hub/identity/public.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'

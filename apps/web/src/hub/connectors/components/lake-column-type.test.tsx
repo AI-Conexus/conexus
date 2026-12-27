@@ -1,5 +1,5 @@
-import type { LakeColumnKind } from '@conexus/hub-api'
-import { LakeCopyRun, LakeRun, LakeTablesOfConnection } from '@conexus/hub-api'
+import type { LakeColumnKind } from '@conexus/contracts'
+import { LakeCopyRun, LakeRun, LakeTablesOfConnection } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'

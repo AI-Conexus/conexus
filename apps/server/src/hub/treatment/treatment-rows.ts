@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, PersonId, TableRef } from '@conexus/hub-api'
-import { LakeTableName, TreatmentRunId } from '@conexus/hub-api'
+import type { CompanyId, PersonId, TableRef } from '@conexus/contracts'
+import { LakeTableName, TreatmentRunId } from '@conexus/contracts'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { LakeId } from '../../platform/aws.ts'

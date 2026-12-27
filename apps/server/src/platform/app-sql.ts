@@ -1,6 +1,6 @@
 import type { Row, Statement } from '@conexus/app-contract'
-import type { CompanyId, ProjectId } from '@conexus/hub-api'
-import { appLoginPassword } from '@conexus/hub-api'
+import type { CompanyId, ProjectId } from '@conexus/contracts'
+import { appLoginPassword } from '@conexus/contracts'
 import type { DatabaseUrl } from './database.ts'
 
 /** What PostgreSQL said to one transaction: a SQLSTATE left no effect; silence may have left it. */

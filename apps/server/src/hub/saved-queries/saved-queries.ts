@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { NewSavedQuery, PersonId, SavedQueryId } from '@conexus/hub-api'
-import { SavedQuery } from '@conexus/hub-api'
+import type { NewSavedQuery, PersonId, SavedQueryId } from '@conexus/contracts'
+import { SavedQuery } from '@conexus/contracts'
 import { desc, eq } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

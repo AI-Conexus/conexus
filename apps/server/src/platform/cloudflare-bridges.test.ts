@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { ConnectionId } from '@conexus/hub-api'
+import { ConnectionId } from '@conexus/contracts'
 import { fakeBridges } from './test-cloudflare-bridges.ts'
 
 const TARGET = { host: '10.0.0.5', port: 5432 }

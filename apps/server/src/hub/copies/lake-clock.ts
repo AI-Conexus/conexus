@@ -1,5 +1,5 @@
-import type { CompanyId, ConnectionId } from '@conexus/hub-api'
-import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId } from '@conexus/contracts'
+import { ConnectionId as ConnectionIdSchema } from '@conexus/contracts'
 import { and, eq, gt, isNotNull, isNull, not, or, sql } from 'drizzle-orm'
 import type { CompanyScope, Database, Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'

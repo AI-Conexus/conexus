@@ -5,7 +5,7 @@
 // trade and the refresh, the reply checked, and a refusal that carries the vendor's status.
 
 import { createHash, randomBytes } from 'node:crypto'
-import { ProviderId } from '@conexus/hub-api'
+import { ProviderId } from '@conexus/contracts'
 import { z } from 'zod'
 import { Failure } from '../../../platform/failure.ts'
 import { Credential } from '../../../platform/seal.ts'

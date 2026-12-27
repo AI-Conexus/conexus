@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { test } from 'node:test'
-import { CompanyId, ModelAccountId, PersonId } from '@conexus/hub-api'
+import { CompanyId, ModelAccountId, PersonId } from '@conexus/contracts'
 import type { SealContext } from './seal.ts'
 import { Credential, open, parseSealKeys, seal } from './seal.ts'
 

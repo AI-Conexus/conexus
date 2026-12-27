@@ -1,4 +1,4 @@
-import type { Project } from '@conexus/hub-api'
+import type { Project } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

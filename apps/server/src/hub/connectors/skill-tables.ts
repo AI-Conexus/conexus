@@ -5,7 +5,7 @@ import {
   portugueseOf,
   startDateLimits,
 } from '@conexus/connectors'
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'

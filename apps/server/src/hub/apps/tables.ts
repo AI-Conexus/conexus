@@ -1,5 +1,5 @@
 import { APP_LIMITS } from '@conexus/app-contract'
-import type { AppEnvironment } from '@conexus/hub-api'
+import type { AppEnvironment } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import type { PgTableExtraConfigValue } from 'drizzle-orm/pg-core'
 import {

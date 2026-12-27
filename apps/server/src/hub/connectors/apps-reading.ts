@@ -1,5 +1,5 @@
-import type { AppReading, CompanyId, ConnectorId, LakeTableId } from '@conexus/hub-api'
-import { ConnectionId } from '@conexus/hub-api'
+import type { AppReading, CompanyId, ConnectorId, LakeTableId } from '@conexus/contracts'
+import { ConnectionId } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { publishedAppsOf, tablesReadBy } from '../apps/public.ts'

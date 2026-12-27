@@ -4,8 +4,8 @@ import type {
   LakeCopyRunTable,
   LocalizedText,
   PersonId,
-} from '@conexus/hub-api'
-import { LakeCopyRun, LakeTableId, LakeTableName } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LakeCopyRun, LakeTableId, LakeTableName } from '@conexus/contracts'
 import { and, desc, eq } from 'drizzle-orm'
 import { readsTable } from '../identity/public.ts'
 import { besideRounds } from './lake-close.ts'

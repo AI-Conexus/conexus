@@ -1,4 +1,4 @@
-import { ConnectionId, ConnectorId, OperationId } from '@conexus/hub-api'
+import { ConnectionId, ConnectorId, OperationId } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { IdentityPorts, PersonSpeaker } from '../identity/public.ts'
 import { ungranted } from './grants.ts'

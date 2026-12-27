@@ -5,8 +5,8 @@ import type {
   ProblemField,
   ProblemPosition,
   ProblemReason,
-} from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { FAILURES } from '@conexus/contracts'
 
 export type Scalar = string | number | boolean
 

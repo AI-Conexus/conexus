@@ -4,7 +4,7 @@ import type {
   LakeRunId,
   LakeTableName,
   LakeTableTotals,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, desc, eq, isNotNull, notInArray, sql } from 'drizzle-orm'
 import type { CommandTx, CompanyScope } from '../../platform/database.ts'
 import { lastWritingRounds } from './lake-marked.ts'

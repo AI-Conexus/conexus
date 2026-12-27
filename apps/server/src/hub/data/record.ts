@@ -10,8 +10,8 @@ import type {
   OperationId,
   PersonId,
   ProjectId,
-} from '@conexus/hub-api'
-import { OUTCOMES_OF, REFUSED_BY_DATABASE } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { OUTCOMES_OF, REFUSED_BY_DATABASE } from '@conexus/contracts'
 import type { SQL } from 'drizzle-orm'
 import {
   and,

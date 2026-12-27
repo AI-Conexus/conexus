@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { withMark } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { withMark } from '@conexus/contracts'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { PlusIcon } from 'lucide-react'

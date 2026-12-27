@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { connectorOf } from '@conexus/connectors'
-import { CompanyId, ConnectionId, PersonId, ProjectId } from '@conexus/hub-api'
+import { CompanyId, ConnectionId, PersonId, ProjectId } from '@conexus/contracts'
 import { chooserAt } from '../access/test-principal.ts'
 import { plantCompany } from '../identity/test-library.ts'
 import { appCalls } from './test-app-calls.ts'

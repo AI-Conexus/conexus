@@ -5,8 +5,8 @@ import type {
   LakeTableName,
   PersonId,
   RunLakeCopy,
-} from '@conexus/hub-api'
-import { LakeRunId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LakeRunId } from '@conexus/contracts'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../platform/aws.ts'
 import { bucketName, RunParameter, runParameterName, writerRoleArn } from '../../platform/aws.ts'

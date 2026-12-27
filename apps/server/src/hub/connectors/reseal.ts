@@ -1,6 +1,6 @@
 import { sourceOfConnector } from '@conexus/connectors'
-import type { CompanyId } from '@conexus/hub-api'
-import { ConnectionId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { ConnectionId } from '@conexus/contracts'
 import { eq, sql } from 'drizzle-orm'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import type { Resealed } from '../../platform/reseal.ts'

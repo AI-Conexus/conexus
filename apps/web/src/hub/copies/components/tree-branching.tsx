@@ -1,4 +1,4 @@
-import type { LakeLayer } from '@conexus/hub-api'
+import type { LakeLayer } from '@conexus/contracts'
 import { useRouterState } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { useState } from 'react'

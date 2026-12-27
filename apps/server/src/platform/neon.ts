@@ -1,4 +1,4 @@
-import type { CompanyId, CompanyNickname } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname } from '@conexus/contracts'
 import { createNeonClient, isNeonError } from '@neon/sdk'
 import { z } from 'zod'
 import type { Config } from './config.ts'

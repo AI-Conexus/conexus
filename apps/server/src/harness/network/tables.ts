@@ -1,4 +1,4 @@
-import { NETWORK_LIMITS } from '@conexus/hub-api'
+import { NETWORK_LIMITS } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, foreignKey, primaryKey, text, unique, uuid } from 'drizzle-orm/pg-core'

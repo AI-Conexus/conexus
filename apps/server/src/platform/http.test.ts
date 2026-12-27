@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { defineOperation, getHealth, Person, runLakeCopy } from '@conexus/hub-api'
+import { defineOperation, getHealth, Person, runLakeCopy } from '@conexus/contracts'
 import { z } from 'zod'
 import { answer, answerAs, CONNECTION_TIMEOUT_MS, createServer, serve } from './http.ts'
 import {

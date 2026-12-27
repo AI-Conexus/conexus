@@ -7,13 +7,13 @@ import type {
   PersonId,
   ProjectId,
   StateOf,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   appHostOf,
   HostLabel,
   PersonId as PersonIdSchema,
   ProjectId as ProjectIdSchema,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'

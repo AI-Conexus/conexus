@@ -1,4 +1,4 @@
-import type { CatalogTable, LakeLayer, LakeTableName, TableRef } from '@conexus/hub-api'
+import type { CatalogTable, LakeLayer, LakeTableName, TableRef } from '@conexus/contracts'
 import type { LakeContainer, ReaderAccess, ReaderWhere } from '../../platform/aws.ts'
 import { policyOf } from '../../platform/aws.ts'
 import type { Principal } from '../access/public.ts'

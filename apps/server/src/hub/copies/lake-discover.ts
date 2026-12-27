@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, ConnectorId, DatabaseStatus, LakeRunId } from '@conexus/hub-api'
-import { ConnectionId, LakeRunFailureCode, LakeRunId as LakeRunIdSchema } from '@conexus/hub-api'
+import type { CompanyId, ConnectorId, DatabaseStatus, LakeRunId } from '@conexus/contracts'
+import { ConnectionId, LakeRunFailureCode, LakeRunId as LakeRunIdSchema } from '@conexus/contracts'
 import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
 import type { LakeId, Where } from '../../platform/aws.ts'
 import { bucketName, runResultObject, writerRoleArn } from '../../platform/aws.ts'

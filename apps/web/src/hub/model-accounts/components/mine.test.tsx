@@ -1,4 +1,4 @@
-import { PersonId } from '@conexus/hub-api'
+import { PersonId } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'

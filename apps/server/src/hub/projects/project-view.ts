@@ -1,5 +1,5 @@
-import type { Project } from '@conexus/hub-api'
-import { HostLabel, ProjectId, projectAddressNameOf } from '@conexus/hub-api'
+import type { Project } from '@conexus/contracts'
+import { HostLabel, ProjectId, projectAddressNameOf } from '@conexus/contracts'
 import { z } from 'zod'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { ReadTx } from '../../platform/database.ts'

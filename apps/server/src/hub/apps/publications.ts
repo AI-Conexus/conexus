@@ -1,6 +1,6 @@
 import type { Dataset } from '@conexus/app-contract'
 import { Manifest } from '@conexus/app-contract'
-import { ProjectId } from '@conexus/hub-api'
+import { ProjectId } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { CompanyScope, DatabaseUrl } from '../../platform/database.ts'

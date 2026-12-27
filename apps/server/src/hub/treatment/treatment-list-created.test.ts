@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ProposedTreatment } from '@conexus/hub-api'
+import { ProposedTreatment } from '@conexus/contracts'
 import { listed as copiedListed, named } from '../copies/test-lake-list.ts'
 import { ANA_OWNER, CARLA, call } from '../identity/test-hub.ts'
 import { memberOn, removeMemberOf } from '../identity/test-library.ts'

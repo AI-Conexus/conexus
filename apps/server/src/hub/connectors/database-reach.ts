@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId, DatabaseReachKind } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, DatabaseReachKind } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { Bridge, CloudflareBridges } from '../../platform/cloudflare-bridges.ts'
 import { BridgeRecord } from '../../platform/cloudflare-bridges.ts'

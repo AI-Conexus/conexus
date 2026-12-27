@@ -1,4 +1,4 @@
-import type { LakeFolder, LakeLayer, LakeTableName } from '@conexus/hub-api'
+import type { LakeFolder, LakeLayer, LakeTableName } from '@conexus/contracts'
 import type { LakeContainer } from '../../platform/aws.ts'
 
 export type { LakeContainer }

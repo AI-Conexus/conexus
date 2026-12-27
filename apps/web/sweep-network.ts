@@ -1,4 +1,4 @@
-import { listNetworkDomains, readOpenAllNetwork } from '@conexus/hub-api'
+import { listNetworkDomains, readOpenAllNetwork } from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
 

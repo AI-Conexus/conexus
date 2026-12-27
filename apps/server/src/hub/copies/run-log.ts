@@ -1,11 +1,11 @@
-import type { CompanyId, DataRun, DataRunLog, PersonId, RunLogLine } from '@conexus/hub-api'
+import type { CompanyId, DataRun, DataRunLog, PersonId, RunLogLine } from '@conexus/contracts'
 import {
   getDataRunLog,
   LakeRunId,
   listDataRuns,
   RunLogCode,
   TreatmentRunId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'

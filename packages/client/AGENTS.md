@@ -1,6 +1,6 @@
 # @conexus/client
 
-The typed client of the Hub's operations: the address, the send, the reply parse and the failure (`createHubClient`, `HubFailure`). The operations themselves belong to `@conexus/hub-api`; see [the README](README.md) for the files.
+The typed client of the Hub's operations: the address, the send, the reply parse and the failure (`createHubClient`, `HubFailure`). The operations themselves belong to `@conexus/contracts`; see [the README](README.md) for the files.
 
 Entry: `src/index.ts`, the only export.
 

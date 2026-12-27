@@ -1,5 +1,5 @@
 import type { AppProps } from '@conexus/app-contract'
-import { FAILURES } from '@conexus/hub-api'
+import { FAILURES } from '@conexus/contracts'
 import type { ConnectorsProps } from './connectors.ts'
 import { connectorsOf } from './connectors.ts'
 import type { DbProps } from './db.ts'

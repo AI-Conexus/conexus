@@ -1,4 +1,4 @@
-import { CompanyNickname, isReservedNickname } from '@conexus/hub-api'
+import { CompanyNickname, isReservedNickname } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { expect, test } from 'vitest'
 import { createConexus } from '../main.tsx'

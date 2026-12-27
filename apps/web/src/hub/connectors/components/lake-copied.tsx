@@ -4,7 +4,7 @@ import type {
   ConnectorEntry,
   LakeTablesOfConnection,
   RunLakeCopy,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'

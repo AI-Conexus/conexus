@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { LakeCopyRun, LakeRunId, LakeTableName } from '@conexus/hub-api'
+import { LakeCopyRun, LakeRunId, LakeTableName } from '@conexus/contracts'
 import { z } from 'zod'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { NOTAS } from './test-lake-copy.ts'

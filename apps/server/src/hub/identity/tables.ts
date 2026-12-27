@@ -1,4 +1,4 @@
-import { PersonId } from '@conexus/hub-api'
+import { PersonId } from '@conexus/contracts'
 import type { SQL, SQLWrapper } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import {

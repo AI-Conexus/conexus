@@ -8,8 +8,8 @@ import type {
   LakeRunMachine,
   LakeTableName,
   SystemMessage,
-} from '@conexus/hub-api'
-import { ConnectionId as ConnectionIdSchema, LAKE_REFUSED_LOGIN_CODES } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { ConnectionId as ConnectionIdSchema, LAKE_REFUSED_LOGIN_CODES } from '@conexus/contracts'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyTasks, Where } from '../../platform/aws.ts'

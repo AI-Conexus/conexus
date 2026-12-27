@@ -4,12 +4,12 @@ import type {
   ConnectorId,
   LakeCopyState,
   PersonId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   LAKE_COPY_TABLES_MAX,
   LAKE_FULL_READ_DEFAULT,
   LAKE_INTERVAL_DEFAULT,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import { StackName, stackName } from '../../platform/aws.ts'

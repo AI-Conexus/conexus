@@ -4,7 +4,7 @@ description: Who may do what in a company, from the four roles and the installat
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
 code:
   - apps/server/src/hub/identity/roles.ts
   - apps/server/src/hub/identity/actions.ts
@@ -12,8 +12,8 @@ code:
   - apps/server/src/hub/identity/may-use.ts
   - apps/server/src/hub/access/
   - apps/web/src/hub/access/
-  - packages/hub-api/src/roles.ts
-  - packages/hub-api/src/data-grants.ts
+  - packages/contracts/src/identity/roles.ts
+  - packages/contracts/src/access/data-grants.ts
 ---
 
 # Permissions
@@ -26,7 +26,7 @@ inside [Projetos](../../docs/glossary.md#project) and [apps](../../docs/glossary
 ### Roles
 
 A member holds one of `owner`, `admin`, `developer` and `member`
-([`packages/hub-api/src/roles.ts`](../../packages/hub-api/src/roles.ts)).
+([`packages/contracts/src/identity/roles.ts`](../../packages/contracts/src/identity/roles.ts)).
 [`roles.ts`](../../apps/server/src/hub/identity/roles.ts) declares what each role holds with Better
 Auth's access control, and the plugin's own routes read the same table.
 
@@ -67,7 +67,7 @@ steps). The Hub sends the answer:
 | Remove a person, or leave | `mayRemove` of the member row |
 | Change a role, and to which | `mayChangeTo` of the member row |
 | Edit job title and department | `mayEditProfile` of the member row |
-| Tabs and buttons of copies, network, treatment, records, groups, grants, app data, building | `may.<name>` of the company ([`CompanyMay`](../../packages/hub-api/src/roles.ts)) |
+| Tabs and buttons of copies, network, treatment, records, groups, grants, app data, building | `may.<name>` of the company ([`CompanyMay`](../../packages/contracts/src/identity/roles.ts)) |
 
 `mayRemove` is true for the person themselves, or for someone who may remove and gives the row's role
 ([`memberships.ts`](../../apps/server/src/hub/identity/memberships.ts), `viewOf`). It does not count
@@ -88,7 +88,7 @@ two levels, `LakeFolder`), on one table of the `bronze` or `silver` layer, or on
 layer's folders and tables to mark; by place (`?tab=resource&layer=…&folder=…` or `&table=…`), who reads a
 layer, folder or table and where it comes from, with "Dar acesso" and "Tirar". The web keeps its own copy of
 the reach rule ([`reach.ts`](../../apps/web/src/hub/access/utils/reach.ts), tested on the server's cases);
-[`lake-marks.ts`](../../packages/hub-api/src/lake-marks.ts) builds a change on one place. A `silver` table
+[`lake-marks.ts`](../../packages/contracts/src/access/lake-marks.ts) builds a change on one place. A `silver` table
 is found by its copy's `id`, never by name. A lake write names what was open (`place`: `LAKE`, or one
 layer, folder or named table); a place that moved or left answers `WRITE_STALE`.
 
@@ -147,7 +147,7 @@ let the company's members read those marked shared, and the list gives them only
 | --- | --- |
 | Roles, actions, admission, who uses what | [`hub/identity`](../../apps/server/src/hub/identity/) |
 | Grants of data and the access door | [`hub/access`](../../apps/server/src/hub/access/) |
-| Wire shapes | [`roles.ts`](../../packages/hub-api/src/roles.ts), [`data-grants.ts`](../../packages/hub-api/src/data-grants.ts) |
+| Wire shapes | [`roles.ts`](../../packages/contracts/src/identity/roles.ts), [`data-grants.ts`](../../packages/contracts/src/access/data-grants.ts) |
 | Grants screen | [`apps/web/src/hub/access`](../../apps/web/src/hub/access/) |
 
 ## What exists today

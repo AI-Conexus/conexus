@@ -1,4 +1,4 @@
-import type { ModelAccountId, Owner, ProviderId, ProviderOrder } from '@conexus/hub-api'
+import type { ModelAccountId, Owner, ProviderId, ProviderOrder } from '@conexus/contracts'
 import { and, asc, eq } from 'drizzle-orm'
 import { memberScope, transactionLock } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

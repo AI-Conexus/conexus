@@ -19,7 +19,7 @@ import {
   startConnectionSignIn,
   testConnection,
   unlinkConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answer, serve } from '../../platform/http.ts'
 import type { AppCalls } from './app-calls.ts'

@@ -4,7 +4,7 @@
  * it chose that no mark holds, with what a swap stopped half way leaves beside it. The task has
  * stopped by then, so nothing writes it after.
  */
-import type { CompanyId, TreatmentRunId } from '@conexus/hub-api'
+import type { CompanyId, TreatmentRunId } from '@conexus/contracts'
 import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import type { LakeTables } from '../../platform/aws.ts'

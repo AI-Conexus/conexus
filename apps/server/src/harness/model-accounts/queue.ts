@@ -1,4 +1,4 @@
-import type { CompanyId, ModelAccountId, ModelId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, ModelAccountId, ModelId, PersonId } from '@conexus/contracts'
 import { parseModelString } from '@mastra/core/llm'
 import { and, asc, eq } from 'drizzle-orm'
 import type { IdentityPorts } from '../../hub/identity/public.ts'

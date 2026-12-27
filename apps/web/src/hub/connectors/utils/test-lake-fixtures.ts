@@ -1,5 +1,5 @@
-import type { LakeCopyState } from '@conexus/hub-api'
-import { LakeRun, LakeTablesOfConnection } from '@conexus/hub-api'
+import type { LakeCopyState } from '@conexus/contracts'
+import { LakeRun, LakeTablesOfConnection } from '@conexus/contracts'
 import type { Table } from './lake-pick.ts'
 
 /** The lake of a connection with no tables to copy: what every other system answers. */

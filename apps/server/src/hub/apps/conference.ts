@@ -5,8 +5,8 @@ import type {
   MigrationCause,
   PersonId,
   ProjectId,
-} from '@conexus/hub-api'
-import { AppSessionToken, appCheckLogin, appCheckWorkerOf, appHostOf } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { AppSessionToken, appCheckLogin, appCheckWorkerOf, appHostOf } from '@conexus/contracts'
 import { eq, sql } from 'drizzle-orm'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'

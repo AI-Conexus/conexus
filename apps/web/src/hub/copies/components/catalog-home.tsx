@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { LAKE_LAYERS } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { LAKE_LAYERS } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { ArrowRightIcon } from 'lucide-react'

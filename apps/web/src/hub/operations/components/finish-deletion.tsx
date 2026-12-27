@@ -1,4 +1,4 @@
-import type { Client } from '@conexus/hub-api'
+import type { Client } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'

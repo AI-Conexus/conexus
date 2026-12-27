@@ -1,4 +1,4 @@
-import type { CompanyId, ConversationId, PersonId, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, ConversationId, PersonId, ProjectId } from '@conexus/contracts'
 import type { ResourceId } from './resource-id.ts'
 
 export type ConversationAgent = 'builder'

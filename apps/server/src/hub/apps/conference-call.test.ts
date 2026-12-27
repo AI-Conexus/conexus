@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { APP_SESSION_HEADER } from '@conexus/hub-api'
+import { APP_SESSION_HEADER } from '@conexus/contracts'
 import type { Hub } from '../identity/test-hub.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'

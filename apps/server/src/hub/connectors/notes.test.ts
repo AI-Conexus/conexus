@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { CompanyId, ConnectionId, getConnection, PersonId, ProjectId } from '@conexus/hub-api'
+import { CompanyId, ConnectionId, getConnection, PersonId, ProjectId } from '@conexus/contracts'
 import { chooserAt } from '../access/test-principal.ts'
 import { BRUNO, call } from '../identity/test-hub.ts'
 import { removeMemberOf } from '../identity/test-library.ts'

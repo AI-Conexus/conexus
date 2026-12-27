@@ -1,5 +1,5 @@
-import type { DayHour } from '@conexus/hub-api'
-import { DAY_ZONE } from '@conexus/hub-api'
+import type { DayHour } from '@conexus/contracts'
+import { DAY_ZONE } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import { Bar, BarChart, Text, XAxis, YAxis } from 'recharts'
 import { ChartContainer } from '../../../components/ui/chart.tsx'

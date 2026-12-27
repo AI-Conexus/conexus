@@ -1,5 +1,5 @@
-import type { CompanyId, Person } from '@conexus/hub-api'
-import { appHostOf, HostLabel, ProjectId as ProjectIdSchema } from '@conexus/hub-api'
+import type { CompanyId, Person } from '@conexus/contracts'
+import { appHostOf, HostLabel, ProjectId as ProjectIdSchema } from '@conexus/contracts'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { AccessDeps } from './app-access.ts'
 import { whoOf } from './app-access.ts'

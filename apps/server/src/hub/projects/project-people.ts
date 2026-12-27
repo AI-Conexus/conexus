@@ -1,5 +1,5 @@
-import type { CompanyId, Person, PersonId, ProjectId, ProjectPeople } from '@conexus/hub-api'
-import { PersonId as PersonIdSchema } from '@conexus/hub-api'
+import type { CompanyId, Person, PersonId, ProjectId, ProjectPeople } from '@conexus/contracts'
+import { PersonId as PersonIdSchema } from '@conexus/contracts'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

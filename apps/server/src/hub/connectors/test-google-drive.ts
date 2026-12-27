@@ -2,7 +2,7 @@ import type { TestContext } from 'node:test'
 import type { Connector } from '@conexus/connectors'
 import { CONNECTORS } from '@conexus/connectors'
 import { googleDriveFake } from '@conexus/connectors/testing'
-import { REDIRECT_PATH } from '@conexus/hub-api'
+import { REDIRECT_PATH } from '@conexus/contracts'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 
 /**

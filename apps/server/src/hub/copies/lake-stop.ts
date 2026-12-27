@@ -4,8 +4,8 @@ import type {
   PersonId,
   StopLakeCopyRunAnswer,
   TreatmentRunId,
-} from '@conexus/hub-api'
-import { LakeRunId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LakeRunId } from '@conexus/contracts'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { CopyTasks, TaskArn, Where } from '../../platform/aws.ts'
 import { RunParameter, runParameterName } from '../../platform/aws.ts'

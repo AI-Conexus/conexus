@@ -1,4 +1,4 @@
-import { OperationId } from '@conexus/hub-api'
+import { OperationId } from '@conexus/contracts'
 import type { RolesWorld } from '../data/test-company.ts'
 import type { Consumer, ConsumerContext } from './public.ts'
 

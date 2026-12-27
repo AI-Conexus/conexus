@@ -5,8 +5,8 @@ import type {
   ConversationId,
   NetworkOpened,
   PersonId,
-} from '@conexus/hub-api'
-import { CompanyNetworkOpen, NetworkDomain, NetworkDomainId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { CompanyNetworkOpen, NetworkDomain, NetworkDomainId } from '@conexus/contracts'
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { IdentityPorts } from '../../hub/identity/public.ts'

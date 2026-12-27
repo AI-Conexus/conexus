@@ -1,5 +1,5 @@
-import type { Role } from '@conexus/hub-api'
-import { CAPACITY } from '@conexus/hub-api'
+import type { Role } from '@conexus/contracts'
+import { CAPACITY } from '@conexus/contracts'
 import type { OrganizationOptions } from 'better-auth/plugins/organization'
 import { ac, ROLES } from './roles.ts'
 

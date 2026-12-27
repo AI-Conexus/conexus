@@ -1,5 +1,5 @@
-import type { ProjectAccess, ProjectConnections } from '@conexus/hub-api'
-import { ConnectionList, ConnectorEntry, ProjectConnections as ListShape } from '@conexus/hub-api'
+import type { ProjectAccess, ProjectConnections } from '@conexus/contracts'
+import { ConnectionList, ConnectorEntry, ProjectConnections as ListShape } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

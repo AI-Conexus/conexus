@@ -1,12 +1,12 @@
 import { Manifest } from '@conexus/app-contract'
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
 import {
   AppVersionId,
   appLogin,
   appWorkerOf,
   CompanyId as CompanyIdSchema,
   ProjectId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Scope } from '../../platform/database.ts'

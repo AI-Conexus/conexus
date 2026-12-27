@@ -5,7 +5,7 @@ import type {
   LakeTableName,
   TreatedTables,
   TreatmentModelId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import {
   approveTreatmentVersion,
   getMovedLakeTable,
@@ -21,7 +21,7 @@ import {
   proposeTreatmentVersion,
   runTreatmentNow,
   stopTreatmentRun,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useFollowRun } from '../../../platform/follow-run.ts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'

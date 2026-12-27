@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SourceTableId } from '@conexus/hub-api'
+import { SourceTableId } from '@conexus/contracts'
 import type { Discovered } from '../connectors/public.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'

@@ -1,4 +1,4 @@
-import type { ConnectionNote, PersonId } from '@conexus/hub-api'
+import type { ConnectionNote, PersonId } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'

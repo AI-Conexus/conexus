@@ -1,4 +1,4 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
 import type { AwsAnswer, LakeId, LakeTables, Where } from '../../platform/aws.ts'
 
 type Dropping = {

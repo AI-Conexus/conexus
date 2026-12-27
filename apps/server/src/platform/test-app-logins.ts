@@ -1,7 +1,7 @@
 // What a test does to a Projeto's logins in a company database of the test server: asks as one of
 // them, or takes the database back to how an older app has it.
-import type { ProjectId } from '@conexus/hub-api'
-import { appLogin, appLoginPassword, dataSchema } from '@conexus/hub-api'
+import type { ProjectId } from '@conexus/contracts'
+import { appLogin, appLoginPassword, dataSchema } from '@conexus/contracts'
 import pg from 'pg'
 import type { AppLoginKey } from './config-apps.ts'
 import type { DatabaseUrl } from './database.ts'

@@ -1,6 +1,6 @@
 import { generateId } from '@better-auth/core/utils/id'
-import type { CompanyId, OfProject, Person } from '@conexus/hub-api'
-import { CAPACITY } from '@conexus/hub-api'
+import type { CompanyId, OfProject, Person } from '@conexus/contracts'
+import { CAPACITY } from '@conexus/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'

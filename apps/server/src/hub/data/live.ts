@@ -1,4 +1,4 @@
-import type { ConversationId, DataSources } from '@conexus/hub-api'
+import type { ConversationId, DataSources } from '@conexus/contracts'
 import type { Principal } from '../access/public.ts'
 import type { DataDeps, TurnBinding } from './deps.ts'
 

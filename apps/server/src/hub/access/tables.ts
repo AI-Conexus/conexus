@@ -1,4 +1,4 @@
-import { LAKE_LAYERS } from '@conexus/hub-api'
+import { LAKE_LAYERS } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import {
   check,

@@ -7,8 +7,8 @@ import type {
   Project,
   ProjectAddressName,
   ProjectName,
-} from '@conexus/hub-api'
-import { hostLabelOf, PAGE_SIZE, ProjectId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { hostLabelOf, PAGE_SIZE, ProjectId } from '@conexus/contracts'
 import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'

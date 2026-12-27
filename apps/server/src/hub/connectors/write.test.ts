@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { ConnectionId, OperationId } from '@conexus/hub-api'
+import { ConnectionId, OperationId } from '@conexus/contracts'
 import { TurnKey } from './public.ts'
 import { ORDER, placedAnswer, writing } from './test-write.ts'
 

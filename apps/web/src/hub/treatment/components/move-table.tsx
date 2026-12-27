@@ -6,8 +6,8 @@ import type {
   MovedTableId,
   ReachTarget,
   TableReader,
-} from '@conexus/hub-api'
-import { getLakeTable, getTableMoveReach } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { getLakeTable, getTableMoveReach } from '@conexus/contracts'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'

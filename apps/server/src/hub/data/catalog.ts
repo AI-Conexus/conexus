@@ -1,4 +1,4 @@
-import type { Described } from '@conexus/hub-api'
+import type { Described } from '@conexus/contracts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { Principal } from '../access/public.ts'
 import type { DataDeps } from './deps.ts'

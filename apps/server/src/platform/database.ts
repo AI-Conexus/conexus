@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { CompanyId, InvitationId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, InvitationId, PersonId } from '@conexus/contracts'
 import type { AnyRelations, EmptyRelations } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import { readMigrationFiles } from 'drizzle-orm/migrator'

@@ -1,11 +1,11 @@
-import type { Person, PersonId } from '@conexus/hub-api'
+import type { Person, PersonId } from '@conexus/contracts'
 import {
   CompanyId,
   InvitationId,
   InvitationView,
   ListedInvitation,
   PAGE_SIZE,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Database, ReadTx } from '../../platform/database.ts'

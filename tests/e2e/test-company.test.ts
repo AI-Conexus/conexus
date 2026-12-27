@@ -9,7 +9,7 @@ import {
   listProjectPeople,
   listProjects,
   listTeams,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { APIRequestContext } from 'playwright-core'
 import { request } from 'playwright-core'
 import { z } from 'zod'

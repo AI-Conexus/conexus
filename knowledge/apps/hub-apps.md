@@ -25,7 +25,7 @@ later publishes it. Code is under `apps/server/src/hub/` unless a path says othe
 A [Project](../../docs/glossary.md#project) is a row in `projects.project` (`hub/projects/tables.ts`): a name unique in its
 [company](../../docs/glossary.md#company), a deletion mark and a `host_label`. The label is
 `<name part>--<company nickname>`, built once from the name and never rewritten
-(`hostLabelOf` in `packages/hub-api/src/address.ts`). The app's host is that label under the apps'
+(`hostLabelOf` in `packages/contracts/src/identity/address.ts`). The app's host is that label under the apps'
 domain. A Project deleted and created again with the same name gets a new id and the same label,
 so the [dispatcher](../../docs/glossary.md#dispatcher) cuts old sessions with `PROJECT_REPLACED`.
 
@@ -115,7 +115,7 @@ stays on the row: the person still opens the app, with no role.
 ### The app database
 
 Each Project has one schema, `app_<projectId>`, inside its company's Neon project, and three
-logins (`appLogin` in `packages/hub-api/src/app-login.ts`):
+logins (`appLogin` in `packages/contracts/src/apps/app-login.ts`):
 
 - `app_<id>_run` runs the app, with `statement_timeout` 5 s and `transaction_timeout` 6 s;
 - `app_<id>_migrate` owns the schema and applies migrations, with no timeouts, so a version's

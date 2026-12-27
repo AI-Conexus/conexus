@@ -9,7 +9,7 @@ import type {
   LakeTableName,
   TeamView,
   TreatmentModelId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { folderOf, stepsOf } from '../../../platform/lake-folders.ts'
 
 // The web's copy of the server's rule of what a mark holds (`apps/server/src/hub/identity/lake-reach.ts`,

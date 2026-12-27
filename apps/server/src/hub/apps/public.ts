@@ -1,4 +1,4 @@
-import type { AgentId, ConversationId } from '@conexus/hub-api'
+import type { AgentId, ConversationId } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { Database } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import type { LakeRunId } from '@conexus/hub-api'
+import type { LakeRunId } from '@conexus/contracts'
 import type { CopyQueue, CopyTasks } from '../../platform/aws.ts'
 import { RunParameter, runResultKey, stateBucketName, TaskArn } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'

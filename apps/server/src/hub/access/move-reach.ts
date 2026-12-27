@@ -1,4 +1,4 @@
-import type { CompanyId, LakeLayer, LakeTableName, PersonId, ReachTarget } from '@conexus/hub-api'
+import type { CompanyId, LakeLayer, LakeTableName, PersonId, ReachTarget } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

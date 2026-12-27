@@ -1,7 +1,7 @@
 // Defect: the OpenAPI document is written by hand or drifts from the Zod operations, or an
 // operation's schema cannot be converted and nobody notices (code C28, C29).
 // The document is read from the route schema `serve` registers for every operation
-// `@conexus/hub-api` exports through `defineOperation` (apps/server/src/platform/operation-route.ts),
+// `@conexus/contracts` exports through `defineOperation` (apps/server/src/platform/operation-route.ts),
 // never committed; an export that did not pass through it is not emitted:
 // `pnpm run openapi [out.json]` prints it or writes it. An operation's schema that
 // `z.toJSONSchema` cannot express (a `z.date()`, for one) stops the command with the operation's id
@@ -17,9 +17,9 @@
 // invented. Revalidation date: the Zod row of docs/reference/boundaries.md.
 import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import type { Operation } from '@conexus/hub-api'
-import * as api from '@conexus/hub-api'
-import { isDeclaredOperation, Problem, SESSION_COOKIE } from '@conexus/hub-api'
+import type { Operation } from '@conexus/contracts'
+import * as api from '@conexus/contracts'
+import { isDeclaredOperation, Problem, SESSION_COOKIE } from '@conexus/contracts'
 import swagger from '@fastify/swagger'
 import Fastify from 'fastify'
 import {

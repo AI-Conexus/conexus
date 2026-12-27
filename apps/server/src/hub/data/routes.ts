@@ -1,11 +1,11 @@
-import type { CompanyData, CompanyId, PersonId } from '@conexus/hub-api'
+import type { CompanyData, CompanyId, PersonId } from '@conexus/contracts'
 import {
   exportDataReads,
   listDataReads,
   listOwnQueries,
   listSourceReaders,
   readCompanyData,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'

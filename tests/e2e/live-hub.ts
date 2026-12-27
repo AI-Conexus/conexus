@@ -10,7 +10,7 @@ import {
   createProject as createProjectOperation,
   Problem,
   REDIRECT_PATH,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { hashPassword } from 'better-auth/crypto'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { createIdentity } from '../../apps/server/src/hub/identity/public.ts'

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { AthenaClient } from '@aws-sdk/client-athena'
 import { fromTemporaryCredentials } from '@aws-sdk/credential-providers'
-import type { CompanyId, LakeFolder, LakeLayer, LakeTableName, PersonId } from '@conexus/hub-api'
+import type { CompanyId, LakeFolder, LakeLayer, LakeTableName, PersonId } from '@conexus/contracts'
 import { z } from 'zod'
 import type { LakeId } from './aws-names.ts'
 import { readerRoleArn, TAG_COMPANY, TAG_READER } from './aws-names.ts'

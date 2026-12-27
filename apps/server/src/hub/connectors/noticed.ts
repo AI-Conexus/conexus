@@ -1,5 +1,5 @@
-import type { CompanyId, ConnectionId, NoticedConnection } from '@conexus/hub-api'
-import { ConnectionSlug } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, NoticedConnection } from '@conexus/contracts'
+import { ConnectionSlug } from '@conexus/contracts'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { connection } from './tables.ts'

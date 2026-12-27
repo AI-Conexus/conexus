@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { CompanyId as CompanyIdSchema } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { CompanyId as CompanyIdSchema } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 

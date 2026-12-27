@@ -1,4 +1,4 @@
-import type { ConversationId } from '@conexus/hub-api'
+import type { ConversationId } from '@conexus/contracts'
 import type { Mastra } from '@mastra/core/mastra'
 import type { MastraCompositeStore } from '@mastra/core/storage'
 import { getSnapshotMemoryInfo } from '@mastra/core/storage'

@@ -6,7 +6,7 @@ import type {
   MigrationCause,
   PersonId,
   ProjectId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { AppRead, AppReadAnswer, CompanyPostgres } from '../../platform/company-postgres.ts'
 import type { Database, DatabaseUrl, Scope } from '../../platform/database.ts'

@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { getStatus } from '@conexus/hub-api'
+import { getStatus } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { builderOf } from './builder-of.ts'
 import { centralOf } from './central-of.ts'

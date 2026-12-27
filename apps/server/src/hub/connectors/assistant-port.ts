@@ -1,6 +1,6 @@
 import { connectorOf } from '@conexus/connectors'
-import type { ConnectionId, ConversationId } from '@conexus/hub-api'
-import { CALL_DEADLINE_MS } from '@conexus/hub-api'
+import type { ConnectionId, ConversationId } from '@conexus/contracts'
+import { CALL_DEADLINE_MS } from '@conexus/contracts'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SourceTableId } from '@conexus/hub-api'
+import { SourceTableId } from '@conexus/contracts'
 import { completed, lakeRunOn, queued, runsWith, specOf } from './test-lake-run.ts'
 
 const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas' }

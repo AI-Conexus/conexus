@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ProjectId } from '@conexus/hub-api'
+import { ProjectId } from '@conexus/contracts'
 import { appTablesOf } from '../../platform/test-company-postgres.ts'
 import { call } from '../identity/test-hub.ts'
 import {

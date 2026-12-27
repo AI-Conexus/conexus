@@ -3,7 +3,7 @@ import type { IncomingHttpHeaders } from 'node:http'
 import { createServer as createHttpServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { after, test } from 'node:test'
-import { defineOperation, Person } from '@conexus/hub-api'
+import { defineOperation, Person } from '@conexus/contracts'
 import { z } from 'zod'
 import { exported, Failure, http, trace, tracing } from './test-tracing.ts'
 

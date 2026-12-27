@@ -1,5 +1,5 @@
-import type { CompanyId, PersonId } from '@conexus/hub-api'
-import { TreatmentRunId } from '@conexus/hub-api'
+import type { CompanyId, PersonId } from '@conexus/contracts'
+import { TreatmentRunId } from '@conexus/contracts'
 import type { Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import { logFailure } from '../../platform/failure.ts'

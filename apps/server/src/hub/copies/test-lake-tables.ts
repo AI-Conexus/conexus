@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { CompanyId, PersonId } from '@conexus/hub-api'
+import { CompanyId, PersonId } from '@conexus/contracts'
 import { createTestDatabase } from '../../platform/test-database.ts'
 
 export const A = CompanyId.parse('companyAAAAAAAAAAAAAAAAAAAAAAAAA')

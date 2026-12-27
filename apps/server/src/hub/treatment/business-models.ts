@@ -1,5 +1,5 @@
-import type { TableRef, TreatmentModelId, TreatTest } from '@conexus/hub-api'
-import { TreatmentModel, VersionView } from '@conexus/hub-api'
+import type { TableRef, TreatmentModelId, TreatTest } from '@conexus/contracts'
+import { TreatmentModel, VersionView } from '@conexus/contracts'
 import { asc, desc, getTableColumns } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

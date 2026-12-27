@@ -1,4 +1,4 @@
-import { ConnectorId } from '@conexus/hub-api'
+import { ConnectorId } from '@conexus/contracts'
 import type { CommandTx } from '../../platform/database.ts'
 import { recordAdmin } from '../audit/public.ts'
 import type { OfConnection } from './rows.ts'

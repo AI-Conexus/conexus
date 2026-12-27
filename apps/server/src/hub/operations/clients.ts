@@ -1,5 +1,5 @@
-import type { Client, Cnpj, Email, Person } from '@conexus/hub-api'
-import { ClientSummary, CompanyId, PAGE_SIZE } from '@conexus/hub-api'
+import type { Client, Cnpj, Email, Person } from '@conexus/contracts'
+import { ClientSummary, CompanyId, PAGE_SIZE } from '@conexus/contracts'
 import { asc, count, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database, ReadTx, Scope } from '../../platform/database.ts'

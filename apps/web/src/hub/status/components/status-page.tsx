@@ -1,4 +1,4 @@
-import type { Start } from '@conexus/hub-api'
+import type { Start } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'

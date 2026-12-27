@@ -1,4 +1,4 @@
-import { LAKE_LAYERS, LakeTableName } from '@conexus/hub-api'
+import { LAKE_LAYERS, LakeTableName } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { NotFound } from '../../../components/states.tsx'

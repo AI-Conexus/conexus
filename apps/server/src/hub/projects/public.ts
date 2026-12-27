@@ -1,4 +1,4 @@
-import type { HostLabel } from '@conexus/hub-api'
+import type { HostLabel } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'

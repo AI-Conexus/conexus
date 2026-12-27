@@ -7,8 +7,8 @@ import type {
   ConnectionDetail,
   ConnectionList,
   DatabaseReachKind,
-} from '@conexus/hub-api'
-import { ConnectionId, ConnectionName } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { ConnectionId, ConnectionName } from '@conexus/contracts'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { allowIdle, transactionLock, violatedConstraint } from '../../platform/database.ts'

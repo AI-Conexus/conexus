@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
-import { ATTEMPT_KEY_HEADER } from '@conexus/hub-api'
+import { ATTEMPT_KEY_HEADER } from '@conexus/contracts'
 import { post } from '../../../hub/identity/test-hub.ts'
 import { companyOn } from '../../../hub/identity/test-library.ts'
 import { TEST_ORIGIN } from '../../../platform/test-database.ts'

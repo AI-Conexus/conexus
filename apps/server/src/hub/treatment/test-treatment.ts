@@ -7,7 +7,7 @@ import {
   TreatmentModel,
   TreatmentRunId,
   VersionView,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { z } from 'zod'
 import { runResultKey, treatSpecKey } from '../../platform/aws.ts'
 import { stateBucketName } from '../../platform/aws-names.ts'

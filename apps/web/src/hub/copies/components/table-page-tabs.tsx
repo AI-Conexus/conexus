@@ -1,4 +1,4 @@
-import type { CompanyId, ReadAnswer } from '@conexus/hub-api'
+import type { CompanyId, ReadAnswer } from '@conexus/contracts'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'

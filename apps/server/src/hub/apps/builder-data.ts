@@ -1,5 +1,5 @@
 import type { Statement } from '@conexus/app-contract'
-import type { CompanyId, ConversationId, PersonId, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, ConversationId, PersonId, ProjectId } from '@conexus/contracts'
 import type { AppRead } from '../../platform/company-postgres.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { AppCheck } from './app-check.ts'

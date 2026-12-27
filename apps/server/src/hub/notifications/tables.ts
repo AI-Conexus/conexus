@@ -1,4 +1,4 @@
-import { MODEL_NAME_PATTERN } from '@conexus/hub-api'
+import { MODEL_NAME_PATTERN } from '@conexus/contracts'
 import type { AnyColumn } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import {

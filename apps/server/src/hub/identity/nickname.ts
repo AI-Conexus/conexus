@@ -1,5 +1,5 @@
-import type { CompanyId, Person } from '@conexus/hub-api'
-import { CompanyNickname, isReservedNickname } from '@conexus/hub-api'
+import type { CompanyId, Person } from '@conexus/contracts'
+import { CompanyNickname, isReservedNickname } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'

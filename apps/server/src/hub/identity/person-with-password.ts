@@ -1,6 +1,6 @@
 import { APIError, BASE_ERROR_CODES } from '@better-auth/core/error'
-import type { Email } from '@conexus/hub-api'
-import { PASSWORD_LENGTH, Person } from '@conexus/hub-api'
+import type { Email } from '@conexus/contracts'
+import { PASSWORD_LENGTH, Person } from '@conexus/contracts'
 import { z } from 'zod'
 import { violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'

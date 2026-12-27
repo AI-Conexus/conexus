@@ -1,4 +1,4 @@
-import type { LakeFolder, ListedFolder } from '@conexus/hub-api'
+import type { LakeFolder, ListedFolder } from '@conexus/contracts'
 import { FolderIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useId, useRef } from 'react'

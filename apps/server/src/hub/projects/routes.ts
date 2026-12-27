@@ -16,7 +16,7 @@ import {
   revokeAppAccess,
   shareProject,
   unshareProject,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { memberScope } from '../../platform/database.ts'
 import { answering } from '../../platform/edit.ts'

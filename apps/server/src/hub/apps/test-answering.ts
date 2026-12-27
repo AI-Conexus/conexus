@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import { APP_SESSION_HEADER } from '@conexus/hub-api'
+import { APP_SESSION_HEADER } from '@conexus/contracts'
 import { grantsOf } from '../access/test-grants.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
 import { call } from '../identity/test-hub.ts'

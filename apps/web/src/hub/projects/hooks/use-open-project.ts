@@ -1,4 +1,4 @@
-import type { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, PersonId, ProjectId } from '@conexus/contracts'
 import { useMatches } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { rememberProject } from '../components/recent-projects.tsx'

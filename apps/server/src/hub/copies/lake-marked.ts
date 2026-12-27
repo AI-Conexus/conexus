@@ -1,11 +1,11 @@
-import type { CompanyId, TableCreated } from '@conexus/hub-api'
+import type { CompanyId, TableCreated } from '@conexus/contracts'
 import {
   ConnectionId,
   ConnectorId,
   LakeTableId,
   LakeTableName,
   SourceTableId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { SQL } from 'drizzle-orm'
 import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm'
 import { z } from 'zod'

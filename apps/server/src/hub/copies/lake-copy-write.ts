@@ -1,4 +1,4 @@
-import type { ConnectionId, ConnectorId, LakeFullRead, LakeInterval } from '@conexus/hub-api'
+import type { ConnectionId, ConnectorId, LakeFullRead, LakeInterval } from '@conexus/contracts'
 import { eq, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import type { EditTx } from '../../platform/edit.ts'

@@ -1,5 +1,5 @@
-import type { CompanyId, PersonId } from '@conexus/hub-api'
-import { LakeFolder, LakeTableId, TreatmentModelId } from '@conexus/hub-api'
+import type { CompanyId, PersonId } from '@conexus/contracts'
+import { LakeFolder, LakeTableId, TreatmentModelId } from '@conexus/contracts'
 import { and, eq, inArray, or } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import type { GrantedReach, LakeContainer, Target } from '../identity/public.ts'

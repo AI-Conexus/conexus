@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ConnectionId } from '@conexus/hub-api'
+import { ConnectionId } from '@conexus/contracts'
 import { completeOf, consentAt, gmailOn, startOf, testOf } from './test-connections.ts'
 
 const GMAIL = { connector: 'gmail', name: 'Caixa da loja' }

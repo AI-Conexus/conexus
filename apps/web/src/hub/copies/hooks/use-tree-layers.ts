@@ -1,4 +1,4 @@
-import type { CompanyId, LakeLayer, LakeTableName } from '@conexus/hub-api'
+import type { CompanyId, LakeLayer, LakeTableName } from '@conexus/contracts'
 import { useParams, useRouter } from '@tanstack/react-router'
 import type { TableFreshness } from '../../../platform/freshness.ts'
 import { freshnessOf } from '../../../platform/freshness.ts'

@@ -7,8 +7,8 @@ import type {
   ProviderId,
   StateOf,
   setModelFallback,
-} from '@conexus/hub-api'
-import { ModelAccountId } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { ModelAccountId } from '@conexus/contracts'
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { transactionLock, violatedReference } from '../../platform/database.ts'

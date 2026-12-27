@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import type { DataGrantTarget, Role } from '@conexus/hub-api'
-import { CompanyId, ConnectionId, ConnectorId, OperationId, PersonId } from '@conexus/hub-api'
+import type { DataGrantTarget, Role } from '@conexus/contracts'
+import { CompanyId, ConnectionId, ConnectorId, OperationId, PersonId } from '@conexus/contracts'
 import { personOf, withinVersion } from '../identity/public.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import { call } from '../identity/test-hub.ts'

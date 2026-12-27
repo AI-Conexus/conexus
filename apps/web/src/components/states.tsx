@@ -1,5 +1,5 @@
-import type { FailureCode } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
+import type { FailureCode } from '@conexus/contracts'
+import { FAILURES } from '@conexus/contracts'
 import { Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'

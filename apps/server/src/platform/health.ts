@@ -1,4 +1,4 @@
-import { getHealth } from '@conexus/hub-api'
+import { getHealth } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answer, serve } from './http.ts'
 

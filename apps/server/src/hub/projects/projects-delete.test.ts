@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
+import { CompanyId, PersonId, ProjectId } from '@conexus/contracts'
 import { bucketServer } from '../../platform/test-bucket.ts'
 import { appLoginsOf, appTablesOf } from '../../platform/test-company-postgres.ts'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'

@@ -1,5 +1,5 @@
-import type { Provider } from '@conexus/hub-api'
-import { getStatus, listModelAccounts, listModelProviders, ModelAccount } from '@conexus/hub-api'
+import type { Provider } from '@conexus/contracts'
+import { getStatus, listModelAccounts, listModelProviders, ModelAccount } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import type { z } from 'zod'
 import { libraryFailure, ok } from './layout-harness.ts'

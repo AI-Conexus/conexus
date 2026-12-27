@@ -1,4 +1,4 @@
-import type { Owner, PersonId, Provider } from '@conexus/hub-api'
+import type { Owner, PersonId, Provider } from '@conexus/contracts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { AccountRow, Context, Viewer } from './accounts.ts'
 import { accountsOf, partOf } from './accounts.ts'

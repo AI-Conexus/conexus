@@ -1,5 +1,5 @@
-import type { AppCell, AppTableName, Next } from '@conexus/hub-api'
-import { CELL_CHARACTERS, PAGE_SIZE } from '@conexus/hub-api'
+import type { AppCell, AppTableName, Next } from '@conexus/contracts'
+import { CELL_CHARACTERS, PAGE_SIZE } from '@conexus/contracts'
 import { z } from 'zod'
 import { quoted } from '../../platform/app-sql.ts'
 import { Failure } from '../../platform/failure.ts'

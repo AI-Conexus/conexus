@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
-import type { LakeRunFailureCode, LakeRunId } from '@conexus/hub-api'
+import type { LakeRunFailureCode, LakeRunId } from '@conexus/contracts'
 import {
   CompanyId,
   ConnectionId,
   LakeRunId as LakeRunIdSchema,
   SourceTableId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createAws, LakeId } from '../../platform/aws.ts'
 import { testAws } from '../../platform/test-aws.ts'
 import { awsServer } from '../../platform/test-aws-server.ts'

@@ -6,4 +6,4 @@ Entry: `src/index.ts`, the only export.
 
 Test: `pnpm run check:local packages/app-contract/src/<file>.test.ts`.
 
-Never: change a shape without every reader in `apps/server`, `apps/app-dispatcher`, `packages/app-sdk` and `packages/hub-api` changing in the same pull request.
+Never: change a shape without every reader in `apps/server`, `apps/app-dispatcher`, `packages/app-sdk` and `packages/contracts` changing in the same pull request.

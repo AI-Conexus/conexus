@@ -1,4 +1,4 @@
-import type { ConnectorEntry } from '@conexus/hub-api'
+import type { ConnectorEntry } from '@conexus/contracts'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SearchField } from '../../../components/search-field.tsx'

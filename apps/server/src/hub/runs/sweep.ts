@@ -1,4 +1,4 @@
-import type { LakeRunId, TreatmentRunId } from '@conexus/hub-api'
+import type { LakeRunId, TreatmentRunId } from '@conexus/contracts'
 import type { AnyColumn } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import type { z } from 'zod'

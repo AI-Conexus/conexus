@@ -10,7 +10,7 @@ import {
   PersonId,
   ProjectId,
   SourceReader,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { silent } from '../../platform/test-database.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { BRUNO, call, post } from '../identity/test-hub.ts'
