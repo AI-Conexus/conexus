@@ -3,7 +3,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
 import { createFileRoute, Link, Outlet, useLocation, useMatches } from '@tanstack/react-router'
 import { BuildingIcon, FolderIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PanelTitle } from '../../../components/app-sidebar.tsx'
 import { HubLayout } from '../../../components/layouts/hub-layout.tsx'
@@ -39,11 +39,9 @@ import {
 } from '../../../hub/notifications/components/bell.tsx'
 import { projectsQuery } from '../../../hub/projects/api/queries.ts'
 import { ProjectRailHead, ProjectRailNav } from '../../../hub/projects/components/project-rail.tsx'
-import {
-  rememberProject,
-  useRecentProjects,
-} from '../../../hub/projects/components/recent-projects.tsx'
+import { useRecentProjects } from '../../../hub/projects/components/recent-projects.tsx'
 import { RecentProjectsList } from '../../../hub/projects/components/recent-projects-list.tsx'
+import { useOpenProject } from '../../../hub/projects/hooks/use-open-project.ts'
 import { QueriesPanel } from '../../../hub/queries/components/queries-panel.tsx'
 
 export const Route = createFileRoute('/_app/$company')({
@@ -251,17 +249,8 @@ function useSearch(props: {
 function HouseFrame() {
   const { company } = Route.useParams()
   const { companyId, person, may } = Route.useRouteContext()
-  // The Projeto open below, as its route resolved it from its address name.
-  const projectId = useMatches({
-    select: (matches) => {
-      const context = matches.at(-1)?.context
-      return context !== undefined && 'projectId' in context ? context.projectId : undefined
-    },
-  })
+  const projectId = useOpenProject({ personId: person.id, companyId })
   const sheet = useMatches({ select: (matches) => matches.at(-1)?.staticData.sheet })
-  useEffect(() => {
-    if (projectId !== undefined) rememberProject({ personId: person.id, companyId, projectId })
-  }, [person.id, companyId, projectId])
   const pathname = useLocation({ select: (location) => location.pathname })
   const current = sectionOf(pathname)
   const top = useSections({ company, may, current, slot: 'top' })
