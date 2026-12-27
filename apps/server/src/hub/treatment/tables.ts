@@ -7,6 +7,7 @@ import {
   index,
   integer,
   jsonb,
+  pgPolicy,
   pgSchema,
   primaryKey,
   text,
@@ -200,6 +201,12 @@ export const treatmentRun = treatment.table(
     policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
     policy(SCOPE_ROLES.OPERATOR, 'select', OPERATOR_COMPANY),
     policy(SCOPE_ROLES.OPERATOR, 'delete', OPERATOR_COMPANY),
+    // The owner of `treatment.companies_with_open_runs`, which reads open runs of every company.
+    pgPolicy('companies_select', {
+      for: 'select',
+      to: 'hub_treatment_companies',
+      using: sql`ended_at is null`,
+    }),
   ],
 )
 

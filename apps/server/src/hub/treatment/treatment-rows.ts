@@ -14,6 +14,7 @@ import { resultLeft } from '../runs/public.ts'
 import { lastDecidedOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'
 import { tablesAwaitingFirstCopy, treatModelsOf, treatmentLakeOf } from './models.ts'
+import { companiesWithOpenRuns } from './open-run-companies.ts'
 import type { LastStatus } from './select.ts'
 import { awaitingFirstCopy, selection } from './select.ts'
 import type { MoveEndDeps } from './table-move-note.ts'
@@ -316,7 +317,7 @@ export async function closedIn(
 /** Every open run, by company: the queue consumer's round on the Hub's start. */
 export async function openRunsOf(database: Database) {
   const found = new Map<string, Readonly<{ companyId: CompanyId; traceParent: string | null }>>()
-  for (const companyId of await companiesWithConnections(database)) {
+  for (const companyId of await companiesWithOpenRuns(database)) {
     const rows = await database.read(companyScope(companyId), (tx) =>
       tx
         .select({ id: treatmentRun.id, traceParent: treatmentRun.traceParent })
@@ -331,7 +332,11 @@ export async function openRunsOf(database: Database) {
 export async function companyOfRun(database: Database, run: string) {
   const parsed = TreatmentRunId.safeParse(run)
   if (!parsed.success) return undefined
-  for (const companyId of await companiesWithConnections(database)) {
+  const companies = new Set([
+    ...(await companiesWithConnections(database)),
+    ...(await companiesWithOpenRuns(database)),
+  ])
+  for (const companyId of companies) {
     const [row] = await database.read(companyScope(companyId), (tx) =>
       tx.select({ id: treatmentRun.id }).from(treatmentRun).where(eq(treatmentRun.id, parsed.data)),
     )
