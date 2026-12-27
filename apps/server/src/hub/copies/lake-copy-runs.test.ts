@@ -152,8 +152,8 @@ test('as rodadas recusam quem não é da empresa e a ligação que não existe; 
   }
 
   const bia = await on.member('Bia', 'member')
-  const [none] = await rounds(on, matriz, bia)
-  assert.deepEqual(none?.tables, [])
+  // With no table of theirs, a member is told of no round (#2475).
+  assert.deepEqual(await rounds(on, matriz, bia), [])
 
   const [notas] = await on.rows(`select id from copies.lake_table where name = $1`, [NOTAS.name])
   const only = { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [notas?.id] } }

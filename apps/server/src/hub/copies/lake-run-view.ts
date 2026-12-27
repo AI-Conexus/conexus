@@ -224,6 +224,26 @@ export function ranSinceMarked(
 }
 
 /**
+ * The rounds of one connection a reader is told of, the one rule for its list of rounds, the day's
+ * list and its last round (S10): who reads the whole lake is told of every one; anyone else, of one
+ * that carried a table they read, or that was open or ended after that table was marked and asked
+ * for it. A round from before every table they read may be of one they are not to know of.
+ */
+export function toldOfRound(
+  { read, copied }: Pick<Reader, 'read' | 'copied'>,
+  carried: readonly Pick<typeof lakeTableRun.$inferSelect, 'runId' | 'tableId'>[],
+) {
+  const theirs = copied.filter((table) => readsTable(read, LakeTableId.parse(table.id)))
+  return (run: Readonly<{ id: string; endedAt: Date | null; onlyTables: string[] | null }>) =>
+    read.kind === 'ALL' ||
+    theirs.some(
+      (table) =>
+        carried.some((row) => row.runId === run.id && row.tableId === table.id) ||
+        (askedFor(run, table.name) && ranSinceMarked(run, table)),
+    )
+}
+
+/**
  * Whether a connection's round is also this table's: it has the table's row, or it was asked for the
  * table and stopped or is still open without one. A completed round without the row did not carry
  * the table: it was marked later, or the source did not have it.

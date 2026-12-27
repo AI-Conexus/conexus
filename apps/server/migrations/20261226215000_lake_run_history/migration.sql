@@ -6,7 +6,7 @@ ALTER TABLE "copies"."lake_table_run" ADD COLUMN "table_name" text;--> statement
 ALTER TABLE "copies"."lake_table_run" ADD COLUMN "source_table" text;--> statement-breakpoint
 ALTER TABLE "copies"."lake_table_run" ADD COLUMN "table_label" text;--> statement-breakpoint
 ALTER TABLE "copies"."lake_run" ADD CONSTRAINT "lake_run_connection_fkey" FOREIGN KEY ("company_id","connection_id") REFERENCES "connectors"."connection"("company_id","id") ON DELETE CASCADE;--> statement-breakpoint
-UPDATE "copies"."lake_table" t SET "marked_at" = c."created_at" FROM "copies"."lake_copy" c
+UPDATE "copies"."lake_table" t SET "marked_at" = coalesce(t."created_at", c."created_at") FROM "copies"."lake_copy" c
   WHERE c."company_id" = t."company_id" AND c."connection_id" = t."connection_id";--> statement-breakpoint
 UPDATE "copies"."lake_table_run" r SET "table_name" = t."name", "source_table" = t."source_table", "table_label" = t."label"
   FROM "copies"."lake_table" t WHERE t."company_id" = r."company_id" AND t."id" = r."table_id";--> statement-breakpoint

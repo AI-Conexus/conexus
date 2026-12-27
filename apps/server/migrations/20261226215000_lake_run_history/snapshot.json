@@ -8784,6 +8784,19 @@
       "table": "notification"
     },
     {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "connection_id",
+      "entityType": "columns",
+      "schema": "notifications",
+      "table": "notification"
+    },
+    {
       "nameExplicit": true,
       "columns": [
         {
@@ -10897,6 +10910,19 @@
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "notification_member_fkey",
+      "entityType": "fks",
+      "schema": "notifications",
+      "table": "notification"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["company_id", "connection_id"],
+      "schemaTo": "connectors",
+      "tableTo": "connection",
+      "columnsTo": ["company_id", "id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "notification_connection_fkey",
       "entityType": "fks",
       "schema": "notifications",
       "table": "notification"
@@ -13242,14 +13268,14 @@
       "table": "version"
     },
     {
-      "value": "\"kind\" in ('AUTOMATION_DONE', 'AUTOMATION_FAILED', 'AUTOMATION_PAUSED', 'TREATMENT_HELD', 'TREATMENT_BACK')",
+      "value": "\"kind\" in ('AUTOMATION_DONE', 'AUTOMATION_FAILED', 'AUTOMATION_PAUSED', 'TREATMENT_HELD', 'TREATMENT_BACK', 'CONNECTION_REFUSED')",
       "name": "notification_kind",
       "entityType": "checks",
       "schema": "notifications",
       "table": "notification"
     },
     {
-      "value": "(kind like 'AUTOMATION_%') = (\"automation_id\" is not null and \"automation_name\" is not null) and (kind like 'TREATMENT_%') = (\"automation_id\" is null and \"automation_name\" is null)",
+      "value": "(kind like 'AUTOMATION_%') = (\"automation_id\" is not null and \"automation_name\" is not null) and (kind like 'AUTOMATION_%' or (\"automation_id\" is null and \"automation_name\" is null))",
       "name": "notification_automation",
       "entityType": "checks",
       "schema": "notifications",
@@ -13279,6 +13305,13 @@
     {
       "value": "\"kind\" <> 'AUTOMATION_PAUSED' or (\"conversation_id\" is null and \"failure_code\" is null)",
       "name": "notification_paused",
+      "entityType": "checks",
+      "schema": "notifications",
+      "table": "notification"
+    },
+    {
+      "value": "(\"kind\" like 'CONNECTION_%') = (\"connection_id\" is not null)",
+      "name": "notification_connection",
       "entityType": "checks",
       "schema": "notifications",
       "table": "notification"

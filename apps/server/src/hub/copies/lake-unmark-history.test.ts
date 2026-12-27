@@ -10,7 +10,7 @@ import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test
 import { dayOf, urlOf as dayUrlOf } from './test-lake-day.ts'
 import type { On } from './test-lake-list.ts'
 import { listed, named, read, runsOf } from './test-lake-list.ts'
-import { again, closed, given, rounds, urlOf } from './test-lake-rounds.ts'
+import { again, closed, counted, given, rounds, urlOf } from './test-lake-rounds.ts'
 
 // #2475: unmarking a table neither erases nor changes what already ran.
 
@@ -134,13 +134,50 @@ test('o histórico da tabela desmarcada é só de dono e administrador: membro e
   assert.equal((await rounds(on, id)).length, 1)
 })
 
+test('quem não lê o lago inteiro não sabe de rodada anterior às tabelas que lê, nem de rodada só de outra', async (t) => {
+  const on = await lakeCopyOn(t)
+  const id = await on.linked()
+  on.viewOf(await on.put(id, { tables: [PARCEIROS], ...DAILY }))
+  await finished(on, id, [PARCEIROS.name])
+  await again(on, id)
+  const table = LakeTableName.parse(PARCEIROS.name)
+  await closed(on, id, { kind: 'ERROR', code: 'COPY_SOURCE_REFUSED', table, system: null }, [])
+  await mark(on, id, [])
+  await mark(on, id, [NOTAS])
+  await finished(on, id, ['sankhya__notas', 'sankhya__notas_excluidas'])
+  const notas = { kind: 'TABLES', tables: [await idOf(on, NOTAS.name)] }
+  const bia = await given(on, 'Bia', 'member', notas)
+
+  async function herOwn() {
+    const theirs = await rounds(on, id, bia)
+    const last = on.viewOf(await on.get(id, bia)).lastRun
+    assert.deepEqual(told(theirs), [{ read: 3, tables: [NOTAS.name] }])
+    assert.deepEqual(await dayReads(on, bia), [3])
+    const counted = (await dayOf(on, bia, TODAY)).hours.reduce(
+      (sum, at) => sum + at.ok + at.failed,
+      0,
+    )
+    assert.equal(counted, 1)
+    assert.equal(last?.id, theirs[0]?.run.id)
+  }
+  await herOwn()
+  assert.equal((await rounds(on, id)).length, 3)
+
+  // A newer round of a table she does not read is neither in her list nor her last round.
+  await mark(on, id, [NOTAS, EXCLUIDAS, PARCEIROS])
+  await finished(on, id, [PARCEIROS.name])
+  await herOwn()
+  assert.equal((await rounds(on, id)).length, 4)
+})
+
 test('o nome fica livre e a tabela nova não herda o histórico da antiga', async (t) => {
   const { on, id } = await copied(t)
   const old = await idOf(on, PARCEIROS.name)
   await again(on, id)
   const system = { status: 500, code: 'ANTIGA', message: 'resposta da tabela antiga' }
   const table = LakeTableName.parse(PARCEIROS.name)
-  await closed(on, id, { kind: 'ERROR', code: 'COPY_SOURCE_REFUSED', table, system }, [])
+  const stop = { kind: 'ERROR', code: 'COPY_SOURCE_REFUSED', table, system } as const
+  await closed(on, id, stop, [counted(NOTAS, 3)])
   await mark(on, id, [NOTAS, EXCLUIDAS])
 
   await mark(on, id, [NOTAS, EXCLUIDAS, PARCEIROS])
@@ -152,13 +189,20 @@ test('o nome fica livre e a tabela nova não herda o histórico da antiga', asyn
     (await runsOf(on, marked)).map((run) => run.outcome),
     ['COMPLETE'],
   )
-  const bia = await given(on, 'Bia', 'member', { kind: 'TABLES', tables: [marked.id] })
+  // The old round also brought notes, so the member who reads them and the new table is told of it.
+  const both = { kind: 'TABLES', tables: [await idOf(on, NOTAS.name), marked.id] }
+  const bia = await given(on, 'Bia', 'member', both)
   const theirs = await rounds(on, id, bia)
   const failed = theirs.find((each) => each.run.outcome === 'ERROR')
   assert.ok(failed?.run.outcome === 'ERROR')
   assert.deepEqual(
-    [failed.run.failedTable, failed.run.hiddenTable, failed.run.system, failed.tables],
-    [null, true, null, null],
+    [
+      failed.run.failedTable,
+      failed.run.hiddenTable,
+      failed.run.system,
+      failed.tables?.map((each) => each.name),
+    ],
+    [null, true, null, [NOTAS.name]],
   )
   const mine = (await rounds(on, id)).find((each) => each.run.outcome === 'ERROR')
   assert.ok(mine?.run.outcome === 'ERROR')
@@ -221,11 +265,16 @@ const BEFORE = [
      references copies.lake_copy (company_id, connection_id) on delete cascade`,
 ]
 
-test('a migração num banco cheio dá a cada linha o nome, a origem e o rótulo, e à tabela a data da cópia', async (t) => {
+test('a migração num banco cheio dá a cada linha o nome, a origem e o rótulo, e à tabela a data da marcação, ou a da cópia quando ela não tem', async (t) => {
   const { on } = await copied(t)
+  // A table marked before the Hub kept its date has none.
+  await on.rows(
+    `update copies.lake_table set created_at = null, created_by = null where name = 'sankhya__notas'`,
+  )
   function kept() {
     return on.rows(
-      `select r.table_name, r.source_table, r.table_label, t.marked_at = c.created_at as since_copy
+      `select r.table_name, r.source_table, r.table_label, t.marked_at = coalesce(t.created_at, c.created_at) as since_mark,
+              t.created_at is null as undated
        from copies.lake_table_run r
        join copies.lake_table t on t.id = r.table_id
        join copies.lake_copy c on c.connection_id = t.connection_id
@@ -244,6 +293,10 @@ test('a migração num banco cheio dá a cada linha o nome, a origem e o rótulo
   assert.equal(written.length, 3)
   assert.deepEqual(
     await kept(),
-    written.map((row) => ({ ...row, since_copy: true })),
+    written.map((row) => ({
+      ...row,
+      since_mark: true,
+      undated: row.table_name === 'sankhya__notas',
+    })),
   )
 })

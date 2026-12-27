@@ -19,6 +19,7 @@ import {
   readerOf,
   runViewOf,
   sumsOf,
+  toldOfRound,
 } from './lake-run-view.ts'
 import { lakeRun } from './tables.ts'
 
@@ -36,13 +37,11 @@ function storedOf(deps: Deps, at: Asked) {
       .from(lakeRun)
       .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
       .orderBy(desc(lakeRun.startedAt))
-    // With nothing marked, whoever does not read the whole lake is told of no round (S10).
-    if (reader.read.kind === 'SOME' && reader.copied.length === 0) runs.length = 0
     const beside = await besideRounds(tx, at.companyId, runs)
     return {
       reader,
       readable: reader.copied.filter((row) => readsTable(reader.read, LakeTableId.parse(row.id))),
-      runs,
+      runs: runs.filter(toldOfRound(reader, beside.carried)),
       ...beside,
     }
   })

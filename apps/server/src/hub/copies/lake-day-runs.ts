@@ -16,7 +16,7 @@ import { personNameColumn, readsRecords, readsTable, requesterOf } from '../iden
 import type { TreatmentHooks } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'
-import { RUN_COLUMNS, ranSinceMarked, runViewOf, sumsOf } from './lake-run-view.ts'
+import { RUN_COLUMNS, ranSinceMarked, runViewOf, sumsOf, toldOfRound } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 export type DayRunsDeps = Pick<LakeCopyDeps, 'identity' | 'source'> &
@@ -117,11 +117,12 @@ function storedOf(deps: DayRunsDeps, viewer: Viewer, day: string) {
 type Stored = Awaited<ReturnType<typeof storedOf>>
 type Found = Extract<Awaited<ReturnType<DayRunsDeps['source']['connection']>>, { kind: 'FOUND' }>
 
-/** The connections the viewer sees a copy of: an owner or an administrator every one, anyone else one whose table they read. */
-function seenConnections(stored: Stored) {
-  if (stored.read.kind === 'ALL') return new Set(stored.runs.map((run) => run.connectionId))
-  const seen = stored.copied.filter((table) => readsTable(stored.read, LakeTableId.parse(table.id)))
-  return new Set(seen.map((table) => table.connectionId))
+/** The day's copies the viewer is told of, each by its own connection's tables. */
+function toldCopies(stored: Stored) {
+  return stored.runs.filter((run) => {
+    const copied = stored.copied.filter((table) => table.connectionId === run.connectionId)
+    return toldOfRound({ read: stored.read, copied }, stored.carried)(run)
+  })
 }
 
 function copyRunOf(stored: Stored, run: Stored['runs'][number], found: Found) {
@@ -142,8 +143,7 @@ function copyRunOf(stored: Stored, run: Stored['runs'][number], found: Found) {
 }
 
 async function copiesOf(deps: DayRunsDeps, viewer: Viewer, stored: Stored): Promise<DataRun[]> {
-  const seen = seenConnections(stored)
-  const runs = stored.runs.filter((run) => seen.has(run.connectionId))
+  const runs = toldCopies(stored)
   const connections = new Map<string, Found | null>()
   for (const connectionId of new Set(runs.map((run) => run.connectionId))) {
     const at = { companyId: viewer.companyId, connectionId: ConnectionId.parse(connectionId) }
