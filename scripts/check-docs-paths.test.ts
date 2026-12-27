@@ -103,7 +103,7 @@ test('não lê caminho dentro de um bloco de código, de um glob nem de um marca
 })
 
 test('recusa path-missing: uma pasta que nenhum arquivo tem, com ou sem barra final', () => {
-  const gone = 'apps/server/src/hub/model-accounts'
+  const gone = 'apps/server/src/modules/model-accounts'
   refused({ 'AGENTS.md': `See \`${gone}/\`.\n` }, `${gone}/`, 'AGENTS.md')
   refused({ 'AGENTS.md': `See \`${gone}\`.\n` }, gone, 'AGENTS.md')
 })

@@ -156,7 +156,7 @@ calls the contract.
 ## How to change it
 
 A new kind of read goes through `modules/data` or leaves its line with the same writer, `recordRead`.
-A new column of the record changes [`tables.ts`](../../apps/server/src/modules/data/schema.ts) with a
+A new column of the record changes [`schema.ts`](../../apps/server/src/modules/data/schema.ts) with a
 migration, with `record.ts`, `reads.ts` and the wire shape in
 [`data-reads.ts`](../../packages/contracts/src/data/data-reads.ts).
 

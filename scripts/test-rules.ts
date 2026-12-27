@@ -57,14 +57,14 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/server/src/infra/b.ts': importing('./a.ts') },
   ],
   'no-loose-file-in-a-subject': [
-    'apps/server/src/hub/loose.ts',
+    'apps/server/src/modules/loose.ts',
     '../infra/config/config.ts',
     { 'apps/server/src/infra/config/config.ts': PUBLIC },
   ],
   'subject-only-through-public': [
-    'apps/server/src/hub/a/x.ts',
+    'apps/server/src/modules/a/x.ts',
     '../b/inner.ts',
-    { 'apps/server/src/hub/b/inner.ts': PUBLIC },
+    { 'apps/server/src/modules/b/inner.ts': PUBLIC },
   ],
   'web-subject-imports-only-allowed-subjects': [
     'apps/web/src/features/status/x.ts',
@@ -72,19 +72,19 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/web/src/features/identity/api/queries.ts': PUBLIC },
   ],
   'subject-does-not-import-the-agents-settings': [
-    'apps/server/src/hub/a/h.ts',
+    'apps/server/src/modules/a/h.ts',
     '../../modules/agents/network/index.ts',
     { 'apps/server/src/modules/agents/network/index.ts': PUBLIC },
   ],
   'infra-does-not-import-subject': [
     'apps/server/src/infra/p.ts',
-    '../hub/a/public.ts',
-    { 'apps/server/src/hub/a/public.ts': PUBLIC },
+    '../modules/a/index.ts',
+    { 'apps/server/src/modules/a/index.ts': PUBLIC },
   ],
   'platform-does-not-import-module': [
     'apps/server/src/platform/audit/x.ts',
-    '../../hub/a/public.ts',
-    { 'apps/server/src/hub/a/public.ts': PUBLIC },
+    '../../modules/a/index.ts',
+    { 'apps/server/src/modules/a/index.ts': PUBLIC },
   ],
   'program-imports-program-by-name': [
     'apps/web/src/features/a/w.ts',
@@ -92,9 +92,9 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'packages/contracts/src/index.ts': PUBLIC },
   ],
   'test-enters-through-the-public-door': [
-    'apps/server/src/hub/a/a.test.ts',
+    'apps/server/src/modules/a/a.test.ts',
     './store.ts',
-    { 'apps/server/src/hub/a/store.ts': PUBLIC },
+    { 'apps/server/src/modules/a/store.ts': PUBLIC },
   ],
   'infra-test-enters-through-its-own-file': [
     'apps/server/src/infra/http/access.test.ts',
@@ -102,23 +102,23 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/server/src/infra/http/http.ts': PUBLIC },
   ],
   'the-edit-piece-is-opened-for-the-route': [
-    'apps/server/src/hub/a/opens.ts',
+    'apps/server/src/modules/a/opens.ts',
     '../../infra/edit/edit-open.ts',
     { 'apps/server/src/infra/edit/edit-open.ts': PUBLIC },
   ],
   'the-pieces-of-a-route-are-built-by-http': [
-    'apps/server/src/hub/a/builds.ts',
+    'apps/server/src/modules/a/builds.ts',
     '../../infra/edit/write-piece.ts',
     { 'apps/server/src/infra/edit/write-piece.ts': PUBLIC },
   ],
   'driver-only-in-the-database-modules': [
-    'apps/server/src/hub/a/store.ts',
+    'apps/server/src/modules/a/store.ts',
     'pg',
-    { 'apps/server/src/hub/a/mapper.ts': importing('drizzle-orm/node-postgres') },
+    { 'apps/server/src/modules/a/mapper.ts': importing('drizzle-orm/node-postgres') },
   ],
-  'neon-sdk-only-in-the-neon-adapter': ['apps/server/src/hub/a/vendor.ts', '@neon/sdk', {}],
+  'neon-sdk-only-in-the-neon-adapter': ['apps/server/src/modules/a/vendor.ts', '@neon/sdk', {}],
   'neon-http-driver-only-in-its-adapters': [
-    'apps/server/src/hub/a/http-driver.ts',
+    'apps/server/src/modules/a/http-driver.ts',
     '@neondatabase/serverless',
     {},
   ],
@@ -129,7 +129,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     {},
   ],
   'mastra-only-through-index': [
-    'apps/server/src/hub/a/m.ts',
+    'apps/server/src/modules/a/m.ts',
     '../../modules/agents/mastra/storage.ts',
     { 'apps/server/src/modules/agents/mastra/storage.ts': PUBLIC },
   ],
@@ -140,17 +140,17 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'e2b-only-in-the-machine': ['packages/agents/src/builder/sandbox.ts', 'e2b', {}],
   'tracing-sdk-only-in-its-adapter': [
-    'apps/server/src/hub/a/spans.ts',
+    'apps/server/src/modules/a/spans.ts',
     // The piece the exporters send by: the least obvious way around the adapter.
     '@opentelemetry/otlp-exporter-base',
     {},
   ],
   'aws-sdk-only-in-the-aws-adapter': [
-    'apps/server/src/hub/a/stacks.ts',
+    'apps/server/src/modules/a/stacks.ts',
     '@aws-sdk/client-cloudformation',
     Object.fromEntries(
       ['ecs', 'sqs', 'ssm', 'athena'].map((client) => [
-        `apps/server/src/hub/a/${client}.ts`,
+        `apps/server/src/modules/a/${client}.ts`,
         importing(`@aws-sdk/client-${client}`),
       ]),
     ),
@@ -226,7 +226,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../lakehouse/ingestion/index.ts',
     { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],
-  'hub-does-not-reach-lake': [
+  'subject-does-not-reach-lake': [
     'apps/server/src/platform/projects/x.ts',
     '../../modules/lakehouse/ingestion/index.ts',
     { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },

@@ -55,7 +55,7 @@ for (const { name, type, inside } of DOORS) {
 
 test('TypeScript recusa qualquer arquivo de dentro do @conexus/server, que não tem porta', () => {
   const refused = refusedByTypeScript({
-    'src/inside.ts': "export type * from '@conexus/server/src/hub/projects/public.ts'\n",
+    'src/inside.ts': "export type * from '@conexus/server/src/platform/projects/index.ts'\n",
   })
 
   assert.deepEqual(refused, [['src/inside.ts', 'TS2307']])

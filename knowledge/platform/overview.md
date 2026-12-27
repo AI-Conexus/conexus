@@ -21,9 +21,10 @@ screens are built, and what Conexus uses to look after its clients and its own [
 
 ## How it works
 
-The Hub is a Fastify server. Its subjects are folders under
-[`apps/server/src/platform/`](../../apps/server/src/platform/) and [`apps/server/src/modules/`](../../apps/server/src/modules/), with model accounts and the network under
-`src/modules/agents/`. Each offers a `public.ts` ([code C4](../../docs/guides/code.md)), except
+The Hub is a Fastify server. What every module uses (identity, access, audit, notifications) is under
+[`apps/server/src/platform/`](../../apps/server/src/platform/), and the product under
+[`apps/server/src/modules/`](../../apps/server/src/modules/). `modules/` imports `platform/`, which
+imports `infra/`, never the other way. Each subject offers an `index.ts` ([code C4](../../docs/guides/code.md)), except
 `ontology`, which holds only tables so far, and [`main.ts`](../../apps/server/src/main.ts) hands each
 one the ports it needs. Shared code with no subject lives in
 [`apps/server/src/infra/`](../../apps/server/src/infra/): the HTTP server and its failures,

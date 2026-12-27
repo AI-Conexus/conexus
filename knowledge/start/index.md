@@ -181,8 +181,8 @@ Builder's machines and then calls `mastra.shutdown()`.
 
 ## What exists today
 
-Sixteen Hub subjects live under [`apps/server/src/platform`](../../apps/server/src/platform/) and [`apps/server/src/modules`](../../apps/server/src/modules/). Fifteen
-expose a `public.ts`; `ontology` holds only its tables and their versions so far. Only the Mastra Studio opens the Builder today
+The Hub's subjects live under [`apps/server/src/platform`](../../apps/server/src/platform/) and
+[`apps/server/src/modules`](../../apps/server/src/modules/). Each exposes an `index.ts`; `ontology` holds only its tables and their versions so far. Only the Mastra Studio opens the Builder today
 (`studioLabelOf` in `main.ts`).
 
 ## How to change it

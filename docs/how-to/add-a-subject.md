@@ -5,13 +5,13 @@ description: What a new Hub subject with tables, an agent tool and a screen touc
 # Add a subject to the Hub
 
 A subject is a folder that holds one product theme ([0003](../decisions/platform/0003-repository-shape.md)):
-its routes, tables, tests and a `public.ts`. This page lists what a new Hub subject with tables, an
+its routes, tables, tests and a `index.ts`. This page lists what a new Hub subject with tables, an
 agent tool and a screen touches, in order, and which part of the repository refuses a missing
 step. Start from `apps/server/src/modules/lakehouse/provisioning/`, a complete one. `apps/server/src/modules/ontology/`
 shows a subject that stops at the tables.
 
 A step that says "nothing refuses it" is held by the review alone. Nothing refuses a subject
-that has no `public.ts`, no knowledge page or no line in [the architecture](../architecture.md), so
+that has no `index.ts`, no knowledge page or no line in [the architecture](../architecture.md), so
 write those.
 
 ## Steps
@@ -40,7 +40,7 @@ write those.
 9. **The agents' part.** `apps/server/src/modules/agents/mastra/` and `apps/server/src/modules/agents/model-accounts/`, the only places `@mastra/*` may be
    imported. The Builder is `packages/agents/src/builder/`; a subject that reaches another agent waits for its card.
 10. **The screens.** `apps/web/src/features/<subject>/`, with `api/`, `components/`, `hooks/` and `utils/`
-    as it needs them and no `public.ts` (web W1, W4), its routes in `apps/web/src/routes/`, its lines in
+    as it needs them and no `index.ts` (web W1, W4), its routes in `apps/web/src/routes/`, its lines in
     [the screens list](../reference/screens.md) and its layout tests. `web-tree-shape` refuses a folder
     in the wrong place, and `conexus-qa` walks the screens.
 11. **The boundary.** A mechanism written by hand, past what a library does, gets a section in

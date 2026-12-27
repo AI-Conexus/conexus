@@ -70,8 +70,8 @@ test('recusa knowledge-package: um pacote que nenhum workspace tem', () => {
 })
 
 for (const gone of [
-  'apps/server/src/hub/sumiu/',
-  'apps/server/src/hub/lak',
+  'apps/server/src/modules/sumiu/',
+  'apps/server/src/modules/lak',
   `${CODE}index.ts/`,
   'modules/lakehouse/provisioning/index.ts',
   './apps/server/src/modules/lakehouse/provisioning/',

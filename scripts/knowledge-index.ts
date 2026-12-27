@@ -232,9 +232,7 @@ function undocumented(root: string, pages: readonly Page[]): string[] {
     file.split('/').slice(0, 5).join('/'),
   )
   const folders = [
-    ...found(root, 'apps/server/src/{hub,harness,modules,platform}/**/{public,index}.ts').map(
-      dirname,
-    ),
+    ...found(root, 'apps/server/src/{modules,platform}/**/index.ts').map(dirname),
     ...new Set(webSubjects),
   ]
   const packages = workspaces(root).sort((a, b) => a.name.localeCompare(b.name))

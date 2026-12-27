@@ -42,7 +42,7 @@ export type {
   ProjectConversationRelease,
   PublishedRolesOf,
 } from './ports.ts'
-/** The name a notice shows (code C8); the table itself leaves by `public-tables.ts`. */
+/** The name a notice shows (code C8); the table itself leaves by `public-schema.ts`. */
 export { projectNameColumn } from './schema.ts'
 export type ProjectPorts = ReturnType<typeof createProjects>['ports']
 

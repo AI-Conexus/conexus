@@ -123,7 +123,7 @@ such as a member's `mayRemove` ([permissions](permissions.md)).
 | Better Auth setup, session, hooks | [`platform/identity`](../../apps/server/src/platform/identity/) (`auth.ts`, `auth-hooks.ts`, `session.ts`) |
 | Who may do what | `admission.ts`, `actions.ts`, `roles.ts` in the same folder; saved queries (`readSavedQueries`, `keepSavedQueries`) are every member's, and a query marked shared reaches only the members who read some lake table |
 | Browser boundary | [`infra/http/access.ts`](../../apps/server/src/infra/http/access.ts) |
-| Tables | [`tables.ts`](../../apps/server/src/platform/identity/schema.ts) |
+| Tables | [`schema.ts`](../../apps/server/src/platform/identity/schema.ts) |
 | Screens | [`apps/web/src/features/identity`](../../apps/web/src/features/identity/) |
 
 ## What exists today

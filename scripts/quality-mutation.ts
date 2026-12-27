@@ -51,7 +51,7 @@ function stepsInto(args: { from: string; target: string }): boolean {
   return dirname(target) === dirname(from)
 }
 
-/** Whether `test` reaches `source` through relative imports, so a test that goes through the folder's `public.ts` or a `test-*.ts` helper counts. */
+/** Whether `test` reaches `source` through relative imports, so a test that goes through the folder's `index.ts` or a `test-*.ts` helper counts. */
 function reaches(args: { root: string; test: string; source: string }): boolean {
   const { root, test, source } = args
   const seen = new Set([test])

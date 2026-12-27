@@ -40,7 +40,7 @@ module.exports = [
     comment:
       'C56, decision 0097: the code speaks the OpenTelemetry API; only infra/tracing/tracing-sdk.ts, and the tests of what it sends, import what records and sends.',
     severity: 'error',
-    from: { pathNot: `(${SERVER}/(platform|infra/tracing)/tracing-sdk|\\.test)\\.ts$` },
+    from: { pathNot: `(${SERVER}/infra/tracing/tracing-sdk|\\.test)\\.ts$` },
     to: {
       path: '(^|node_modules/)@opentelemetry/(sdk-|exporter-|otlp-|instrumentation|resources|context-async-hooks)',
     },

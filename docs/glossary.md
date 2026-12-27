@@ -197,7 +197,7 @@ One of the three products Conexus sells on the [Platform](#platform):
 
 ## Subject
 
-A folder of the server that holds one product theme: its routes, tables, tests and a `public.ts`.
+A folder of the server that holds one product theme: its routes, tables, tests and an `index.ts`.
 Owner: [add a subject to the Hub](how-to/add-a-subject.md).
 
 ## Version

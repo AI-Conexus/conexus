@@ -44,8 +44,8 @@ const MASTRA_EE = {
   'apps/server/src/modules/agents/model-accounts/ee-editor.ts': '@mastra/editor',
 }
 const GOOD_IMPORTS: Record<string, string> = {
-  'apps/server/src/hub/a/ok.ts': '../b/public.ts',
-  'apps/server/src/hub/a/ok.test.ts': './public.ts',
+  'apps/server/src/modules/a/ok.ts': '../b/index.ts',
+  'apps/server/src/modules/a/ok.test.ts': './index.ts',
   'apps/server/src/infra/http/health.test.ts': './health.ts',
   'apps/server/src/main.test.ts': './main.ts',
   'apps/server/src/infra/database/database.ts': 'pg',
@@ -53,7 +53,7 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/infra/tracing/trace.ts': '@opentelemetry/api',
   'apps/server/src/infra/database/migrate.ts': 'drizzle-orm/node-postgres',
   'apps/server/src/infra/database/database.test.ts': '../../testing/test-database.ts',
-  'apps/server/src/hub/a/ok2.test.ts': '../../testing/test-database.ts',
+  'apps/server/src/modules/a/ok2.test.ts': '../../testing/test-database.ts',
   'apps/web/src/components/ui/button.ts': '../../lib/hub.ts',
   'apps/web/src/components/ui/dialog.ts': '@base-ui/react/dialog',
   'apps/web/src/main.tsx': '@base-ui/react/csp-provider',
@@ -110,17 +110,17 @@ before(() => {
   files[TYPES_FROM_THE_KIT] =
     "import type { x } from '@conexus/connectors/calls'\nexport type y = typeof x\n"
   for (const [file, target] of Object.entries(GOOD_IMPORTS)) files[file] = importing(target)
-  files[AGENT_REACHES_THE_HUB] = importing('../../../../apps/server/src/hub/a/public.ts')
+  files[AGENT_REACHES_THE_HUB] = importing('../../../../apps/server/src/modules/a/index.ts')
   for (const [file, target] of Object.entries(MASTRA_EE)) files[file] = importing(target)
   for (const file of TEXT_FILES_AT_A_SUBJECT_ROOT) {
     files[file] = importing('../../lib/hub.ts')
   }
   for (const file of [
-    'apps/server/src/hub/b/public.ts',
+    'apps/server/src/modules/b/index.ts',
     'apps/server/src/infra/http/health.ts',
     'apps/server/src/main.ts',
     'apps/server/src/testing/test-database.ts',
-    'apps/server/src/hub/a/public.ts',
+    'apps/server/src/modules/a/index.ts',
     'apps/web/src/features/b/utils/inner.ts',
     'apps/web/src/features/connectors/api/queries.ts',
   ]) {
@@ -163,7 +163,7 @@ for (const file of TEXT_FILES_AT_A_SUBJECT_ROOT) {
 
 for (const client of ['ecs', 'sqs', 'ssm', 'athena']) {
   test(`dependency-cruiser recusa o cliente ${client} da AWS fora do adaptador`, () => {
-    const file = `apps/server/src/hub/a/${client}.ts`
+    const file = `apps/server/src/modules/a/${client}.ts`
     assert.ok(
       violations.some(
         (violation) =>
@@ -179,7 +179,7 @@ test('dependency-cruiser recusa o driver de PostgreSQL por outro caminho de impo
     violations.some(
       (violation) =>
         violation.rule.name === 'driver-only-in-the-database-modules' &&
-        violation.from === 'apps/server/src/hub/a/mapper.ts',
+        violation.from === 'apps/server/src/modules/a/mapper.ts',
     ),
   )
 })
@@ -213,42 +213,46 @@ test('dependency-cruiser aceita as portas públicas', () => {
 })
 
 const BIOME_BAD: Record<string, [string, string, string]> = {
-  noDefaultExport: ['apps/server/src/hub/a/d.ts', 'export default function f() {}\n', 'style'],
-  noProcessEnv: ['apps/server/src/hub/a/e.ts', 'export const v = process.env.HUB_PORT\n', 'style'],
-  noNonNullAssertion: ['apps/server/src/hub/a/n.ts', 'export const v = [1].at(0)!\n', 'style'],
-  noExplicitAny: ['apps/server/src/hub/a/y.ts', 'export const v: any = 1\n', 'suspicious'],
+  noDefaultExport: ['apps/server/src/modules/a/d.ts', 'export default function f() {}\n', 'style'],
+  noProcessEnv: [
+    'apps/server/src/modules/a/e.ts',
+    'export const v = process.env.HUB_PORT\n',
+    'style',
+  ],
+  noNonNullAssertion: ['apps/server/src/modules/a/n.ts', 'export const v = [1].at(0)!\n', 'style'],
+  noExplicitAny: ['apps/server/src/modules/a/y.ts', 'export const v: any = 1\n', 'suspicious'],
   noEmptyBlockStatements: [
-    'apps/server/src/hub/a/c.ts',
+    'apps/server/src/modules/a/c.ts',
     'try {\n  JSON.parse("1")\n} catch {}\n',
     'suspicious',
   ],
   useConsistentFunctionStyle: [
-    'apps/server/src/hub/a/f.ts',
+    'apps/server/src/modules/a/f.ts',
     'export const f = () => 1\n',
     'nursery',
   ],
   noThisOutsideOfClass: [
-    'apps/server/src/hub/a/t.ts',
+    'apps/server/src/modules/a/t.ts',
     'export function f() {\n  return this\n}\n',
     'nursery',
   ],
   noUnsafeTypeAssertion: [
-    'apps/server/src/hub/a/u.ts',
+    'apps/server/src/modules/a/u.ts',
     'const x: unknown = 1\nexport const v = x as number\n',
     'nursery',
   ],
   useConsistentTypeDefinitions: [
-    'apps/server/src/hub/a/i.ts',
+    'apps/server/src/modules/a/i.ts',
     'export interface A {\n  a: string\n}\n',
     'style',
   ],
   useImportType: [
-    'apps/server/src/hub/a/m.ts',
+    'apps/server/src/modules/a/m.ts',
     "import { A } from './i.ts'\nexport const v: A = { a: '' }\n",
     'style',
   ],
   noRestrictedImports: [
-    'apps/server/src/hub/a/r.test.ts',
+    'apps/server/src/modules/a/r.test.ts',
     "import { test } from 'vitest'\ntest('x', () => {})\n",
     'style',
   ],
@@ -263,12 +267,12 @@ const BIOME_BAD: Record<string, [string, string, string]> = {
     'nursery',
   ],
   noExcessiveLinesPerFunction: [
-    'apps/server/src/hub/a/l.ts',
+    'apps/server/src/modules/a/l.ts',
     `export function f() {\n${'  console.log(1)\n'.repeat(61)}}\n`,
     'complexity',
   ],
   noExcessiveLinesPerFile: [
-    'apps/server/src/hub/a/z.ts',
+    'apps/server/src/modules/a/z.ts',
     'export const a = 1\n'.repeat(301),
     'style',
   ],

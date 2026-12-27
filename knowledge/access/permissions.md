@@ -159,7 +159,7 @@ Roles, admission and data grants run. Access to one app of a company is kept by 
 A new thing a role may do adds a statement in `roles.ts`, an entry in `actions.ts` and, when a screen
 needs it, a `may` field in `CompanyMay` filled by `readCompany`
 ([`companies.ts`](../../apps/server/src/platform/identity/companies.ts)). A new kind of grant adds its
-column checks in [`tables.ts`](../../apps/server/src/modules/access/schema.ts) with a migration.
+column checks in [`schema.ts`](../../apps/server/src/modules/access/schema.ts) with a migration.
 
 ## Decisions and rules
 

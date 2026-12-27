@@ -210,9 +210,9 @@ for (const [what, code] of [
   ['set_config falso', "await tx.execute(sql`select set_config('a.b', 'c', false)`)"],
 ] as const) {
   test(`recusa ${what} no servidor`, () => {
-    const run = check((dir) => write(dir, 'apps/server/src/hub/a/store.ts', `${code}\n`))
+    const run = check((dir) => write(dir, 'apps/server/src/modules/a/store.ts', `${code}\n`))
     assert.equal(run.status, 1)
-    assert.match(run.stderr, /apps\/server\/src\/hub\/a\/store\.ts: .* \(data D25\)/)
+    assert.match(run.stderr, /apps\/server\/src\/modules\/a\/store\.ts: .* \(data D25\)/)
   })
 }
 
@@ -220,7 +220,7 @@ test('aceita SET LOCAL e UPDATE ... SET', () => {
   const run = check((dir) =>
     write(
       dir,
-      'apps/server/src/hub/a/store.ts',
+      'apps/server/src/modules/a/store.ts',
       "sql`set local statement_timeout = '5s'`\nsql`update hub.starts\n  set at = now()`\ntx.set(x)\n",
     ),
   )
@@ -231,7 +231,7 @@ test('aceita set_config dentro da transação e a trava de transação', () => {
   const run = check((dir) =>
     write(
       dir,
-      'apps/server/src/hub/a/store.ts',
+      'apps/server/src/modules/a/store.ts',
       "sql`select set_config('a.b', 'c', true), pg_advisory_xact_lock(1)`\n",
     ),
   )

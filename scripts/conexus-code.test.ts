@@ -14,7 +14,7 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
 })
 
-const SERVER = 'apps/server/src/hub/a'
+const SERVER = 'apps/server/src/modules/a'
 const BAD: Record<string, [string, string]> = {
   'C27 JSON.parse': [`${SERVER}/c27a.ts`, 'export const v = JSON.parse("1")\n'],
   'C27 .json()': [
