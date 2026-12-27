@@ -74,6 +74,8 @@ export const lakeCopy = copies.table(
     fullDueAt: instant('full_due_at'),
     /** When the clock tries a failed round again; any start clears it (`lake-retry.ts`). */
     retryDueAt: instant('retry_due_at'),
+    /** The connection is signed in to another account: its tables leave before the next round (`lake-restart.ts`). */
+    restartOwed: boolean('restart_owed').notNull().default(false),
   },
   (table) => [
     primaryKey({ columns: [table.companyId, table.connectionId] }),

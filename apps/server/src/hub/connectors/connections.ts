@@ -159,6 +159,18 @@ export async function linkIn(deps: Deps, tx: CommandTx, input: Link, name: strin
 }
 
 /**
+ * Whether the new keys sign in to another account, by the fields that say which one; a connector
+ * that declares none cannot be told apart, so it counts as another and is read whole again.
+ */
+function otherAccount(
+  identifiedBy: readonly string[] | undefined,
+  before: Record<string, string>,
+  after: Record<string, string>,
+) {
+  return identifiedBy?.some((field) => before[field] !== after[field]) ?? true
+}
+
+/**
  * Conectar de novo for pasted fields (criterion 17): new fields sealed to the same row, NEW, a new
  * revision, who linked and when, and no last test. A Testar still running on the old fields
  * compares `linked_at` and writes nothing over it.
@@ -192,6 +204,10 @@ export async function reconnect(
       const { connector, auth } = pastedLogin(row.connector)
       const pasted = pastedOf(auth, input.credential)
       const id = input.connectionId
+      const at = { id, companyId: input.companyId, connector }
+      const before = JSON.parse(await sealedText(deps, tx, at))
+      if (otherAccount(auth.identifiedBy, before, pasted))
+        await deps.accountChanged(tx, id)
       const sealed = seal(
         deps.sealKeys,
         sealContext({ id, companyId: input.companyId, connector }),

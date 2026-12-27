@@ -13,6 +13,7 @@ export {
   markedTablesOf,
   renameSilverTable,
 } from './lake-marked.ts'
+export { oweRestart } from './lake-restart.ts'
 export type { LakeRuns } from './lake-run.ts'
 export { requestTaskStop } from './lake-stop.ts'
 export {

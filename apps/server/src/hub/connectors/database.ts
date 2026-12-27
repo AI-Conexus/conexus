@@ -257,6 +257,9 @@ export async function relinkDatabase(
       const token = Object.fromEntries(BRIDGE_FIELDS.map((name) => [name, before[name] ?? '']))
       fields = { ...pasted, ...token }
     } else await assertPublic(deps, pasted)
+    // Another database; another user or password of the same one reads the same tables.
+    const same = ['host', 'port', 'database'] as const
+    if (same.some((name) => pasted[name] !== before[name])) await deps.accountChanged(tx, id)
     await tx
       .update(connection)
       .set({

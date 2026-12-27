@@ -28,6 +28,7 @@ import type { Started, Unread } from './lake-spec.ts'
 import { mayRetry, readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
 import { PARAMETER_MAX_BYTES } from './lake-task.ts'
+import { settleRestart } from './lake-restart.ts'
 import { settleBeforeRound } from './lake-unmark.ts'
 import type { Line } from './start-line.ts'
 import { startLine } from './start-line.ts'
@@ -280,6 +281,7 @@ export function createLakeRuns(input: LakeRunDeps) {
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
     await settleBeforeRound(deps, at, connection, starting)
+    await settleRestart(deps, at, connection)
     const copy = askedOf(await readCopy(deps.database, at, connection), only)
     if (copy === null || copy.tables.length === 0) {
       deps.log.info({ ...fields, reason: 'NO_COPY' }, 'COPY_RUN_SKIPPED')

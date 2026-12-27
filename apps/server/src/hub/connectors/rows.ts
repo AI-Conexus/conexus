@@ -95,6 +95,8 @@ export type Deps = {
     at: { companyId: CompanyId; connectionId: ConnectionId },
     tx: CommandTx,
   ) => Promise<void>
+  /** The connection was signed in to another account, inside the transaction that writes the login; handed in by `main.ts`. */
+  accountChanged: (tx: CommandTx, connectionId: ConnectionId) => Promise<void>
   /** What the copy owes AWS before that transaction, each delete committed through the person's own door. */
   emptyCopy: (
     at: { companyId: CompanyId; connectionId: ConnectionId },

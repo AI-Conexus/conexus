@@ -310,6 +310,11 @@ async function written(
         // Conectar de novo keeps the connection: only a new one is a line.
         await recordConnection(tx, born, 'CONNECTION_LINKED', connector.id)
       } else {
+        const [before] = await tx
+          .select({ accountRef: connection.accountRef })
+          .from(connection)
+          .where(ofCompany(viewer, id))
+          .for('no key update')
         const [updated] = await tx
           .update(connection)
           .set({
@@ -329,6 +334,9 @@ async function written(
             there === undefined ? 'CONNECTION_NOT_FOUND' : 'CONNECTION_SIGN_IN_EXPIRED',
           )
         }
+        // A connector that reports no account cannot be told apart, so it counts as another.
+        if (got.account.ref === null || before?.accountRef !== got.account.ref)
+          await deps.accountChanged(tx, id)
       }
     } catch (error) {
       const taken = TAKEN.get(violatedConstraint(error) ?? '')

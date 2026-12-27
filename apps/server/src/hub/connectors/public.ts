@@ -92,6 +92,7 @@ export function createConnectors(deps: {
   recordRead: Deps['recordRead']
   leaveCopy: Deps['leaveCopy']
   emptyCopy: Deps['emptyCopy']
+  accountChanged: Deps['accountChanged']
   copiedColumns: Deps['copiedColumns']
   bridges: CloudflareBridges | null
   discovery: Deps['discovery']
