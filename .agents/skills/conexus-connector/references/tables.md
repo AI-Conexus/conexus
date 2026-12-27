@@ -23,7 +23,7 @@ other rule below). Example: `google-agenda/copy-tables.ts#tables`.
 | `key` | The source's key columns, in page order; the merge key in `bronze` | Always, not empty, no repeat; each a column of the table | `['NUNOTA', 'SEQUENCIA']` |
 | `mode` | `CHANGED` by `column` (with `registry`), `WINDOW` by `column` (`step: 'MONTH'`, `reread`), or `FULL`: `connector-sdk/src/tables.ts#TableMode` | Always; see the modes below | below |
 | `childOf` | The child read: after its own pass by change, the rows of each parent that changed since the same point, by `column`; `parents.operation` reads the changed parent keys, each once, and `parents.count` proves the end of a short page | Only on a `CHANGED` table of a `TABLE` source, and `column` is the first key column; `assertTablesDeclared` | `sankhya/copy-children.ts#ORDER_OF_A_LINKED_NOTE`, tested in `sankhya/copy-children.test.ts` |
-| `history` | `true` keeps every version in `raw`; `false` deletes a round's `raw` rows once applied (`conexus_extraction/update.py`) | Always | `false` everywhere; no connector uses `true` yet |
+| `history` | `true` keeps every version in `raw`; `false` deletes a round's `raw` rows once applied (the extraction's `update.py`) | Always | `false` everywhere; no connector uses `true` yet |
 | `meanings` | Metadata on a column, written to the table's properties: `NFE_XML` | Optional | `sankhya/copy-tables-fiscal.ts#FISCAL_TABLES` |
 | `columns` | `DISCOVERED` from the dictionary, less `exclude`; or `DECLARED`, each with `name`, `type`, `description`, `path` (the field in an `OPERATION` row) and, for a numeric column, an optional `decimal` (`precision`, `scale`: [0083](../../../../docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md)); the `type` is one of `text`, `numeric`, `bigint`, `date`, `timestamp`, `boolean`, `json`, `binary` | Always. `DISCOVERED` needs `discover`, and `exclude` may not hold a key or mode column. `DECLARED`: not empty, no repeat, no name starting with `_`, the key and mode column among them, a `WINDOW` column a `date` or `timestamp`. An `OPERATION` table declares its columns (not an `account` one) | `DISCOVERED` in Sankhya; `DECLARED` in `google-agenda/copy-tables.ts#tables` |
 | `treated` | The cleaned `silver` table: `description`, `columns` (`column`, `as`, `cast`) and `tests`; the kit writes its one `SELECT` from `bronze` (`connector-sdk/src/tables-treated.ts#treatedSelect`) and the key's tests (`tables-treated.ts#moldTests`) | Optional; the conformance refuses a column its source lacks, a repeated `as`, a key column it does not read, and a relation to a table with no `treated` | `notas` in `sankhya/copy-tables.ts#sankhyaTables` |
@@ -85,7 +85,7 @@ or `CURSOR` (an operation's own paging).
 - A 429 becomes `BUSY` with the provider's `waitMs`, or null when it named none
   (`connector-sdk/src/operation.ts#failedBy`).
 - Live, a read waits once and repeats on a fresh request when the provider's wait fits the deadline
-  (`apps/server/src/hub/connectors/send.ts#sendRead`); a write is never sent twice.
+  (`connectors/send.ts#sendRead`); a write is never sent twice.
 - In a copy, a failed page repeats up to 5 times after the provider's wait or a growing one, and a
   5xx or an ended deadline asks half the rows first (`apps/extraction/tap/src/tries.ts#pageOf`;
   `Retry-After` is read by `apps/extraction/tap/src/source.ts#retryAfterMs`).

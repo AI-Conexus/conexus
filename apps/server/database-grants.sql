@@ -47,6 +47,7 @@ ALTER FUNCTION projects.apps_of_person(person text) OWNER TO hub_app_people;
 -- owned by a role that cannot log in and reads three columns of the Projects; only hub_runtime
 -- executes it.
 ALTER FUNCTION projects.project_of_host(label text) OWNER TO hub_hosts;
+ALTER FUNCTION treatment.companies_with_open_runs() OWNER TO hub_treatment_companies;
 ALTER TABLE access.data_grant OWNER TO test_owner;
 ALTER TABLE apps.app OWNER TO test_owner;
 ALTER TABLE apps.app_session OWNER TO test_owner;
@@ -183,6 +184,8 @@ GRANT USAGE ON SCHEMA saved_queries TO hub_company;
 -- The treatment of the lake, T1 (D11, founder 2026-11-26, asked "O senhor aprova essas duas permissões, no PR próprio?", answered "2. Aprovo"): the permissions of the new treatment tables.
 GRANT USAGE ON SCHEMA treatment TO hub_company;
 GRANT USAGE ON SCHEMA treatment TO hub_operator;
+GRANT USAGE ON SCHEMA treatment TO hub_treatment_companies;
+GRANT USAGE ON SCHEMA treatment TO hub_runtime;
 REVOKE ALL ON FUNCTION apps.companies_with_apps() FROM PUBLIC;
 GRANT ALL ON FUNCTION apps.companies_with_apps() TO hub_runtime;
 REVOKE ALL ON FUNCTION auth.is_installation_administrator(person text) FROM PUBLIC;
@@ -203,6 +206,8 @@ REVOKE ALL ON FUNCTION projects.apps_of_person(person text) FROM PUBLIC;
 GRANT ALL ON FUNCTION projects.apps_of_person(person text) TO hub_runtime;
 REVOKE ALL ON FUNCTION projects.project_of_host(label text) FROM PUBLIC;
 GRANT ALL ON FUNCTION projects.project_of_host(label text) TO hub_runtime;
+REVOKE ALL ON FUNCTION treatment.companies_with_open_runs() FROM PUBLIC;
+GRANT ALL ON FUNCTION treatment.companies_with_open_runs() TO hub_runtime;
 -- Etapa C, P2, founder 2026-11-30 ("1. Sim"), in the pull request of its own (data D11).
 GRANT SELECT,INSERT,DELETE ON TABLE access.data_grant TO hub_company;
 -- Step 9, founder 2026-10-18 ("Tudo A"): a company's routes send, list, put back and delete its apps'
@@ -534,6 +539,7 @@ GRANT SELECT,INSERT ON TABLE treatment.moved_table TO hub_company;
 GRANT SELECT,DELETE ON TABLE treatment.moved_table TO hub_operator;
 GRANT SELECT,INSERT ON TABLE treatment.run TO hub_company;
 GRANT SELECT,DELETE ON TABLE treatment.run TO hub_operator;
+GRANT SELECT(company_id) ON TABLE treatment.run TO hub_treatment_companies;
 GRANT UPDATE(state) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(pending) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(failure) ON TABLE treatment.run TO hub_company;
@@ -541,6 +547,7 @@ GRANT UPDATE(stopped_by) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(attempt) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(task) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(ended_at) ON TABLE treatment.run TO hub_company;
+GRANT SELECT(ended_at) ON TABLE treatment.run TO hub_treatment_companies;
 GRANT UPDATE(data_read_bytes) ON TABLE treatment.run TO hub_company;
 GRANT UPDATE(engine_ms) ON TABLE treatment.run TO hub_company;
 GRANT SELECT,INSERT,DELETE ON TABLE treatment.table_move TO hub_company;
@@ -580,6 +587,8 @@ CREATE ROLE hub_operator;
 ALTER ROLE hub_operator WITH NOSUPERUSER NOINHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOREPLICATION NOBYPASSRLS;
 CREATE ROLE hub_runtime;
 ALTER ROLE hub_runtime WITH NOSUPERUSER NOINHERIT NOCREATEROLE NOCREATEDB LOGIN NOREPLICATION NOBYPASSRLS;
+CREATE ROLE hub_treatment_companies;
+ALTER ROLE hub_treatment_companies WITH NOSUPERUSER NOINHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOREPLICATION NOBYPASSRLS;
 -- Step 12: Mastra's login, which enters only Mastra's database.
 CREATE ROLE mastra_runtime;
 ALTER ROLE mastra_runtime WITH NOSUPERUSER NOINHERIT NOCREATEROLE NOCREATEDB LOGIN NOREPLICATION NOBYPASSRLS;
@@ -605,4 +614,5 @@ GRANT hub_operator TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRA
 GRANT hub_operator TO hub_runtime WITH INHERIT FALSE GRANTED BY test_owner;
 -- PostgreSQL grants the role that creates hub_runtime (the migration owner) the right to administer it. Neon does the same.
 GRANT hub_runtime TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRANTED BY test_superuser;
+GRANT hub_treatment_companies TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRANTED BY test_superuser;
 GRANT mastra_runtime TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRANTED BY test_superuser;
