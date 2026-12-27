@@ -6,7 +6,7 @@ import { testCompanyPostgres } from './test-company-postgres.ts'
 
 /** Which of the logins the Hub's own source, without its tests, still names. */
 function namedByTheHub(logins: readonly string[]): string[] {
-  const root = new URL('..', import.meta.url)
+  const root = new URL('../../..', import.meta.url)
   const sources = readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter((path) => path.endsWith('.ts') && !/(^|\/)test-|\.test\.ts$/.test(path))
     .map((path) => readFileSync(new URL(path, root), 'utf8'))
