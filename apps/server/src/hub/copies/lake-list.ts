@@ -16,7 +16,6 @@ import {
   inArray,
   isNull,
   or,
-  sql,
 } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import type { ReadTx } from '../../platform/database.ts'
@@ -30,6 +29,7 @@ import type { ProgressOf } from './lake-run-view.ts'
 import {
   askedFor,
   carriedTable,
+  latestRounds,
   progressOf,
   RUN_COLUMNS,
   readerOf,
@@ -46,28 +46,6 @@ type Found = Extract<Awaited<ReturnType<Deps['source']['connection']>>, { kind: 
 
 function whoOf(viewer: Viewer) {
   return { personId: viewer.person, companyId: viewer.companyId }
-}
-
-/** The newest round each of these tables was asked for (`askedFor`), by the database. */
-function latestRounds(tx: ReadTx, tables: string[]) {
-  return tx
-    .selectDistinctOn([lakeTable.id], { id: lakeRun.id })
-    .from(lakeTable)
-    .innerJoin(
-      lakeRun,
-      and(
-        eq(lakeRun.companyId, lakeTable.companyId),
-        eq(lakeRun.connectionId, lakeTable.connectionId),
-      ),
-    )
-    .where(
-      and(
-        inArray(lakeTable.id, tables),
-        eq(lakeRun.discovery, false),
-        or(isNull(lakeRun.onlyTables), sql`${lakeRun.onlyTables} @> array[${lakeTable.name}]`),
-      ),
-    )
-    .orderBy(lakeTable.id, desc(lakeRun.startedAt))
 }
 
 async function storedColumnsOf(tx: ReadTx, tables: string[]) {
