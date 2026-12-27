@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { CompanyId, PersonId, TableRef } from '@conexus/hub-api'
-import { LakeTableName, TreatmentRunId } from '@conexus/hub-api'
+import { CompanyId as CompanyIdSchema, LakeTableName, TreatmentRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { LakeId } from '../../platform/aws.ts'
@@ -313,10 +313,21 @@ export async function closedIn(
   return { state, next, changes }
 }
 
+/**
+ * The companies with an open run, read by the Hub's own login: not by their connections, since a run
+ * outlives the disconnection of the only one.
+ */
+export async function companiesWithOpenRuns(database: Database): Promise<CompanyId[]> {
+  const found = await database.installationRead((tx) =>
+    tx.execute(sql`select company_id from treatment.companies_with_open_runs()`),
+  )
+  return found.rows.map((row) => CompanyIdSchema.parse(Object(row).company_id))
+}
+
 /** Every open run, by company: the queue consumer's round on the Hub's start. */
 export async function openRunsOf(database: Database) {
   const found = new Map<string, Readonly<{ companyId: CompanyId; traceParent: string | null }>>()
-  for (const companyId of await companiesWithConnections(database)) {
+  for (const companyId of await companiesWithOpenRuns(database)) {
     const rows = await database.read(companyScope(companyId), (tx) =>
       tx
         .select({ id: treatmentRun.id, traceParent: treatmentRun.traceParent })
@@ -331,7 +342,11 @@ export async function openRunsOf(database: Database) {
 export async function companyOfRun(database: Database, run: string) {
   const parsed = TreatmentRunId.safeParse(run)
   if (!parsed.success) return undefined
-  for (const companyId of await companiesWithConnections(database)) {
+  const companies = new Set([
+    ...(await companiesWithConnections(database)),
+    ...(await companiesWithOpenRuns(database)),
+  ])
+  for (const companyId of companies) {
     const [row] = await database.read(companyScope(companyId), (tx) =>
       tx.select({ id: treatmentRun.id }).from(treatmentRun).where(eq(treatmentRun.id, parsed.data)),
     )

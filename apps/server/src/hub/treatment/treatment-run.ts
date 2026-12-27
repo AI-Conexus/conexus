@@ -11,7 +11,14 @@ import { MACHINE_CLOCK } from '../runs/public.ts'
 import { dayRunsOf, runTaskOf } from './model-runs.ts'
 import { endNotedMove } from './table-move-note.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
-import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
+import {
+  closedIn,
+  companiesWithOpenRuns,
+  companyOfRun,
+  openIn,
+  openRunsOf,
+  stoppedEnd,
+} from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
 import { startRun } from './treatment-start.ts'
 import { sweepTreatment } from './treatment-sweep.ts'
@@ -156,8 +163,9 @@ async function sweptAll(line: Line) {
     await deps.database
       .command(at, (tx) => endNotedMove(deps, tx, companyId))
       .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
-    await swept(line, at)
   }
+  for (const companyId of await companiesWithOpenRuns(deps.database))
+    await swept(line, companyScope(companyId))
 }
 
 /**
