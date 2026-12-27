@@ -152,12 +152,18 @@ export function ObjectTabs<Tab extends string>(
 }
 
 /** What makes an object's page fill its sheet: the tab drawn to the edges, and what docks beside. */
-type ObjectFill<Tab extends string> = { tab: Tab; side: ReactNode; notice?: ReactNode }
+type ObjectFill<Tab extends string> = {
+  tab: Tab
+  side: ReactNode
+  notice?: ReactNode
+  /** Stands on the strip's line, at its far end; under it where the line is too narrow. */
+  aside?: ReactNode
+}
 
 /**
  * The page of one object that fills the sheet edge to edge, as the approved table page does: the
  * path, the header and the tab strip in the page's padding; under them the open tab, as tall as the
- * window leaves, with `side` docked at its right. The `fill.tab` draws to the edges (a grid); every
+ * window leaves, with `side` docked at its right and `aside` on the strip's line. The `fill.tab` draws to the edges (a grid); every
  * other tab keeps the padding. `notice` stands under the strip on every tab, in the padding. On a
  * phone the whole page scrolls.
  */
@@ -165,7 +171,7 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
   const { fill } = props
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-xl px-lg pt-xl max-md:gap-md max-md:pt-lg md:px-2xl">
+      <div className="flex flex-col gap-md px-lg pt-lg md:px-2xl">
         {props.path}
         <PageHeader {...props.header} />
       </div>
@@ -176,14 +182,17 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
         className="mt-xs flex min-h-0 flex-1 flex-col gap-0"
       >
         {/* On a phone the strip runs edge to edge, as an object page's does inside its padding. */}
-        <div className="relative z-10 overflow-x-auto max-md:-my-1 md:mx-2xl">
-          <TabsList>
-            {props.tabs.map((one) => (
-              <TabsTrigger key={one.id} value={one.id}>
-                {one.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <div className="flex flex-wrap items-center justify-between gap-x-lg md:mx-2xl">
+          <div className="relative z-10 min-w-0 overflow-x-auto max-md:-my-1 max-md:w-full">
+            <TabsList>
+              {props.tabs.map((one) => (
+                <TabsTrigger key={one.id} value={one.id}>
+                  {one.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+          {fill.aside != null && <div className="max-md:px-lg max-md:pt-sm">{fill.aside}</div>}
         </div>
         {fill.notice != null && <div className="px-lg pt-md md:px-2xl">{fill.notice}</div>}
         <div className="flex min-h-0 flex-1">

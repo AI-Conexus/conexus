@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { DataGrid } from './data-grid.tsx'
+import { DataGrid, GridFoot } from './data-grid.tsx'
 
 // The grid as a piece: one Tab stop with the arrows inside (WAI-ARIA grid pattern), each cell
 // named by its value, and a foot that says a total only when one is known.
@@ -14,17 +14,24 @@ const ROWS = [
   [null, '38'],
 ]
 
-function grid(fields: { total?: number | null; rows?: typeof ROWS } = {}) {
+function foot(fields: { total: number | null; shown: number }) {
+  render(
+    <GridFoot
+      {...fields}
+      freshness="Em dia"
+      written="14:05"
+      more={<a href="/explorer">Ver mais</a>}
+    />,
+  )
+}
+
+function grid(fields: { rows?: typeof ROWS } = {}) {
   const onSelect = vi.fn()
   render(
     <DataGrid
       label="Linhas de vendas"
       columns={COLUMNS}
       rows={fields.rows ?? ROWS}
-      total={fields.total === undefined ? 128_402 : fields.total}
-      freshness="Em dia"
-      written="14:05"
-      more={<a href="/explorer">Ver mais</a>}
       onSelect={onSelect}
     />,
   )
@@ -70,13 +77,13 @@ test('o cabeçalho mostra o tipo só pelo ícone, e o leitor de tela ainda o ouv
 })
 
 test('o pé diz o total com plural, o que mostra, o frescor e a escrita', () => {
-  grid({ total: 1, rows: [['pix', '1']] })
+  foot({ total: 1, shown: 1 })
   expect(screen.getByText('1 linha · mostrando 1')).toBeTruthy()
   expect(screen.getByText('Em dia · escrita às 14:05')).toBeTruthy()
 })
 
 test('sem total conhecido o pé não inventa um', () => {
-  grid({ total: null })
+  foot({ total: null, shown: 2 })
   expect(screen.getByText('mostrando 2')).toBeTruthy()
   expect(screen.queryByText(/linhas? ·/)).toBeNull()
 })
@@ -85,10 +92,6 @@ test('com menos linhas numa nova leitura, a parada de Tab fica dentro da grade',
   const props = {
     label: 'Linhas de vendas',
     columns: COLUMNS,
-    total: null,
-    freshness: 'Em dia',
-    written: null,
-    more: null,
     onSelect: vi.fn(),
   }
   const { rerender } = render(<DataGrid {...props} rows={ROWS} />)

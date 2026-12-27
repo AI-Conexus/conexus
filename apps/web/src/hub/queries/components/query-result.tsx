@@ -1,7 +1,7 @@
 import type { CompanyId, ReadAnswer, SavedQuery } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { DataGrid } from '../../../components/data-grid.tsx'
+import { DataGrid, GridFoot } from '../../../components/data-grid.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
@@ -20,24 +20,30 @@ function Grid({ rows, ms }: { rows: Rows; ms: number }) {
   })
   const copiedAt = rows.copiedAt
   return (
-    <DataGrid
-      label={t('result.label')}
-      columns={rows.columns}
-      rows={rows.rows}
-      total={null}
-      size={[
-        t('result.rows', { count: rows.rows.length }),
-        t('result.seconds', { seconds: seconds.format(ms / 1000) }),
-      ].join(' · ')}
-      freshness={
-        copiedAt === null
-          ? t('result.copyUnknown')
-          : t('result.age', { age: lengthText(copiedAt, new Date().toISOString()) })
-      }
-      written={copiedAt === null ? null : clockOf(copiedAt)}
-      more={rows.more ? <span>{t('result.cut')}</span> : null}
-      onSelect={() => undefined}
-    />
+    <>
+      <DataGrid
+        label={t('result.label')}
+        columns={rows.columns}
+        rows={rows.rows}
+        onSelect={() => undefined}
+      />
+      <GridFoot
+        className="justify-between border-line border-t px-lg py-sm md:px-xl"
+        total={null}
+        shown={rows.rows.length}
+        size={[
+          t('result.rows', { count: rows.rows.length }),
+          t('result.seconds', { seconds: seconds.format(ms / 1000) }),
+        ].join(' · ')}
+        freshness={
+          copiedAt === null
+            ? t('result.copyUnknown')
+            : t('result.age', { age: lengthText(copiedAt, new Date().toISOString()) })
+        }
+        written={copiedAt === null ? null : clockOf(copiedAt)}
+        more={rows.more ? <span>{t('result.cut')}</span> : null}
+      />
+    </>
   )
 }
 

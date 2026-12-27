@@ -5,7 +5,7 @@ import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
-import { DataGrid } from '../data-grid.tsx'
+import { DataGrid, GridFoot } from '../data-grid.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
 import { LayerCard } from '../layer-card.tsx'
@@ -295,22 +295,21 @@ export const DATA: readonly ShowcaseEntry[] = [
     'Dados',
     'As linhas de uma tabela, com o cabeçalho e o número da linha à vista.',
     () => (
-      <DataGrid
-        label="Linhas"
-        columns={[
-          { name: 'nunota', type: 'número' },
-          { name: 'dtneg', type: 'data' },
-        ]}
-        rows={[
-          ['1001', '2026-11-02'],
-          ['1002', null],
-        ]}
-        total={2}
-        freshness="Em dia"
-        written={null}
-        more={null}
-        onSelect={() => undefined}
-      />
+      <>
+        <DataGrid
+          label="Linhas"
+          columns={[
+            { name: 'nunota', type: 'número' },
+            { name: 'dtneg', type: 'data' },
+          ]}
+          rows={[
+            ['1001', '2026-11-02'],
+            ['1002', null],
+          ]}
+          onSelect={() => undefined}
+        />
+        <GridFoot total={2} shown={2} freshness="Em dia" more={null} />
+      </>
     ),
   ),
   entry(
