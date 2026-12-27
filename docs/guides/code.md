@@ -19,25 +19,25 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
 ## 1. Modules and owners
 
 - **C3.** Inside a subject, imports **must** be relative and end in `.ts`. [dependency-cruiser]
-- **C4.** On the server, another subject or module **must** be reached only through its `public.ts`, the one at
+- **C4.** On the server, another subject or module **must** be reached only through its `{public,index}.ts`, the one at
   the root of the subject (a folder inside a subject has no door of its own; a
   `public-<name>.tsx` at the root is a door too, for what Node cannot re-export from
-  `public.ts`), and the Hub **must not** import the Builder. The rule holds for the files at the
-  root of the server too. The contract (`@conexus/hub-api`) is the common vocabulary of the programs
+  `{public,index}.ts`), and the Hub **must not** import the Builder. The rule holds for the files at the
+  root of the server too. The contract (`@conexus/{hub-api,contracts}`) is the common vocabulary of the programs
   and the subjects: the Hub may use its types, the Builder's included, without that counting as
-  importing the Builder. The one exception is `apps/server/src/mastra/`, whose door is `index.ts`
+  importing the Builder. The one exception is `apps/server/src/{mastra,modules/agents/mastra}/`, whose door is `index.ts`
   (founder, 2026-11-29). The web keeps no door: its subjects follow [web W4](web.md).
   [dependency-cruiser]
-- **C5.** Between programs, code **must** import by package name, such as `@conexus/hub-api`, never
+- **C5.** Between programs, code **must** import by package name, such as `@conexus/{hub-api,contracts}`, never
   by path. [dependency-cruiser]
-- **C6.** There **must not** be an import cycle, or a file loose in `hub/` outside a
+- **C6.** There **must not** be an import cycle, or a file loose in `{hub,platform,modules}/` outside a
   subject. [dependency-cruiser]
-- **C7.** `platform/` **must not** import a subject or hold a subject file. [dependency-cruiser]
+- **C7.** `{platform,infra}/` as shared technical code **must not** import a subject or hold a subject file. [dependency-cruiser]
 - **C8.** A module **must not** import another owner's table object; it calls the owner's
   operation, in the same transaction when needed. The exceptions are a foreign key and the file that
-  gathers the schema for migrations. The tables of an owner leave by its `public-tables.ts`,
-  which only a `tables.ts` (the foreign key) imports; the schema is gathered by reading every
-  `tables.ts`. Hand-written SQL that reads another owner's table is for
+  gathers the schema for migrations. The tables of an owner leave by its tables door (`public-tables.ts`;
+  `public-schema.ts` after the restructure), which only a tables file (`tables.ts`; `schema.ts` after the restructure) imports
+  for the foreign key; the schema is gathered by reading every such file. Hand-written SQL that reads another owner's table is for
   the reader. [dependency-cruiser, review]
 - **C11.** Code **must** use named exports, and **must not** use a default export except where a
   tool requires one. [Biome noDefaultExport]
@@ -93,7 +93,7 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   a same-origin path. Failure: casting `response.json()` accepts an empty id, an invalid row reaches
   business code, or an unchecked return address leaves the origin. Revalidating halfway through
   hides which boundary should have refused it. [GritQL conexus-code.grit C27, review]
-- **C28.** Each operation **must** be declared once, in Zod, in `packages/hub-api`, and the OpenAPI
+- **C28.** Each operation **must** be declared once, in Zod, in `packages/{hub-api,contracts}`, and the OpenAPI
   document **must** be emitted, never written by hand. [CI]
 - **C29.** An operation **must** be named by verb and noun in camelCase and carry a one-sentence
   summary. [TypeScript]
@@ -239,11 +239,11 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   failed, while the test world used the same name and saw nothing.
   [review]
 - **C81.** Every list of data or of connections that the Assistant, the Builder or an agent reads **must**
-  come from the access door, `hub/access` (`principalFor`, then `AccessView.list`), and a new
+  come from the access door, `{hub,modules}/access` (`principalFor`, then `AccessView.list`), and a new
   consumer is a new scenario of its conformance test, never a filter of its own beside the door.
   Failure: the describe tool listed a system the role does not reach because its catalog read
   the connectors directly (issue 1138); the company summary did it again (issue 1145).
-  [`hub/access/conformance.test.ts`, dependency-cruiser `describe-lists-only-through-access`, review]
+  [`{hub,modules}/access/conformance.test.ts`, dependency-cruiser `describe-lists-only-through-access`, review]
 
 ## 12. One way, and no leftovers
 

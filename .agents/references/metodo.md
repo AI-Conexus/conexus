@@ -766,3 +766,7 @@ Asked on 2026-12-26 to approve this change to the design guide and the merge of 
 This record states the consequence. V5 lets ipê mark what is on, where the person is and how far the data has come, with at most 2% of a desktop screen at rest. V58 adds the table row (`row-table`, 40px) and the dense row (`row-dense`, 28px), each 44px on touch.
 
 Documents only: `docs/guides/design.md`. The pieces and tokens that follow these rules are in pull request #2458.
+
+## Mudança de método: os endereços da reforma das pastas
+
+Em 2026-12-26, como mudança de método (L20), sobre os endereços de `.agents/` e de `docs/guides/` que a reforma das pastas muda de lugar, escritos para valer antes e depois de cada mudança e sem alterar regra alguma (em `{antes,depois}`, vale o que existir na hora), o fundador disse: "____".
