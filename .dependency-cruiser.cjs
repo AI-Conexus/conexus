@@ -150,7 +150,7 @@ module.exports = {
       comment:
         "C8: a module does not import another owner's table object; the tables leave by public-tables.ts, which only a tables.ts (a foreign key) imports; the schema gatherer reads every tables.ts by its glob.",
       severity: 'error',
-      from: { pathNot: '(^|/)(tables|schema)\\.ts$' },
+      from: { pathNot: `(^|/)tables\\.ts$|${SERVER}/.*/schema\\.ts$` },
       to: { path: TABLE_DOOR },
     },
     {
