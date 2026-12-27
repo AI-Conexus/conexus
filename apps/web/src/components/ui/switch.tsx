@@ -1,5 +1,5 @@
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { touchArea } from './button.tsx'
 
 // Copied from shadcn's base-nova `switch`: the lit ipê when on (design V5), a grey track with

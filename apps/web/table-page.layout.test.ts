@@ -8,7 +8,7 @@ import {
   readCompanyData,
 } from '@conexus/contracts'
 import { createHarness, DESKTOP, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
 
 // The tab strip of a lake table is as tall as its tabs: the browser's own scrollbars, which the

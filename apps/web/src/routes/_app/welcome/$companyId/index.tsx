@@ -1,8 +1,11 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { everyMemberQuery, libraryInvitationsQuery } from '../../../../hub/identity/api/queries.ts'
-import { preparationOf } from '../../../../hub/identity/utils/preparation.ts'
-import { accountsQuery } from '../../../../hub/model-accounts/api/queries.ts'
-import { readOrNotFound } from '../../../../platform/hub.ts'
+import {
+  everyMemberQuery,
+  libraryInvitationsQuery,
+} from '../../../../features/identity/api/queries.ts'
+import { preparationOf } from '../../../../features/identity/utils/preparation.ts'
+import { accountsQuery } from '../../../../features/model-accounts/api/queries.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
 
 // The first entry opens on the step still missing; with every step done, the last. The steps'
 // frame already sent a company without its nickname to step 1.

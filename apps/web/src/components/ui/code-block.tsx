@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { Button } from './button.tsx'
 
 const NEWLINE = '\n'

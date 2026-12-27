@@ -7,7 +7,7 @@ import {
   TreatedTables,
 } from '@conexus/contracts'
 import type { z } from 'zod'
-import { catalogOf, tableViewOf } from './src/hub/copies/test-catalog.ts'
+import { catalogOf, tableViewOf } from './src/features/catalog/test-catalog.ts'
 
 const LAKE_READ =
   /^GET (\/api\/companies\/[^/]+)\/(?:lake-tables|data\/treated|lake-layers\/\w+\/folders)$/

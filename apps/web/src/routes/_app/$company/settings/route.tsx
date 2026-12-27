@@ -3,8 +3,8 @@ import { createFileRoute, Outlet, useMatches, useRouter } from '@tanstack/react-
 import { useTranslation } from 'react-i18next'
 import { SettingsIndex } from '../../../../components/layouts/settings-index.tsx'
 import { PageHeader } from '../../../../components/page-header.tsx'
-import { companyQuery } from '../../../../hub/identity/api/queries.ts'
-import { useSettingsSections } from '../../../../hub/identity/hooks/use-settings-sections.ts'
+import { companyQuery } from '../../../../features/identity/api/queries.ts'
+import { useSettingsSections } from '../../../../features/identity/hooks/use-settings-sections.ts'
 
 const INDEX = '/_app/$company/settings/'
 

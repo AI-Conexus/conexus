@@ -1,6 +1,6 @@
 import { Input as InputPrimitive } from '@base-ui/react/input'
 import type { ComponentProps } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 /**
  * Chromium's own calendar button is a Tab stop inside a date field, where the field matches neither

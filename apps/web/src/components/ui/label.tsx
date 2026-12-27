@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from shadcn's base-nova `label`; a label here always names its control.
 export function Label({

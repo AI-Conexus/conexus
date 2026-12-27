@@ -11,9 +11,9 @@ code:
   - apps/server/src/platform/notifications/
   - apps/server/src/platform/audit/
   - apps/server/src/central-of.ts
-  - apps/web/src/hub/operations/
-  - apps/web/src/hub/status/
-  - apps/web/src/hub/notifications/
+  - apps/web/src/features/operations/
+  - apps/web/src/features/status/
+  - apps/web/src/features/notifications/
 ---
 
 # The Central
@@ -93,10 +93,10 @@ version and the last two starts. The Central's **Estado do Hub** shows them in B
 
 | Part | Server | Screen |
 | --- | --- | --- |
-| Clients | [`platform/operations`](../../apps/server/src/platform/operations/) | [`hub/operations`](../../apps/web/src/hub/operations/) |
-| Bell | [`platform/notifications`](../../apps/server/src/platform/notifications/) | [`hub/notifications`](../../apps/web/src/hub/notifications/) |
-| Administration record | [`platform/audit`](../../apps/server/src/platform/audit/) | [`hub/data`](../../apps/web/src/hub/data/) |
-| Status | [`platform/status`](../../apps/server/src/platform/status/) | [`hub/status`](../../apps/web/src/hub/status/) |
+| Clients | [`platform/operations`](../../apps/server/src/platform/operations/) | [`features/operations`](../../apps/web/src/features/operations/) |
+| Bell | [`platform/notifications`](../../apps/server/src/platform/notifications/) | [`features/notifications`](../../apps/web/src/features/notifications/) |
+| Administration record | [`platform/audit`](../../apps/server/src/platform/audit/) | [`features/data`](../../apps/web/src/features/data/) |
+| Status | [`platform/status`](../../apps/server/src/platform/status/) | [`features/status`](../../apps/web/src/features/status/) |
 
 ## What exists today
 
@@ -108,7 +108,7 @@ All four run. The treatment is the bell's one producer. Notifications also have 
 A new act in the record adds its kind to `ADMIN_ENTRY_KINDS` and its shape to `AdminEntry` in
 [`admin-entries.ts`](../../packages/contracts/src/access/admin-entries.ts), calls `recordAdmin` where the act
 commits (`recordAfterLibrary` for a library's act), writes its sentence in
-[`admin-sentences.ts`](../../apps/web/src/hub/data/utils/admin-sentences.ts), with its words in the
+[`admin-sentences.ts`](../../apps/web/src/features/data/utils/admin-sentences.ts), with its words in the
 `data` catalogs, and takes a migration for the table's
 check.
 

@@ -5,16 +5,16 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { ReceiptIcon } from 'lucide-react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
-import { Conexus, createConexus } from '../../../../main.tsx'
-import { ANA, COMPANY } from '../../../../platform/fixtures.ts'
+import { ANA, COMPANY } from '../../../../lib/fixtures.ts'
 import {
   companyRead,
   hubServer,
   pageMain,
   refusal,
   sessionRead,
-} from '../../../../platform/test-hub.tsx'
-import { mayOf } from '../../../../platform/test-may.ts'
+} from '../../../../lib/test-hub.tsx'
+import { mayOf } from '../../../../lib/test-may.ts'
+import { Conexus, createConexus } from '../../../../main.tsx'
 import { Route as SettingsRoute } from './route.tsx'
 
 const server = hubServer()

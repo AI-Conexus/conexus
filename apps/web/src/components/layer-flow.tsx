@@ -1,8 +1,8 @@
 import type { CompanyNickname } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { cn } from '../platform/cn.ts'
-import type { DataLayer } from '../platform/data-search.ts'
+import { cn } from '../lib/cn.ts'
+import type { DataLayer } from '../lib/data-search.ts'
 
 const SEPARATOR = ' · '
 

@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test'
 import { listNotifications } from '@conexus/contracts'
 import { owner } from './frame-replies.ts'
 import { createHarness, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 
 // The phone top bar's menu button and the unread dot on it (step 13.3, Opção 2B of the founder).
 const harness = createHarness(import.meta.dirname)

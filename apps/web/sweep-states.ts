@@ -1,7 +1,7 @@
 import { getInvitation } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { failure, libraryFailure, ok } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { ACCESS_STATES } from './sweep-access-states.ts'
 import { ACCOUNT_STATES } from './sweep-accounts-states.ts'
 import { APP_STATES } from './sweep-app-states.ts'

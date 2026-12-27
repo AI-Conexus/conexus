@@ -1,8 +1,8 @@
 import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 import { cloneElement, Fragment } from 'react'
-import { cn } from '../platform/cn.ts'
-import { useIsMobile } from '../platform/use-mobile.ts'
+import { cn } from '../lib/cn.ts'
+import { useIsMobile } from '../lib/use-mobile.ts'
 import type { PageHeaderProps } from './page-header.tsx'
 import { PageHeader } from './page-header.tsx'
 import {

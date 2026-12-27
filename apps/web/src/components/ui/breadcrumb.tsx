@@ -3,7 +3,7 @@ import { useRender } from '@base-ui/react/use-render'
 import { ChevronRightIcon, EllipsisIcon } from 'lucide-react'
 import type { ComponentProps, ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { Button, touchArea } from './button.tsx'
 import {
   DropdownMenu,

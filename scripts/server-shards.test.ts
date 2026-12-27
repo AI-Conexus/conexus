@@ -55,12 +55,15 @@ test('sem registro, as fatias partilham os arquivos por igual', () => {
 
 test('a tabela do log vira o registro; a tabela dos mais lentos não entra', () => {
   const log = [
-    '2026-10-20T16:21:47.7Z | 12.3 | src/hub/a.test.ts |',
-    '2026-10-20T16:21:47.7Z | 0.0 | src/hub/b.test.ts |',
-    '2026-10-20T16:21:47.7Z | 5.0 | src/hub/c.test.ts | um teste |',
+    '2026-10-20T16:21:47.7Z | 12.3 | src/features/a.test.ts |',
+    '2026-10-20T16:21:47.7Z | 0.0 | src/features/b.test.ts |',
+    '2026-10-20T16:21:47.7Z | 5.0 | src/features/c.test.ts | um teste |',
     '| Seconds | File |',
   ].join('\n')
-  assert.deepEqual(secondsIn([log]), { 'src/hub/a.test.ts': 12.3, 'src/hub/b.test.ts': 0.1 })
+  assert.deepEqual(secondsIn([log]), {
+    'src/features/a.test.ts': 12.3,
+    'src/features/b.test.ts': 0.1,
+  })
 })
 
 test('com os logs de várias rodadas, cada arquivo fica com a mediana dos seus tempos', () => {

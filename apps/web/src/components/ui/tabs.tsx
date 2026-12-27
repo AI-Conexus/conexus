@@ -1,5 +1,5 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from coss ui's `tabs` (cosscom/ui@30e2d2b, MIT, `apps/ui/registry/default/ui/tabs.tsx`),
 // painted with brand tokens: a rail whose thumb, Base UI's `Tabs.Indicator`, slides to the open

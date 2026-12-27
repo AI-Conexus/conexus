@@ -852,7 +852,7 @@ changes, reread the line it names.
   no contract.
 - **Hand-made piece.** `packages/client/src`: `createHubClient`, `HubFailure`, the reply and
   `Problem` readers and the address, on `fetch`, `URL`, `AbortSignal.timeout` and `any`, and Zod
-  `safeParse`; and, in `apps/web/src/platform/hub.ts`, `sentenceOf`, `readOrNotFound`,
+  `safeParse`; and, in `apps/web/src/lib/hub.ts`, `sentenceOf`, `readOrNotFound`,
   `idOrNotFound` and `hubQuery`'s keys.
 - **Why.** [Web W9](../guides/web.md) and [code C28](../guides/code.md): the screens call the
   operations of `packages/contracts` and no second contract; a client generated from the OpenAPI
@@ -868,7 +868,7 @@ changes, reread the line it names.
   `mutationCache.ts:195-210` (`canRun`) serializes a `scope.id` and does not deduplicate or keep a
   key across an uncertain reply. React Hook Form 7.90.0 `isSubmitting` tracks a submission, not
   whether the Hub committed.
-- **Hand-made piece.** `useAttemptKey` in `apps/web/src/platform/attempt-key.ts`. It keeps the
+- **Hand-made piece.** `useAttemptKey` in `apps/web/src/lib/attempt-key.ts`. It keeps the
   attempt key until the Hub's answer settles the outcome.
 - **Why.** [Code C37](../guides/code.md) and [web W24](../guides/web.md). The two-click and
   uncertain-reply tests in `register-client-form.test.tsx` and `invite-form.test.tsx` cover it.

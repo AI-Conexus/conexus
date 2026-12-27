@@ -16,7 +16,7 @@ module.exports = [
       "C56, decision 0043: only the Hub's company-postgres.ts and the dispatcher's db.ts import Neon's HTTP driver.",
     severity: 'error',
     from: {
-      pathNot: `(${SERVER}/(hub|modules)/apps/postgres/company-postgres\\.ts|^apps/app-dispatcher/src/db\\.ts)$`,
+      pathNot: `(${SERVER}/modules/apps/postgres/company-postgres\\.ts|^apps/app-dispatcher/src/db\\.ts)$`,
     },
     to: { path: '(^|node_modules/)@neondatabase/serverless(/|$)' },
   },
@@ -30,10 +30,9 @@ module.exports = [
   },
   {
     name: 'web-calls-the-client-only-from-hub',
-    comment:
-      'W9: the web calls the Hub only through platform/hub.ts, so it alone imports the client.',
+    comment: 'W9: the web calls the Hub only through lib/hub.ts, so it alone imports the client.',
     severity: 'error',
-    from: { path: '^apps/web/', pathNot: '^apps/web/src/platform/hub\\.ts$' },
+    from: { path: '^apps/web/', pathNot: '^apps/web/src/lib/hub\\.ts$' },
     to: { path: '^packages/client/' },
   },
   {
@@ -41,7 +40,7 @@ module.exports = [
     comment:
       'C56, decision 0097: the code speaks the OpenTelemetry API; only infra/tracing/tracing-sdk.ts, and the tests of what it sends, import what records and sends.',
     severity: 'error',
-    from: { pathNot: `(${SERVER}/(platform|infra/tracing)/tracing-sdk|\\.test)\\.ts$` },
+    from: { pathNot: `(${SERVER}/infra/tracing/tracing-sdk|\\.test)\\.ts$` },
     to: {
       path: '(^|node_modules/)@opentelemetry/(sdk-|exporter-|otlp-|instrumentation|resources|context-async-hooks)',
     },

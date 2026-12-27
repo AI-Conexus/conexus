@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../platform/cn.ts'
+import { cn } from '../lib/cn.ts'
 
 /**
  * One labelled fact of a `<dl>`, with no hairline: the label quiet and the value at the row's end,

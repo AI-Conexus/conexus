@@ -2,9 +2,9 @@ import { ProjectSummary } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
+import { ANA, COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, projectsRead } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, projectsRead } from '../../../platform/test-hub.tsx'
 
 // The palette through the company route, which builds its groups (criterion 16): what each role
 // finds, and the two ways in, Ctrl K and "Buscar", which `HubLayout` holds.

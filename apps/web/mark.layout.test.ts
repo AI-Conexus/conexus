@@ -5,7 +5,7 @@ import { atRest } from './at-rest.ts'
 import { owner } from './frame-replies.ts'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { createHarness, DESKTOP, PHONE, touching } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { PROJECT_ID } from './sweep-replies.ts'
 
 // The Conexus mark at the top of the rail, the link to Início, and its collapse button (choice M A):

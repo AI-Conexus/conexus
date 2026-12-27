@@ -19,7 +19,7 @@ code:
   - apps/server/src/infra/cloudflare/cloudflare.ts
   - apps/server/src/platform/notifications/routes.ts
   - apps/server/src/platform/identity/member-doors.ts
-  - apps/web/src/hub/notifications/api/queries.ts
+  - apps/web/src/features/notifications/api/queries.ts
   - packages/contracts/src/core/operation.ts
   - infra/compose.yaml
   - apps/app-dispatcher/wrangler.jsonc
@@ -103,9 +103,9 @@ sequenceDiagram
 ```
 
 The screen asks for the operation by name, in
-[`queries.ts`](../../apps/web/src/hub/notifications/api/queries.ts):
+[`queries.ts`](../../apps/web/src/features/notifications/api/queries.ts):
 
-```ts title="apps/web/src/hub/notifications/api/queries.ts"
+```ts title="apps/web/src/features/notifications/api/queries.ts"
 export function notificationsQuery(companyId: CompanyId) {
   return hubQuery(listNotifications, { params: { companyId }, query: {} })
 }
@@ -181,8 +181,8 @@ Builder's machines and then calls `mastra.shutdown()`.
 
 ## What exists today
 
-Sixteen Hub subjects live under [`apps/server/src/platform`](../../apps/server/src/platform/) and [`apps/server/src/modules`](../../apps/server/src/modules/). Fifteen
-expose a `public.ts`; `ontology` holds only its tables and their versions so far. Only the Mastra Studio opens the Builder today
+The Hub's subjects live under [`apps/server/src/platform`](../../apps/server/src/platform/) and
+[`apps/server/src/modules`](../../apps/server/src/modules/). Each exposes an `index.ts`; `ontology` holds only its tables and their versions so far. Only the Mastra Studio opens the Builder today
 (`studioLabelOf` in `main.ts`).
 
 ## How to change it

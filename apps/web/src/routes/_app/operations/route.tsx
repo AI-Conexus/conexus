@@ -9,11 +9,11 @@ import type { PaletteGroup } from '../../../components/palette.tsx'
 import { SidebarGroup, SidebarMenu } from '../../../components/ui/sidebar.tsx'
 import type { CentralPlace } from '../../../config/places.ts'
 import { CENTRAL_PLACES } from '../../../config/places.ts'
-import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
-import { useCompanies } from '../../../hub/identity/hooks/use-companies.ts'
-import { CentralHeader } from '../../../hub/operations/components/central-header.tsx'
-import { ClientsPanel } from '../../../hub/operations/components/clients-panel.tsx'
-import { operatorOnly } from '../../../hub/operations/utils/guard.ts'
+import { AccountMenu } from '../../../features/identity/components/account-menu.tsx'
+import { useCompanies } from '../../../features/identity/hooks/use-companies.ts'
+import { CentralHeader } from '../../../features/operations/components/central-header.tsx'
+import { ClientsPanel } from '../../../features/operations/components/clients-panel.tsx'
+import { operatorOnly } from '../../../features/operations/utils/guard.ts'
 
 /** The Central on the d2 shell; to anyone but the operator it is not found (S11). */
 export const Route = createFileRoute('/_app/operations')({

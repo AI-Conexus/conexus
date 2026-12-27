@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test'
 import { listTreatedTables, TreatedTables } from '@conexus/contracts'
 import { atRest } from './at-rest.ts'
 import { createHarness, DESKTOP, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { NOTAS, TABLES, withTreatments } from './sweep-treatment-states.ts'
 
 const harness = createHarness(import.meta.dirname, { scrollbars: 'classic' })

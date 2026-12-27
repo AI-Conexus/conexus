@@ -1,5 +1,5 @@
 import { Avatar as AvatarPrimitive } from '@base-ui/react/avatar'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from shadcn's base-nova `avatar`; Conexus has no pictures yet, so only the fallback.
 export function Avatar({ className, ...props }: AvatarPrimitive.Root.Props) {

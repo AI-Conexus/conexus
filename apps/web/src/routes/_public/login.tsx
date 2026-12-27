@@ -1,8 +1,12 @@
 import { InvitationId } from '@conexus/contracts'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { receivedInvitationQuery, sessionQuery } from '../../hub/identity/api/queries.ts'
-import { goBack, SameOriginPath, SignInForm } from '../../hub/identity/components/sign-in-form.tsx'
+import { receivedInvitationQuery, sessionQuery } from '../../features/identity/api/queries.ts'
+import {
+  goBack,
+  SameOriginPath,
+  SignInForm,
+} from '../../features/identity/components/sign-in-form.tsx'
 
 const Search = z.object({
   redirect: SameOriginPath.optional().catch(undefined),

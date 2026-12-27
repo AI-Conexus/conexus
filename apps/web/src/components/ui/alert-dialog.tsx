@@ -1,6 +1,6 @@
 import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog'
 import type { ReactNode } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { Button } from './button.tsx'
 
 // Base UI 1.9.0's `AlertDialog`, in the sheet's dress: the overlay is the canvas, a hairline

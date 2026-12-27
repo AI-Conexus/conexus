@@ -12,9 +12,9 @@
   "iconLibrary": "lucide",
   "aliases": {
     "components": "#web/components",
-    "utils": "#web/platform/cn",
+    "utils": "#web/lib/cn",
     "ui": "#web/components/ui",
-    "lib": "#web/platform",
-    "hooks": "#web/platform"
+    "lib": "#web/lib",
+    "hooks": "#web/lib"
   }
 }

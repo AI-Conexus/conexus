@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { DEVELOPER, OWNER, projectsPage } from './sweep-replies.ts'
 
 // The Novo projeto button of Início's Projetos block and the dialog it opens, in a real browser (design V18, V32).

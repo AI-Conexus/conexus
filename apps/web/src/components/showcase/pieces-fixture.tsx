@@ -1,4 +1,4 @@
-import '../../platform/i18n.ts'
+import '../../lib/i18n.ts'
 import '../../brand/tokens.css'
 import { CSPProvider } from '@base-ui/react/csp-provider'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

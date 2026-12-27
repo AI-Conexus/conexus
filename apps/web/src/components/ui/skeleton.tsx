@@ -1,4 +1,4 @@
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // shadcn's `skeleton`, painted with the stronger fill, which shows on the sheet and on what floats;
 // the pulse stops under reduced motion.

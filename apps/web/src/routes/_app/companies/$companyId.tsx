@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { companyIdParams, leaveCompanyId } from '../../../hub/identity/utils/enter-company.ts'
+import { companyIdParams, leaveCompanyId } from '../../../features/identity/utils/enter-company.ts'
 
 // A company by its id: the addresses before #2136 and the links to another company. It has no
 // page; it takes the address to the company's own, under its nickname.

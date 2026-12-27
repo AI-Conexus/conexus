@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ConexusWordmark } from '../../brand/mark.tsx'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import type { AppSidebarProps } from '../app-sidebar.tsx'
 import { AppSidebar } from '../app-sidebar.tsx'
 import type { PaletteGroup } from '../palette.tsx'

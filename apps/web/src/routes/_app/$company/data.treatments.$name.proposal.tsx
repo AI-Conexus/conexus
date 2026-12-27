@@ -1,8 +1,8 @@
 import { LakeTableName } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
-import { ProposalPage } from '../../../hub/treatment/components/proposal-page.tsx'
-import { idOrNotFound } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { ProposalPage } from '../../../features/transformation/components/proposal-page.tsx'
+import { idOrNotFound } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 // The proposal of one treatment, waiting for the yes: what its SQL changes (#2193).
 export const Route = createFileRoute('/_app/$company/data/treatments/$name/proposal')({

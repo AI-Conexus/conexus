@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { RouteReadFailure } from '../../../components/states.tsx'
-import { connectionsQuery } from '../../../hub/connectors/api/queries.ts'
-import { Sources } from '../../../hub/copies/components/sources.tsx'
-import { readOrNotFound } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { Sources } from '../../../features/catalog/components/sources.tsx'
+import { connectionsQuery } from '../../../features/connectors/api/queries.ts'
+import { readOrNotFound } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 // The open view is a value of the address (web W18): no value is "Ligadas".
 const Search = z.object({ view: z.literal('connectors').optional().catch(undefined) })
