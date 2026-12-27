@@ -86,7 +86,7 @@ function Filters(props: {
         >
           {STATUSES.map((status) => (
             <ToggleGroupItem key={status} value={status} className="flex-none whitespace-nowrap">
-              {t(`filters.${status}`)} {count(byStatus[status])}
+              {t(`filters.${status}`)} <span className="pl-xs">{count(byStatus[status])}</span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -271,7 +271,7 @@ function Listed(props: {
         <aside
           aria-label={t('detail.label')}
           className={cn(
-            'min-w-0 shrink-0 bg-surface-3 p-lg lg:w-112 lg:overflow-y-auto',
+            'min-w-0 shrink-0 bg-surface-3 p-lg lg:w-110 lg:overflow-y-auto',
             picked ? 'max-lg:flex-1' : 'max-lg:hidden',
           )}
         >
@@ -304,7 +304,11 @@ export function Runs({ companyId, search }: { companyId: CompanyId; search: Runs
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
       <div
-        className={cn('flex flex-col gap-sm px-lg pt-xl pb-md md:px-xl', picked && 'max-lg:hidden')}
+        className={cn(
+          'flex flex-col gap-sm px-lg pb-md',
+          runs.length > 0 ? 'pt-lg md:px-xl' : 'pt-xl md:px-2xl',
+          picked && 'max-lg:hidden',
+        )}
       >
         <PageHeader
           title={t('title')}

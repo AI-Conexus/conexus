@@ -13,14 +13,7 @@ import { QUERIES_CAPTURES } from './parity-queries-captures.ts'
 import { RUNS_CAPTURES } from './parity-runs-captures.ts'
 import { SOURCES_CAPTURES } from './parity-sources-captures.ts'
 import { TABLE_CAPTURES } from './parity-table-captures.ts'
-import {
-  COPY_AGAIN,
-  FOLDER_WITHOUT_CREATED,
-  noUnderline,
-  oneScale,
-  P1_ACCESS,
-  P1_ROOT,
-} from './parity-words.ts'
+import { COPY_AGAIN, FOLDER_WITHOUT_CREATED, oneScale, P1_ACCESS, P1_ROOT } from './parity-words.ts'
 
 // The parity sheet of card #2265: each approved capture in `conexus-notes`,
 // `cards/2182-dados-parte-1-o-painel-em-blocos-a-visao-geral/` (the two 390 px pages of card 2044
@@ -30,33 +23,38 @@ import {
 export { PARITY_STATES } from './parity-frame.ts'
 
 export const CAPTURES: readonly Capture[] = [
-  desktop('r3-visao-a-normal-claro-1366x900', 'Paridade, a Visão geral', 'r3-narrow', {
+  desktop('r3-visao-a-normal-claro-1366x900', 'Paridade, a Visão geral', 'r4', {
     panel: PLACES,
     regions: {
-      title: title(344, 87, 97, 19),
-      layers: inSheet('role=region[name="Camadas"]', box(343, 187, 984, 149)),
-      needs: inSheet('role=region[name="Precisa de você"]', box(343, 390, 984, 68)),
+      title: title(385, 25, 97, 26),
+      layers: { ...inSheet('role=region[name="Camadas"]', box(385, 92, 949, 188)), grows: true },
+      needs: {
+        ...inSheet('role=region[name="Precisa de você"]', box(385, 336, 949, 60)),
+        across: true,
+      },
     },
-    sheet: ['Visão geral', 'Camadas', 'Abrir o Catálogo', 'Precisa de você', 'Fontes', 'Execuções'],
-    accepted: [noUnderline(['needs', 'layers'])],
+    sheet: ['Visão geral', 'Abrir o Catálogo', 'Camadas', 'Precisa de você', 'Fontes', 'Execuções'],
   }),
-  desktop('r3-visao-a-falha-claro-1366x900', 'Paridade, a Visão geral com uma queda', 'r3-narrow', {
+  desktop('r3-visao-a-falha-claro-1366x900', 'Paridade, a Visão geral com uma queda', 'r4', {
     panel: PLACES.flatMap((place) => (place === 'Fontes' ? [place, '1 caiu'] : [place])),
     regions: {
-      title: title(344, 87, 97, 19),
-      layers: inSheet('role=region[name="Camadas"]', box(343, 187, 984, 149)),
-      needs: inSheet('role=region[name="Precisa de você"]', box(343, 390, 984, 125)),
+      title: title(385, 25, 97, 26),
+      layers: { ...inSheet('role=region[name="Camadas"]', box(385, 92, 949, 188)), grows: true },
+      needs: {
+        ...inSheet('role=region[name="Precisa de você"]', box(385, 336, 949, 128)),
+        across: true,
+      },
     },
     sheet: [
       'Visão geral',
-      'Camadas',
       'Abrir o Catálogo',
+      'Camadas',
       'Precisa de você',
       'Religar',
       'Fontes',
       'Execuções',
     ],
-    accepted: [noUnderline(['needs', 'layers']), COPY_AGAIN],
+    accepted: [COPY_AGAIN],
   }),
   desktop('r3-catalogo-hoje-normal-claro-1366x900', 'Paridade, a raiz do Catálogo', 'r4', {
     panel: TREE_R3,

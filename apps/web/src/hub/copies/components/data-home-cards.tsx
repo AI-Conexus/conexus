@@ -83,6 +83,9 @@ export function AppsCard({
   )
 }
 
+/** The layer each one feeds, which its cable reaches. */
+const NEXT: Partial<Record<LakeLayer, LakeLayer>> = { bronze: 'silver', silver: 'gold' }
+
 export function LayerCountCard(props: {
   variant: Variant
   company: CompanyNickname
@@ -97,12 +100,18 @@ export function LayerCountCard(props: {
   const tables = lake.data.tables.filter((table) => table.layer === layer)
   const freshness = layerFreshness(layer, tables.map(freshnessOf))
   const behind = freshness.tone === 'danger' || freshness.tone === 'warning'
+  const next = NEXT[layer]
+  const nextTone =
+    next &&
+    layerFreshness(next, lake.data.tables.filter((table) => table.layer === next).map(freshnessOf))
+      .tone
   return (
     <LayerStage
       variant={variant}
       title={layerName(layer)}
       icon={<LayerRing layer={layer} className="size-8" />}
-      linked={layer !== 'gold'}
+      linked={next !== undefined}
+      lit={nextTone === 'success' || nextTone === 'neutral'}
       count={<BigCount count={tables.length} />}
       state={freshness.state}
       tone={freshness.tone}

@@ -179,6 +179,9 @@ for (const [viewport, panel] of [
     const grid = page.locator('table').first()
     await grid.waitFor()
     if (panel) await page.getByRole('button', { name: 'Detalhes da tabela' }).click()
+    // At least 24 rows in sight at 1366x900 (criterion 2 of #2444).
+    const last = await page.locator('tbody tr').nth(23).boundingBox()
+    if (viewport === DESKTOP && !panel) assert.ok(last && last.y + last.height <= DESKTOP.height)
     const held = await grid.evaluate(async (table) => {
       const box = table.parentElement
       if (!(box instanceof HTMLElement)) throw new Error('the grid has no scrolling box')

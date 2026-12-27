@@ -122,7 +122,10 @@ function ListRow(props: {
 }) {
   const phone = useIsMobile()
   const here = useLocation({ select: (location) => location.hash }) === props.id
-  const last = <span className={LAST_TONES[props.last.tone]}>{props.last.text}</span>
+  // On the chosen line's darker ground the state is said in ink, which stays readable there.
+  const last = (
+    <span className={here ? undefined : LAST_TONES[props.last.tone]}>{props.last.text}</span>
+  )
   return (
     <TableRow
       id={props.id}

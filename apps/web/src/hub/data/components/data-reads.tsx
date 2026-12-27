@@ -181,24 +181,30 @@ function ReadRow(props: { read: DataReadEntry; names: ReadNames; phone: boolean;
   const rows = read.rows === null ? '–' : count(read.rows)
   const result = <span title={read.outcome}>{resultWord(read.outcome)}</span>
   const what = <span className="font-mono wrap-anywhere">{whatOf(read, names)}</span>
-  if (phone) {
-    return (
-      <TableRow>
-        <TableCell className="whitespace-normal px-sm">
-          <span className="flex min-w-0 flex-col gap-xs">
-            <span className="wrap-anywhere">
-              {when}
-              {SEPARATOR}
-              {read.person.name}
-              {SEPARATOR}
-              {agent}
-              {place && (
-                <span className="text-text-2">
-                  {SPACE}
-                  {place}
-                </span>
-              )}
-            </span>
+  // One row for both shapes: the link stays the same element when the open read narrows the list,
+  // so focus has somewhere to come back to.
+  return (
+    <TableRow>
+      <TableCell className={phone ? 'whitespace-normal px-sm' : 'px-sm'}>
+        <span className="flex min-w-0 flex-col gap-xs">
+          <span className="wrap-anywhere">
+            {when}
+            {phone && (
+              <>
+                {SEPARATOR}
+                {read.person.name}
+                {SEPARATOR}
+                {agent}
+                {place && (
+                  <span className="text-text-2">
+                    {SPACE}
+                    {place}
+                  </span>
+                )}
+              </>
+            )}
+          </span>
+          {phone && (
             <span className="wrap-anywhere text-label text-text-2">
               {what}
               {SEPARATOR}
@@ -206,24 +212,23 @@ function ReadRow(props: { read: DataReadEntry; names: ReadNames; phone: boolean;
               {SEPARATOR}
               {rows}
             </span>
-          </span>
-        </TableCell>
-      </TableRow>
-    )
-  }
-  return (
-    <TableRow>
-      <TableCell className="px-sm">{when}</TableCell>
-      <TableCell className="truncate px-sm">{read.person.name}</TableCell>
-      <TableCell className="whitespace-normal px-sm">
-        <span className="flex min-w-0 flex-col">
-          <span className="wrap-anywhere">{agent}</span>
-          {place && <span className="wrap-anywhere text-label text-text-2">{place}</span>}
+          )}
         </span>
       </TableCell>
-      <TableCell className="whitespace-normal px-sm">{what}</TableCell>
-      <TableCell className="px-sm">{result}</TableCell>
-      <TableCell className="px-sm text-right tabular-nums">{rows}</TableCell>
+      {!phone && (
+        <>
+          <TableCell className="truncate px-sm">{read.person.name}</TableCell>
+          <TableCell className="whitespace-normal px-sm">
+            <span className="flex min-w-0 flex-col">
+              <span className="wrap-anywhere">{agent}</span>
+              {place && <span className="wrap-anywhere text-label text-text-2">{place}</span>}
+            </span>
+          </TableCell>
+          <TableCell className="whitespace-normal px-sm">{what}</TableCell>
+          <TableCell className="px-sm">{result}</TableCell>
+          <TableCell className="px-sm text-right tabular-nums">{rows}</TableCell>
+        </>
+      )}
     </TableRow>
   )
 }
@@ -245,6 +250,7 @@ function OpenRead(props: {
       open={id !== undefined}
       title={title}
       heading={title}
+      takesFocus
       onClose={() => void navigate({ search: (old) => ({ ...old, read: undefined }) })}
     >
       {read !== undefined && <ReadDetail read={read} names={props.lists.names} />}

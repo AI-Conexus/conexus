@@ -310,19 +310,9 @@ function OverviewLayers(props: {
   if (props.noSystem) return <NoSystem />
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      <div className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs">
-        <h2 id="data-layers" className="text-label font-semibold">
-          {t('overview.layers')}
-        </h2>
-        <Link
-          from="/$company"
-          to="/$company/data/catalog"
-          params={{ company: props.company }}
-          className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
-        >
-          {t('overview.openCatalog')}
-        </Link>
-      </div>
+      <h2 id="data-layers" className="sr-only">
+        {t('overview.layers')}
+      </h2>
       <LayerFlow labelledBy="data-layers" apps={props.appCompanyId !== undefined}>
         {LAKE_LAYERS.map((layer) => (
           <LayerCountCard
@@ -366,6 +356,17 @@ export function DataHome({ companyId }: { companyId: CompanyId }) {
       header={{
         title: t('overview.title'),
         description: <p className="text-text-2">{t('overview.intro', { company: companyName })}</p>,
+        actions:
+          noReadableTables || noSystem ? undefined : (
+            <Link
+              from="/$company"
+              to="/$company/data/catalog"
+              params={{ company }}
+              className={buttonVariants()}
+            >
+              {t('overview.openCatalog')}
+            </Link>
+          ),
       }}
     >
       <OverviewLayers

@@ -1,6 +1,13 @@
 import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ArrowLeftIcon, TableIcon } from 'lucide-react'
+import {
+  ArrowLeftIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleIcon,
+  CircleXIcon,
+  TableIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -47,10 +54,10 @@ const ICON = 'h-row-dense [&_svg]:size-4'
 const LEAF = cn(ICON, '[&>svg]:ml-5')
 
 const SIGN = {
-  success: 'bg-success',
-  warning: 'bg-warning',
-  danger: 'bg-danger',
-  neutral: 'bg-text-2',
+  success: { Icon: CircleCheckIcon, color: 'text-success-text' },
+  warning: { Icon: CircleAlertIcon, color: 'text-warning-text' },
+  danger: { Icon: CircleXIcon, color: 'text-danger-text' },
+  neutral: { Icon: CircleIcon, color: 'text-text-2' },
 } as const
 
 type Listing = Extract<LayerFolders, { status: 'ok' }>
@@ -204,6 +211,16 @@ function layerBranches(
   )
 }
 
+/** A layer's state as a sign, with its words for who does not see it. */
+function LayerSign({ state, tone }: { state: string; tone: keyof typeof SIGN }) {
+  const { Icon, color } = SIGN[tone]
+  return (
+    <span role="img" aria-label={state} title={state} className="flex shrink-0">
+      <Icon aria-hidden="true" className={`size-3.5 ${color}`} />
+    </span>
+  )
+}
+
 /** A layer of Dados as a line of the tree: its arrow, its circle, its name, its state and its count. */
 function LayerLine(props: {
   layer: LakeLayer
@@ -219,14 +236,7 @@ function LayerLine(props: {
     <>
       <LayerGlyph layer={layer} className="min-w-0 truncate" />
       {SPACE}
-      {sign !== null && (
-        <span
-          role="img"
-          aria-label={sign.state}
-          title={sign.state}
-          className={`size-2 shrink-0 rounded-full ${SIGN[sign.tone]}`}
-        />
-      )}
+      {sign !== null && <LayerSign state={sign.state} tone={sign.tone} />}
       {tree !== undefined && <span className={TAIL}>{tree.count}</span>}
     </>
   )

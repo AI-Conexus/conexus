@@ -150,36 +150,6 @@ export const TABLE_TABS_STAY: Accepted = {
     'sheet:De onde vem',
   ],
 }
-/** The captures' red warning, that the next run will fail, and "Mover mesmo assim" do not apply. */
-export const MOVE_REWRITES: Accepted = {
-  what: 'O Hub troca o nome no SQL dos tratamentos: sem "vai falhar até alguém corrigir o SQL" e sem "Mover mesmo assim", o botão é "Mover"',
-  words: '1. a 2 A',
-  link: WORDS.frame,
-  keys: [],
-}
-
-/** For the same reason the Hub refuses only SQL it cannot rewrite, and names that one treatment. */
-export const MOVE_REFUSES_LESS: Accepted = {
-  what: 'O Hub troca o nome no SQL dos tratamentos: a recusa é só do SQL que ele não reescreve e nomeia esse um, sem "ativo · quem"',
-  words: '1. a 2 A',
-  link: WORDS.frame,
-  keys: [],
-}
-
-export const MOVE_STAYS: Accepted = {
-  what: 'O diálogo de mover fica como o do Hub, com o botão "Mover", e não o da captura "Reescreve"',
-  words: '1. a 2 A',
-  link: WORDS.frame,
-  keys: [],
-}
-
-/** The founder's "5. A" of 2026-12-24 on the three differences left when Dados closed. */
-export const SEGMENTED_FILTER: Accepted = {
-  what: 'O filtro de Execuções é um controle segmentado, e não chips soltos',
-  words: '5. A',
-  link: WORDS.runs,
-  keys: ['filters'],
-}
 export const FOLDER_WITHOUT_CREATED: Accepted = {
   what: 'A lista da pasta não tem a coluna "Criada"',
   words: '5. A',
@@ -202,15 +172,6 @@ export function oneScale(keys: readonly string[]): Accepted {
   return {
     what: 'A escala única: linha de tabela de 40 px e linha de grade de 28, e não as alturas da captura (#2444)',
     words: 'A. Sim, uma escala só no Hub.',
-    link: WORDS.newVisual,
-    keys,
-  }
-}
-
-export function noUnderline(keys: readonly string[]): Accepted {
-  return {
-    what: 'O link solto virou botão discreto, sem sublinhado, e não o link da captura (#2444)',
-    words: 'A. Sim, com o mesmo teste e fotos novas.',
     link: WORDS.newVisual,
     keys,
   }

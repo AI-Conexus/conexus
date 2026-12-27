@@ -38,6 +38,8 @@ export function LayerStage(props: {
   title: string
   icon: ReactNode
   linked?: boolean
+  /** The cable is lit while the next stage is neither running nor fallen. */
+  lit?: boolean
   count: ReactNode
   state?: string
   tone?: keyof typeof TONES
@@ -65,7 +67,10 @@ export function LayerStage(props: {
           <span
             data-slot="layer-cable"
             aria-hidden="true"
-            className="h-0.5 flex-1 rounded-pill bg-line max-md:hidden"
+            className={cn(
+              'h-0.5 flex-1 rounded-pill max-md:hidden',
+              props.lit === true ? 'bg-layer-rim' : 'bg-line',
+            )}
           />
         )}
       </span>

@@ -16,17 +16,7 @@ import {
   TREE_R3,
   title,
 } from './parity-frame.ts'
-import {
-  COPY_AGAIN,
-  MOVE_REFUSES_LESS,
-  MOVE_REWRITES,
-  MOVE_STAYS,
-  NO_WEEK,
-  P1,
-  P1_ROOT,
-  R3,
-  TABLE_TABS_STAY,
-} from './parity-words.ts'
+import { COPY_AGAIN, NO_WEEK, P1, P1_ROOT, R3, TABLE_TABS_STAY } from './parity-words.ts'
 
 // The table pages, the move dialog, Tratamentos and the phone's captures of the parity sheet.
 
@@ -34,7 +24,11 @@ const MOVE_LABELS = ['Mover tabela', 'Cancelar', 'Mover']
 
 /** The grid filling the sheet under the table's header. */
 function grid(measured: ReturnType<typeof box>) {
-  return { grid: { ...inSheet(GRID, measured), stretched: true } } as const
+  const first = box(measured.x, measured.y + 32, measured.width, 28)
+  return {
+    grid: { ...inSheet(GRID, measured), stretched: true },
+    row: inSheet('role=grid >> tbody tr >> nth=0', first),
+  } as const
 }
 
 export const TABLE_CAPTURES: readonly Capture[] = [
@@ -144,7 +138,7 @@ export const TABLE_CAPTURES: readonly Capture[] = [
   ),
   // The founder took E1 "B" (2026-12-10, "Reescreve") over the "Recusa" and "Avisa" the prototype
   // also drew, so the Hub moves a table its treatments read and refuses only SQL it cannot rewrite
-  // (MOVE_REWRITES).
+  // ().
   ...(
     [
       [
@@ -159,21 +153,21 @@ export const TABLE_CAPTURES: readonly Capture[] = [
         'Paridade, mover com quem lê',
         box(443, 173, 480, 479),
         MOVE_LABELS,
-        [...P1, MOVE_REWRITES],
+        [...P1],
       ],
       [
         'p1-mover-reescreve-claro-1366x900',
         'Dados, Mover com quem lê e o alcance',
         box(443, 173, 480, 458),
         MOVE_LABELS,
-        [...P1, MOVE_STAYS],
+        [...P1],
       ],
       [
         'p1-mover-recusa-claro-1366x900',
         'Paridade, mover recusado',
         box(443, 173, 480, 314),
         ['Mover tabela', 'Não dá para mover agora.', 'Entendi'],
-        [...P1, MOVE_REFUSES_LESS],
+        [...P1],
       ],
     ] as const
   ).map(
@@ -188,25 +182,20 @@ export const TABLE_CAPTURES: readonly Capture[] = [
       waiting: {},
     }),
   ),
-  desktop(
-    'r3-tratamentos-claro-1366x900',
-    'Dados, Tratamentos com a proposta à espera',
-    'r3-narrow',
-    {
-      panel: PLACES,
-      regions: { title: title(344, 87, 111, 15) },
-      sheet: [
-        'Tratamentos',
-        'Novo tratamento',
-        'Rodar agora',
-        'Tratamento',
-        'Lê de',
-        'Versão',
-        'Última',
-      ],
-      waiting: {},
-    },
-  ),
+  desktop('r3-tratamentos-claro-1366x900', 'Dados, Tratamentos com a proposta à espera', 'r4', {
+    panel: PLACES,
+    regions: { title: title(385, 25, 111, 26) },
+    sheet: [
+      'Tratamentos',
+      'Novo tratamento',
+      'Rodar agora',
+      'Tratamento',
+      'Lê de',
+      'Versão',
+      'Última',
+    ],
+    waiting: {},
+  }),
   drawer('r3-catalogo-gaveta-aberta-claro-390x844', 'Dados, a raiz do Catálogo', TREE_R3, R3, {}),
   drawer(
     'p1-pasta-vendas-gaveta-claro-390x844',

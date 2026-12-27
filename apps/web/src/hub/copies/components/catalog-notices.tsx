@@ -114,7 +114,7 @@ export function FailedNotice(props: {
   const connection = connections.find((one) => one.id === first.connectionId)
   return (
     <AlertBox>
-      <Alert tone="danger" className="min-w-0 flex-1">
+      <Alert tone="danger" className="min-w-0 flex-1 text-text">
         {t('layerPage.failed', { count: failed.length })}
       </Alert>
       {connection === undefined ? (
