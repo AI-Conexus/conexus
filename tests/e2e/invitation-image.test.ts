@@ -113,7 +113,7 @@ test('final image executes the mail bundle through HTTP without a runtime mail t
     // esbuild is not listed: @mastra/e2b (the Builder's machine) depends on it at run time.
     const packages = ['react-email', '@react-email/render', 'vitest', 'vite', 'msw', 'drizzle-kit'];
     const installed = packages.filter(name => { try { require.resolve(name); return true } catch { return false } });
-    console.log(JSON.stringify({ installed, bytes: statSync('apps/server/src/hub/identity/invitation-render.mjs').size }));`,
+    console.log(JSON.stringify({ installed, bytes: statSync('apps/server/src/platform/identity/invitation-render.mjs').size }));`,
     ]),
   )
   assert.deepEqual(measured.installed, [])

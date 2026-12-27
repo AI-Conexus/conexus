@@ -9,7 +9,7 @@ code:
   - apps/server/src/hub/treatment/table-move.ts
   - apps/server/src/hub/treatment/table-move-note.ts
   - apps/server/src/hub/treatment/moved-table.ts
-  - apps/server/src/hub/access/move-reach.ts
+  - apps/server/src/modules/access/move-reach.ts
 ---
 
 # Folders, and moving a table
@@ -46,9 +46,9 @@ administrator who stops and who starts reading the table, by name: the whole com
 each person whose role does not already read every table. It applies the reach rule with the table's
 name before and after, so a mark on the table itself goes with it and names nobody. A group or a
 person is named only when their own marks change what they read and the company's marks do not
-already give them that ([`move-reach.ts`](../../apps/server/src/hub/access/move-reach.ts), which
+already give them that ([`move-reach.ts`](../../apps/server/src/modules/access/move-reach.ts), which
 `treatment` calls through a port `main.ts` hands it; which grants are a person's it takes from
-`reaching`, in [`granted-reach.ts`](../../apps/server/src/hub/access/granted-reach.ts)). An empty folder offers the move of one of the
+`reaching`, in [`granted-reach.ts`](../../apps/server/src/modules/access/granted-reach.ts)). An empty folder offers the move of one of the
 layer's other tables into itself.
 
 A move renames the table:

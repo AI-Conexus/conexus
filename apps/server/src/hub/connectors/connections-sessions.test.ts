@@ -20,7 +20,7 @@ test('Desligar faz o logout do token da ligação e solta a fila', async (t) => 
   const on = await appCalls(t)
   const id = await on.connect('Matriz')
   assert.equal(Object((await on.read()).json()).kind, 'OK')
-  const { call } = await import('../identity/test-hub.ts')
+  const { call } = await import('../../testing/test-hub.ts')
   const removed = await call(on.hub, on.ana, 'DELETE', `${on.routes.connections}/${id}`)
   assert.equal(removed.statusCode, 200)
   assert.equal(on.fake.logouts(), 1)

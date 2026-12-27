@@ -1,6 +1,6 @@
 import type { CompanyData } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
-import type { Principal } from '../access/public.ts'
+import type { Principal } from '../../modules/access/index.ts'
 import type { DataDeps } from './deps.ts'
 import type { DataContext } from './recorded.ts'
 import { recordedData, sourcesFor } from './recorded.ts'

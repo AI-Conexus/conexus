@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Hub } from '../identity/test-hub.ts'
-import { BRUNO, CARLA, personOn, post } from '../identity/test-hub.ts'
-import { codeOf, companyOn, memberOn, plantCompany } from '../identity/test-library.ts'
+import { codeOf, companyOn, memberOn, plantCompany } from '../../platform/identity/test-library.ts'
+import type { Hub } from '../../testing/test-hub.ts'
+import { BRUNO, CARLA, personOn, post } from '../../testing/test-hub.ts'
 
 async function twoBuilders(t: Parameters<typeof companyOn>[0]) {
   const { hub, companyId } = await companyOn(t)

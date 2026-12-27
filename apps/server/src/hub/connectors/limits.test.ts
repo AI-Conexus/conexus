@@ -7,7 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { CONCURRENT_CALL } from '@conexus/connectors'
 import { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
 import { z } from 'zod'
-import { chooserAt } from '../access/test-principal.ts'
+import { chooserAt } from '../../modules/access/test-principal.ts'
 import { TurnKey } from './public.ts'
 import { appCalls, sankhyaDoor } from './test-app-calls.ts'
 import {

@@ -17,8 +17,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { COMPANY_ROW, SCOPE_ROLES } from '../../infra/database/database.ts'
-import { policy } from '../identity/public.ts'
-import { company } from '../identity/public-tables.ts'
+import { policy } from '../../platform/identity/index.ts'
+import { company } from '../../platform/identity/public-schema.ts'
 
 // The company's Ontology in the Hub's database (A Ontologia da empresa, U1; data D1): what the
 // company's systems declare (the inventory), what an agent or a person proposed with its proof, the

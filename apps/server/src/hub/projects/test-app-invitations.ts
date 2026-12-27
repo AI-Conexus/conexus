@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { TEST_ORIGIN } from '../../testing/test-database.ts'
-import type { Hub, Person } from '../identity/test-hub.ts'
-import { call } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import type { Hub, Person } from '../../testing/test-hub.ts'
+import { call } from '../../testing/test-hub.ts'
 import type { appCompany } from './test-app-company.ts'
 
 export const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }

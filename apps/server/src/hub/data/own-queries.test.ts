@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, listOwnQueries, PersonId } from '@conexus/contracts'
-import type { Person } from '../identity/test-hub.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { plantCompany } from '../identity/test-library.ts'
+import { plantCompany } from '../../platform/identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import { registry, url, who } from './test-reads.ts'
 
 test('as minhas consultas: cada pessoa lista só as que rodou em Consultas, uma vez por SQL, a mais nova primeiro', async (t) => {

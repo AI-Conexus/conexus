@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { LakeRun, LakeTableSummary } from '@conexus/contracts'
 import { z } from 'zod'
-import { call } from '../identity/test-hub.ts'
+import { call } from '../../testing/test-hub.ts'
 import type { lakeCopyOn } from './test-lake-copy.ts'
 import { finished, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 

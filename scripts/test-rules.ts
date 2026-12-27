@@ -81,6 +81,11 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../hub/a/public.ts',
     { 'apps/server/src/hub/a/public.ts': PUBLIC },
   ],
+  'platform-does-not-import-module': [
+    'apps/server/src/platform/audit/x.ts',
+    '../../hub/a/public.ts',
+    { 'apps/server/src/hub/a/public.ts': PUBLIC },
+  ],
   'program-imports-program-by-name': [
     'apps/web/src/hub/a/w.ts',
     '../../../../../packages/contracts/src/index.ts',
@@ -213,8 +218,8 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/web/src/hub/identity/inner.ts': PUBLIC },
   ],
   'access-reaches-no-owner': [
-    'apps/server/src/hub/access/x.ts',
-    '../copies/public.ts',
+    'apps/server/src/modules/access/x.ts',
+    '../../hub/copies/public.ts',
     { 'apps/server/src/hub/copies/public.ts': PUBLIC },
   ],
   'hub-does-not-reach-lake': [

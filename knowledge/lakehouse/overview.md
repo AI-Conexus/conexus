@@ -158,7 +158,7 @@ the app's Neon schema ([reading](reading.md)).
 Marking a copy, the clock, rounds on Fargate, the four areas, the treatment and the lake read run.
 Grants on
 lake data exist by layer, by folder and by table for a group, a person or the whole company
-([`hub/access`](../../apps/server/src/hub/access/)); the copied tables' lists, rounds and a
+([`modules/access`](../../apps/server/src/modules/access/)); the copied tables' lists, rounds and a
 connection's tables show a member or a developer only what a grant reaches, and the owner and the
 administrators everything. A published app calls its connectors within what the published version
 declares, which publishing checked against who published, and the Acessos screen lists the apps

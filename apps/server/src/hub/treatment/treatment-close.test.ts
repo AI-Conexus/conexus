@@ -3,9 +3,9 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { TreatmentRunId } from '@conexus/contracts'
+import { call } from '../../testing/test-hub.ts'
 import { until } from '../../testing/test-until.ts'
 import { DAILY, PARCEIROS } from '../copies/test-lake-copy.ts'
-import { call } from '../identity/test-hub.ts'
 import type { TreatmentEnd, TreatmentOn } from './test-treatment.ts'
 import {
   built,

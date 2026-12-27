@@ -3,12 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { connectorOf } from '@conexus/connectors'
 import { APP_SESSION_HEADER } from '@conexus/contracts'
+import { call } from '../../testing/test-hub.ts'
 import { createCompanyDatabase } from '../apps/postgres/test-company-postgres.ts'
 import { answering } from '../apps/test-answering.ts'
 import { opened } from '../apps/test-conference.ts'
 import { PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
 import { folder } from '../apps/test-versions.ts'
-import { call } from '../identity/test-hub.ts'
 import { appCalls, READS, readOf, sankhyaDoor } from './test-app-calls.ts'
 
 test('a porta da borda: com sessão e a ligação liberada o app lê e recebe OK com as linhas', async (t) => {

@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { connectionSlugOf } from '@conexus/contracts'
-import { call, personOn } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
+import { codeOf, plantCompany } from '../../platform/identity/test-library.ts'
+import { call, personOn } from '../../testing/test-hub.ts'
 import { connectionsOn, linkMercadoLivre, linkSankhya, mercadoLivreOn } from './test-connections.ts'
 
 function connectionOf(linked: { statusCode: number; json(): unknown }) {

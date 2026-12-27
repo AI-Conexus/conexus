@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf, plantCompany } from '../../platform/identity/test-library.ts'
 import { TEST_APPS_DOMAIN } from '../../testing/test-database.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { ANA_OWNER, CARLA, call, hubWithMail, personOn, post } from '../../testing/test-hub.ts'
 import { companyForVersions, folder, send } from '../apps/test-versions.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { ANA_OWNER, CARLA, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { companyWithMember } from './test-company-with-member.ts'
 
 test('criar: o Desenvolvedor cria, só o primeiro Projeto chama o Neon e o banco da empresa fica pronto', async (t) => {

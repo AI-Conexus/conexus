@@ -20,8 +20,8 @@ import type { CommandTx, Database, ReadTx } from '../../infra/database/database.
 import type { Compared, Edit } from '../../infra/edit/edit.ts'
 import { asSent, noRule } from '../../infra/edit/edit.ts'
 import { Failure } from '../../infra/failure.ts'
-import { recordAdmin } from '../audit/public.ts'
-import type { IdentityPorts, MemberProof, ProjectApps } from '../identity/public.ts'
+import { recordAdmin } from '../../platform/audit/index.ts'
+import type { IdentityPorts, MemberProof, ProjectApps } from '../../platform/identity/index.ts'
 import {
   cancelAppInvitationsSentBy,
   cancelOpenAppInvitations,

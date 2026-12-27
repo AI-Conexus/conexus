@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ANA_OWNER, BRUNO, call, post } from '../../hub/identity/test-hub.ts'
-import { codeOf, memberOn, removeMemberOf } from '../../hub/identity/test-library.ts'
+import { codeOf, memberOn, removeMemberOf } from '../../platform/identity/test-library.ts'
+import { ANA_OWNER, BRUNO, call, post } from '../../testing/test-hub.ts'
 import { EDU, networkCompany } from './test-network.ts'
 
 function notFound(answer: Awaited<ReturnType<typeof call>>, name: string) {

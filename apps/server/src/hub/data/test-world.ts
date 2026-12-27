@@ -6,8 +6,9 @@ import { ConnectionId, ConversationId, OperationId } from '@conexus/contracts'
 import type { DataWorld } from '@conexus/contracts/conformance'
 import { LAWS_AT } from '@conexus/contracts/conformance'
 import { Failure } from '../../infra/failure.ts'
-import type { Place } from '../access/public.ts'
-import { principalFor } from '../access/public.ts'
+import type { Place } from '../../modules/access/index.ts'
+import { principalFor } from '../../modules/access/index.ts'
+import { personOf } from '../../platform/identity/index.ts'
 import { TurnKey } from '../connectors/public.ts'
 import {
   kitOf,
@@ -17,7 +18,6 @@ import {
   testOf,
 } from '../connectors/test-connections.ts'
 import { copiedTablesOf, lakeOf } from '../copies/public.ts'
-import { personOf } from '../identity/public.ts'
 import { tablesNamedIn } from '../treatment/public.ts'
 import type { DataDeps } from './public.ts'
 import { recordedData, sourcesFor } from './recorded.ts'

@@ -1,5 +1,5 @@
 import type { ConversationId, DataSources } from '@conexus/contracts'
-import type { Principal } from '../access/public.ts'
+import type { Principal } from '../../modules/access/index.ts'
 import type { DataDeps, TurnBinding } from './deps.ts'
 
 type Live = DataSources['live']

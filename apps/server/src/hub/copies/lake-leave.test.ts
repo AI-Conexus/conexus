@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { limitIdle } from '../../infra/database/test-idle.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { call } from '../../testing/test-hub.ts'
 import { until } from '../../testing/test-until.ts'
-import { call } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import {
   counts,

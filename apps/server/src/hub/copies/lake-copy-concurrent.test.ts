@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import type { ConnectionId } from '@conexus/contracts'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
-import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import {
   counts,

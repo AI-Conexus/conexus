@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { call, personOn } from '../../testing/test-hub.ts'
 import {
   DAILY,
   EXCLUIDAS,
@@ -9,8 +11,6 @@ import {
   nextDueOf,
   PARCEIROS,
 } from '../copies/test-lake-copy.ts'
-import { call, personOn } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
 import {
   createLake,
   deleteLake,

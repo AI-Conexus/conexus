@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, testAppOf } from '@conexus/contracts'
-import { ANA_OWNER, hubWithMail, personOn, post } from '../identity/test-hub.ts'
-import { plantCompany } from '../identity/test-library.ts'
+import { plantCompany } from '../../platform/identity/test-library.ts'
+import { ANA_OWNER, hubWithMail, personOn, post } from '../../testing/test-hub.ts'
 import { hostLabelOfProject } from './public.ts'
 
 test('o endereço que nomeia o link de teste: o do Projeto vivo da empresa, e nada para o que não é', async (t) => {

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
+import { call, personOn } from '../../testing/test-hub.ts'
 import { until } from '../../testing/test-until.ts'
 import { counts, DAILY, finished, lakeCopyOn, NOTAS } from '../copies/test-lake-copy.ts'
 import { leftRounds, marksOf } from '../copies/test-lake-parameters.ts'
-import { call, personOn } from '../identity/test-hub.ts'
 
 const OPERATOR = { name: 'Operadora Teste', email: 'operadora@example.test', role: 'admin' }
 const GONE = { copies: 0, tables: 0, runs: 0, parameters: 0 }

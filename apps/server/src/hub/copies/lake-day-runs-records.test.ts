@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
+import { grantsOf, NO_LAKE } from '../../modules/access/test-grants.ts'
 import { lakeCopyOn, NOTAS } from './test-lake-copy.ts'
 import { dayOf, ranAt, treated } from './test-lake-day.ts'
 import type { On } from './test-lake-list.ts'

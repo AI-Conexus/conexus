@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { memberOn, removeMemberOf } from '../../platform/identity/test-library.ts'
+import { demote, revokedMidway } from '../../platform/identity/test-races.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { CARLA, call, personOn } from '../../testing/test-hub.ts'
 import { browser, handoff, PEDIDOS } from '../apps/test-handoff.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { CARLA, call, personOn } from '../identity/test-hub.ts'
-import { memberOn, removeMemberOf } from '../identity/test-library.ts'
-import { demote, revokedMidway } from '../identity/test-races.ts'
 import { accessBody, appCompany } from './test-app-company.ts'
 
 test('trocar e tirar com o papel tirado ao mesmo tempo: a empresa trava antes da admissão, a retirada espera e nada se prende (40P01)', async (t) => {

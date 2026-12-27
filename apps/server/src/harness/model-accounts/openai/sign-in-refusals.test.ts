@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { post } from '../../../hub/identity/test-hub.ts'
-import { codeOf } from '../../../hub/identity/test-library.ts'
+import { codeOf } from '../../../platform/identity/test-library.ts'
+import { post } from '../../../testing/test-hub.ts'
 import { ACCESS, planted, REFRESH } from '../../../testing/test-openai-codex.ts'
 import { opened } from './test-sign-in.ts'
 

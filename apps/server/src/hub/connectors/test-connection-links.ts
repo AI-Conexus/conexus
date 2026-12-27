@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { TEST_ORIGIN } from '../../testing/test-database.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { post } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { post } from '../../testing/test-hub.ts'
 import type { connectionsOn } from './test-connections.ts'
 
 export type On = Awaited<ReturnType<typeof connectionsOn>>

@@ -4,8 +4,8 @@ import { SavedQuery } from '@conexus/contracts'
 import { desc, eq } from 'drizzle-orm'
 import type { Database } from '../../infra/database/database.ts'
 import { Failure } from '../../infra/failure.ts'
-import type { Door, IdentityPorts, MemberReadAction } from '../identity/public.ts'
-import { personNameColumn } from '../identity/public.ts'
+import type { Door, IdentityPorts, MemberReadAction } from '../../platform/identity/index.ts'
+import { personNameColumn } from '../../platform/identity/index.ts'
 import { savedQuery } from './tables.ts'
 
 export type Deps = {

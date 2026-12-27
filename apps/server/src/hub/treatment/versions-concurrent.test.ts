@@ -2,9 +2,9 @@
 // accepted, and the other person's change is lost without a word (card #2379).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf, memberOn } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
-import { BRUNO, post } from '../identity/test-hub.ts'
-import { codeOf, memberOn } from '../identity/test-library.ts'
+import { BRUNO, post } from '../../testing/test-hub.ts'
 import { OF_NOTAS, treatmentOn } from './test-treatment.ts'
 
 const APPROVED = `select number from treatment.version where approved_at is not null`

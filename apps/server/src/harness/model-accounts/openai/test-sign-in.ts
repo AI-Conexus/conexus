@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { ATTEMPT_KEY_HEADER } from '@conexus/contracts'
-import { post } from '../../../hub/identity/test-hub.ts'
-import { companyOn } from '../../../hub/identity/test-library.ts'
+import { companyOn } from '../../../platform/identity/test-library.ts'
 import { TEST_ORIGIN } from '../../../testing/test-database.ts'
+import { post } from '../../../testing/test-hub.ts'
 import { plantCodex } from '../../../testing/test-openai-codex.ts'
 
 /** Empresa Teste with the ChatGPT subscription open, the vendor doubled, and the sign-in's routes. */

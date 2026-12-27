@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { limitIdle } from '../../infra/database/test-idle.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { databasesOn, fields } from './test-database-connections.ts'
 
 const MADE = [

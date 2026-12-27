@@ -161,7 +161,7 @@ deleted.
 ## What exists today
 
 An owner, an administrator or a
-developer publishes (`hub/identity/roles.ts`); a member does not.
+developer publishes (`platform/identity/roles.ts`); a member does not.
 
 ## How to change it
 

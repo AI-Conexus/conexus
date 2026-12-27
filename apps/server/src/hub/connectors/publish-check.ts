@@ -1,6 +1,6 @@
 import { ConnectionId, ConnectorId, OperationId } from '@conexus/contracts'
 import { eq } from 'drizzle-orm'
-import type { IdentityPorts, PersonSpeaker } from '../identity/public.ts'
+import type { IdentityPorts, PersonSpeaker } from '../../platform/identity/index.ts'
 import { ungranted } from './grants.ts'
 import { operationLabel } from './operation-facts.ts'
 import { projectConnection } from './tables.ts'

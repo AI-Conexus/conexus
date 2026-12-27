@@ -9,7 +9,7 @@ import type {
 } from '@conexus/contracts'
 import { companyData } from '@conexus/contracts'
 import type { ReadScreen } from '../../infra/aws/aws.ts'
-import type { Principal } from '../access/public.ts'
+import type { Principal } from '../../modules/access/index.ts'
 import { catalogOf } from './catalog.ts'
 import type { DataDeps, TurnBinding } from './deps.ts'
 import { funnelOf } from './funnel.ts'

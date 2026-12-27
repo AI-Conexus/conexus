@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { CompanyId } from '@conexus/contracts'
-import type { Person } from '../identity/test-hub.ts'
-import { ANA_OWNER, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
-import { memberOn, plantCompany } from '../identity/test-library.ts'
+import { memberOn, plantCompany } from '../../platform/identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { ANA_OWNER, call, hubWithLog, personOn, post } from '../../testing/test-hub.ts'
 
 export const RUI = { name: 'Rui Prado', email: 'rui@example.test' }
 export const DORA = { name: 'Dora Neves', email: 'dora@example.test' }

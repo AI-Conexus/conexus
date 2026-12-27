@@ -1,8 +1,8 @@
 import { deleteSavedQuery, listSavedQueries, saveQuery } from '@conexus/contracts'
 import type { FastifyInstance } from 'fastify'
 import { answer } from '../../infra/http/http.ts'
-import type { IdentityPorts } from '../identity/public.ts'
-import { serveMember } from '../identity/public.ts'
+import type { IdentityPorts } from '../../platform/identity/index.ts'
+import { serveMember } from '../../platform/identity/index.ts'
 import type { SavedQueries } from './saved-queries.ts'
 
 /** The saved queries: each contract declares who calls it, and the gate hands the service its door. */

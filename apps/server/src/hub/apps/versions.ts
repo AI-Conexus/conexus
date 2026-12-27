@@ -16,7 +16,7 @@ import { CLOUDFLARE_DEADLINE_MS } from '../../infra/cloudflare/cloudflare.ts'
 import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
 import { Failure } from '../../infra/failure.ts'
 import { NEON_CALL_BUDGET_MS, NEON_PREPARE_BUDGET_MS } from '../../infra/neon/neon.ts'
-import { personNameColumn } from '../identity/public.ts'
+import { personNameColumn } from '../../platform/identity/index.ts'
 import { projectNameColumn } from '../projects/public.ts'
 import { app, appVersion, blob, versionFile } from './tables.ts'
 

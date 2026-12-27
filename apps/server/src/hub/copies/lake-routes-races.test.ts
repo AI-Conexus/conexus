@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { demote, revokedMidway } from '../../platform/identity/test-races.ts'
 import { TEST_ORIGIN } from '../../testing/test-database.ts'
+import type { Person } from '../../testing/test-hub.ts'
 import { until } from '../../testing/test-until.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
-import { demote, revokedMidway } from '../identity/test-races.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import {
   counts,

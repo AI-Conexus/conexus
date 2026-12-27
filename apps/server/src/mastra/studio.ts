@@ -2,8 +2,8 @@ import type { MastraAuthBetterAuth } from '@mastra/auth-better-auth'
 import type { Mastra } from '@mastra/core/mastra'
 import { MastraServer } from '@mastra/fastify'
 import type { FastifyInstance } from 'fastify'
-import type { Identity } from '../hub/identity/public.ts'
 import { STUDIO_ORIGIN } from '../infra/config/studio.ts'
+import type { Identity } from '../platform/identity/index.ts'
 
 /**
  * The Studio's login: the Hub's own Better Auth, so the cookie of the Hub is the Studio's. Sign-up

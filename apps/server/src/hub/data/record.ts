@@ -31,7 +31,7 @@ import { z } from 'zod'
 import type { ReadTx } from '../../infra/database/database.ts'
 import { Failure } from '../../infra/failure.ts'
 import { after } from '../../infra/http/pages.ts'
-import type { Consumer } from '../access/public.ts'
+import type { Consumer } from '../../modules/access/index.ts'
 import type { DataDeps } from './deps.ts'
 import { dataRead } from './tables.ts'
 

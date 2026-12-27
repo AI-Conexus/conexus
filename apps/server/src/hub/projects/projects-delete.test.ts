@@ -3,13 +3,13 @@ import { test } from 'node:test'
 import { CompanyId, PersonId, ProjectId } from '@conexus/contracts'
 import { bucketServer } from '../../infra/aws/test-bucket.ts'
 import { neonServer } from '../../infra/neon/test-neon.ts'
+import { codeOf, companyOn, memberOn } from '../../platform/identity/test-library.ts'
 import { serveEnvironment, TEST_ORIGIN } from '../../testing/test-database.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, PASSWORD, personOn, post } from '../../testing/test-hub.ts'
 import { spawnHub } from '../../testing/test-hub-process.ts'
 import { appLoginsOf, appTablesOf } from '../apps/postgres/test-company-postgres.ts'
 import { checkDatabaseOf, opened } from '../apps/test-conference.ts'
 import { companyForVersions, send, versionNumbered } from '../apps/test-versions.ts'
-import { ANA_OWNER, BRUNO, CARLA, call, PASSWORD, personOn, post } from '../identity/test-hub.ts'
-import { codeOf, companyOn, memberOn } from '../identity/test-library.ts'
 
 async function withProject(t: Parameters<typeof companyOn>[0]) {
   const { hub, ana, companyId } = await companyOn(t)

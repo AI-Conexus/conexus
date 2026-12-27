@@ -4,10 +4,10 @@ import { get } from 'node:http'
 import { test } from 'node:test'
 import { APP_SESSION_HEADER } from '@conexus/contracts'
 import { neonServer } from '../../infra/neon/test-neon.ts'
+import { plantCompany } from '../../platform/identity/test-library.ts'
 import { serveEnvironment, TEST_ORIGIN } from '../../testing/test-database.ts'
+import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../../testing/test-hub.ts'
 import { spawnHub } from '../../testing/test-hub-process.ts'
-import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../identity/test-hub.ts'
-import { plantCompany } from '../identity/test-library.ts'
 
 const PEDIDOS = 'pedidos--empresa-a'
 

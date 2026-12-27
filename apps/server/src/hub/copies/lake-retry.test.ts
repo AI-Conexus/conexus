@@ -9,7 +9,7 @@ import {
 } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import { queued as waitingOnLock } from '../../testing/test-database.ts'
-import { call } from '../identity/test-hub.ts'
+import { call } from '../../testing/test-hub.ts'
 import {
   clockOn,
   failedBeforeClearing,

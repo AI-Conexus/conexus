@@ -10,8 +10,8 @@ import {
   publishLogin,
 } from '@conexus/contracts'
 import { whenIdle } from '../../infra/database/test-idle.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import { forgetPublishedPlace, queryAsLogin } from './postgres/test-app-logins.ts'
 import {
   appLoginsOf,

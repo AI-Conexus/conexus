@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { LakeRunId } from '@conexus/contracts'
 import type { CopyTasks } from '../../infra/aws/aws.ts'
+import { post } from '../../testing/test-hub.ts'
 import { DAILY, lakeCopyOn, NOTAS, runsOf } from '../copies/test-lake-copy.ts'
 import { leave, result } from '../copies/test-lake-queue.ts'
-import { post } from '../identity/test-hub.ts'
 import { built, treatmentOn, treatResult } from '../treatment/test-treatment.ts'
 
 /** The ends both kinds of round share, whatever each calls them in its own row. */

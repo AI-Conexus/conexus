@@ -101,7 +101,7 @@ no tool yet.
 
 ### The roles
 
-[`may-use.ts`](../../apps/server/src/hub/identity/may-use.ts) gives a person who is owner or
+[`may-use.ts`](../../apps/server/src/platform/identity/may-use.ts) gives a person who is owner or
 administrator every table and operation, and another person what was granted
 ([permissions](../access/permissions.md)). An agent is also held to what its version declares, and
 a published version to the declaration alone.

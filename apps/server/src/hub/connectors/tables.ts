@@ -18,8 +18,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
-import { policy } from '../identity/public.ts'
-import { company, member } from '../identity/public-tables.ts'
+import { policy } from '../../platform/identity/index.ts'
+import { company, member } from '../../platform/identity/public-schema.ts'
 import { project } from '../projects/public-tables.ts'
 
 // The connectors' own schema in the Hub's database (data D1). A connection belongs to a company and

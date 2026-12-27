@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mercadoLivreFake } from '@conexus/connectors/testing'
 import { REDIRECT_PATH } from '@conexus/contracts'
+import { plantCompany } from '../../platform/identity/test-library.ts'
 import { createTestDatabase, serveEnvironment, TEST_ORIGIN } from '../../testing/test-database.ts'
+import { ANA_OWNER, hubWithMail, personOn } from '../../testing/test-hub.ts'
 import { spawnHub, startHub } from '../../testing/test-hub-process.ts'
-import { ANA_OWNER, hubWithMail, personOn } from '../identity/test-hub.ts'
-import { plantCompany } from '../identity/test-library.ts'
 import { appsFileOf, spawnedSession } from './test-connections.ts'
 
 const APP = { clientId: 'app-inventado', clientSecret: 'segredo-inventado' }

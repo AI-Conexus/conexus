@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { LakeCopyRun, LakeRunId, LakeTableName } from '@conexus/contracts'
 import { z } from 'zod'
-import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
+import { grantsOf, NO_LAKE } from '../../modules/access/test-grants.ts'
 import type { NOTAS } from './test-lake-copy.ts'
 import { DAILY, runsOf } from './test-lake-copy.ts'
 import type { On } from './test-lake-list.ts'

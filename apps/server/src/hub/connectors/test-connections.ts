@@ -25,8 +25,9 @@ import { z } from 'zod'
 import type { Config } from '../../infra/config/config.ts'
 import { ConnectorApps } from '../../infra/config/connectors.ts'
 import { parseSealKeys } from '../../infra/crypto/seal.ts'
+import { memberOn, plantCompany } from '../../platform/identity/test-library.ts'
 import { TEST_ORIGIN } from '../../testing/test-database.ts'
-import type { Hub, Person } from '../identity/test-hub.ts'
+import type { Hub, Person } from '../../testing/test-hub.ts'
 import {
   ANA_OWNER,
   BRUNO,
@@ -35,8 +36,7 @@ import {
   PASSWORD,
   personOn,
   post,
-} from '../identity/test-hub.ts'
-import { memberOn, plantCompany } from '../identity/test-library.ts'
+} from '../../testing/test-hub.ts'
 import { isOAuth } from './apps.ts'
 import { sealTokens } from './tokens.ts'
 

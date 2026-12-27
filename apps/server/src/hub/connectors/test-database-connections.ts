@@ -3,9 +3,17 @@ import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { fakeBridges } from '../../infra/cloudflare/test-cloudflare-bridges.ts'
 import { parseSealKeys } from '../../infra/crypto/seal.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { ANA_OWNER, BRUNO, CARLA, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
-import { memberOn, plantCompany } from '../identity/test-library.ts'
+import { memberOn, plantCompany } from '../../platform/identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import {
+  ANA_OWNER,
+  BRUNO,
+  CARLA,
+  call,
+  hubWithLog,
+  personOn,
+  post,
+} from '../../testing/test-hub.ts'
 import { reseal } from './reseal.ts'
 
 export const PASSWORD_SENTINEL = 'sentinela-senha-9f3'

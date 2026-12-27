@@ -11,8 +11,8 @@ import {
   Role,
 } from '@conexus/contracts'
 import { z } from 'zod'
-import type { Principal } from '../access/public.ts'
-import { principalFor } from '../access/public.ts'
+import type { Principal } from '../../modules/access/index.ts'
+import { principalFor } from '../../modules/access/index.ts'
 import type { WriteRequest } from './public.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'

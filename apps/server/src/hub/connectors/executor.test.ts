@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { sankhyaFake } from '@conexus/connectors/testing'
-import { hubWithLog } from '../identity/test-hub.ts'
+import { hubWithLog } from '../../testing/test-hub.ts'
 import { connectionsOn, linkSankhya, testOf } from './test-connections.ts'
 
 /** The program's own fetch, taken before any test replaces the global one. */

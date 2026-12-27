@@ -2,9 +2,9 @@ import { NETWORK_LIMITS } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, foreignKey, primaryKey, text, unique, uuid } from 'drizzle-orm/pg-core'
-import { policy } from '../../hub/identity/public.ts'
-import { company, member, user } from '../../hub/identity/public-tables.ts'
 import { COMPANY_ROW, SCOPE_ROLES } from '../../infra/database/database.ts'
+import { policy } from '../../platform/identity/index.ts'
+import { company, member, user } from '../../platform/identity/public-schema.ts'
 import { builder, instant, OWN } from '../schema/public.ts'
 
 const REASON_MAX = sql.raw(String(NETWORK_LIMITS.reason))

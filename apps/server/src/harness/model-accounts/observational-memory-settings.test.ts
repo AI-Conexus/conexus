@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { call } from '../../hub/identity/test-hub.ts'
-import { codeOf } from '../../hub/identity/test-library.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { call } from '../../testing/test-hub.ts'
 import { company, connect } from './test-defaults.ts'
 
 const MODEL = 'openai/gpt-5.6-luna'

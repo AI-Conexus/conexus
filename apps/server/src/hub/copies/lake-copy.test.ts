@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { ConnectionId } from '@conexus/contracts'
-import { codeOf } from '../identity/test-library.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import {
   counts,
   DAILY,

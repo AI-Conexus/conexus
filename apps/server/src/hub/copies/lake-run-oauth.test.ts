@@ -9,6 +9,8 @@ import { CompanyId, ConnectionId } from '@conexus/contracts'
 import { z } from 'zod'
 import { testAws } from '../../infra/aws/test-aws.ts'
 import { awsServer } from '../../infra/aws/test-aws-server.ts'
+import { plantCompany } from '../../platform/identity/test-library.ts'
+import { ANA_OWNER, hubWithLog, personOn } from '../../testing/test-hub.ts'
 import {
   completeOf,
   consentAt,
@@ -18,8 +20,6 @@ import {
   startOf,
   testOf,
 } from '../connectors/test-connections.ts'
-import { ANA_OWNER, hubWithLog, personOn } from '../identity/test-hub.ts'
-import { plantCompany } from '../identity/test-library.ts'
 import { plantCopy, queued, runsOn, sentOf, specOf, testClock } from './test-lake-run.ts'
 
 type Token = {

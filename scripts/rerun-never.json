@@ -1,18 +1,18 @@
 {
   "files": [
     "apps/server/src/harness/model-accounts/openai/sign-in-refusals.test.ts",
-    "apps/server/src/hub/access/conformance.test.ts",
-    "apps/server/src/hub/access/data-grants-concurrent.test.ts",
-    "apps/server/src/hub/access/data-grants-place.test.ts",
-    "apps/server/src/hub/access/data-grants.test.ts",
-    "apps/server/src/hub/access/granted-reach.test.ts",
-    "apps/server/src/hub/access/isolation-access.test.ts",
-    "apps/server/src/hub/access/principal.test.ts",
-    "apps/server/src/hub/access/tables.test.ts",
+    "apps/server/src/modules/access/conformance.test.ts",
+    "apps/server/src/modules/access/data-grants-concurrent.test.ts",
+    "apps/server/src/modules/access/data-grants-place.test.ts",
+    "apps/server/src/modules/access/data-grants.test.ts",
+    "apps/server/src/modules/access/granted-reach.test.ts",
+    "apps/server/src/modules/access/isolation-access.test.ts",
+    "apps/server/src/modules/access/principal.test.ts",
+    "apps/server/src/modules/access/tables.test.ts",
     "apps/server/src/hub/apps/app-access-journey.test.ts",
     "apps/server/src/hub/apps/company-app-tables.test.ts",
     "apps/server/src/hub/apps/read-notice.test.ts",
-    "apps/server/src/hub/audit/routes.test.ts",
+    "apps/server/src/platform/audit/routes.test.ts",
     "apps/server/src/hub/connectors/connections-oauth-logs.test.ts",
     "apps/server/src/hub/connectors/hubspot-door.test.ts",
     "apps/server/src/hub/connectors/app-preview-role.test.ts",
@@ -32,12 +32,12 @@
     "apps/server/src/hub/data/record.test.ts",
     "apps/server/src/hub/data/reads.test.ts",
     "apps/server/src/hub/data/routes.test.ts",
-    "apps/server/src/hub/identity/access-declared.test.ts",
-    "apps/server/src/hub/identity/door.test.ts",
-    "apps/server/src/hub/identity/edit-cases.test.ts",
-    "apps/server/src/hub/identity/isolation-teams.test.ts",
-    "apps/server/src/hub/identity/library-isolation.test.ts",
-    "apps/server/src/hub/identity/write-declared.test.ts",
+    "apps/server/src/platform/identity/access-declared.test.ts",
+    "apps/server/src/platform/identity/door.test.ts",
+    "apps/server/src/platform/identity/edit-cases.test.ts",
+    "apps/server/src/platform/identity/isolation-teams.test.ts",
+    "apps/server/src/platform/identity/library-isolation.test.ts",
+    "apps/server/src/platform/identity/write-declared.test.ts",
     "apps/server/src/hub/projects/app-access-backfill.test.ts",
     "apps/server/src/hub/projects/app-access-races.test.ts",
     "apps/server/src/hub/projects/app-access-change.test.ts",
@@ -335,195 +335,195 @@
       "name": "a empresa lê e grava as quatro tabelas da sua cópia, e de nenhuma outra"
     },
     {
-      "file": "apps/server/src/hub/identity/companies.test.ts",
+      "file": "apps/server/src/platform/identity/companies.test.ts",
       "name": "fora: o membro"
     },
     {
-      "file": "apps/server/src/hub/identity/companies.test.ts",
+      "file": "apps/server/src/platform/identity/companies.test.ts",
       "name": "fora: o operador"
     },
     {
-      "file": "apps/server/src/hub/identity/companies.test.ts",
+      "file": "apps/server/src/platform/identity/companies.test.ts",
       "name": "um convite vencido fica em"
     },
     {
-      "file": "apps/server/src/hub/identity/database-down.test.ts",
+      "file": "apps/server/src/platform/identity/database-down.test.ts",
       "name": "banco fora"
     },
     {
-      "file": "apps/server/src/hub/identity/developer.test.ts",
+      "file": "apps/server/src/platform/identity/developer.test.ts",
       "name": "o desenvolvedor"
     },
     {
-      "file": "apps/server/src/hub/identity/developer.test.ts",
+      "file": "apps/server/src/platform/identity/developer.test.ts",
       "name": "o que a pessoa pode"
     },
     {
-      "file": "apps/server/src/hub/identity/first-person-rows.test.ts",
+      "file": "apps/server/src/platform/identity/first-person-rows.test.ts",
       "name": "id vazio"
     },
     {
-      "file": "apps/server/src/hub/identity/first-person.test.ts",
+      "file": "apps/server/src/platform/identity/first-person.test.ts",
       "name": "ao mesmo tempo"
     },
     {
-      "file": "apps/server/src/hub/identity/first-person.test.ts",
+      "file": "apps/server/src/platform/identity/first-person.test.ts",
       "name": "com a pessoa ainda sem senha"
     },
     {
-      "file": "apps/server/src/hub/identity/identity.test.ts",
+      "file": "apps/server/src/platform/identity/identity.test.ts",
       "name": "limite: a 11ª tentativa"
     },
     {
-      "file": "apps/server/src/hub/identity/invitation-link.test.ts",
+      "file": "apps/server/src/platform/identity/invitation-link.test.ts",
       "name": "o link com a sessão do convidado"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "convidar: o administrador pedindo dono"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "convidar: o membro, ou quem é de outra empresa, 404 e nenhuma linha"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "de novo com a mesma chave: depois do correio fora"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "de novo: a mesma chave"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "de novo: o anterior com um id fora de forma"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "de novo: o anterior vencido"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "limite: com 100 vivos"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "limite: com 100 vivos atrás de 100 vencidos"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "limite: com 99 vivos"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "limite: o 11º convite"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "renovar: o administrador renovando o convite de um dono"
     },
     {
-      "file": "apps/server/src/hub/identity/invitations.test.ts",
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
       "name": "renovar: o prazo novo do plugin cai|renovar: o administrador renovando o convite de um dono"
     },
     {
-      "file": "apps/server/src/hub/identity/member-profile.test.ts",
+      "file": "apps/server/src/platform/identity/member-profile.test.ts",
       "name": "cargo e área: o dono e o administrador gravam os de outro membro, e cada um vê o que pode"
     },
     {
-      "file": "apps/server/src/hub/identity/member-profile.test.ts",
+      "file": "apps/server/src/platform/identity/member-profile.test.ts",
       "name": "cargo e área: quem não pode mudar papel recebe NOT_IN_ROLE ao gravar os de outro, e nada muda"
     },
     {
-      "file": "apps/server/src/hub/identity/member-profile.test.ts",
+      "file": "apps/server/src/platform/identity/member-profile.test.ts",
       "name": "cargo e área: quem é de outra empresa, quem não é membro e quem não entrou recebem a recusa da tabela"
     },
     {
-      "file": "apps/server/src/hub/identity/memberships.test.ts",
+      "file": "apps/server/src/platform/identity/memberships.test.ts",
       "name": "papel: cada célula"
     },
     {
-      "file": "apps/server/src/hub/identity/memberships.test.ts",
+      "file": "apps/server/src/platform/identity/memberships.test.ts",
       "name": "quem tira quem"
     },
     {
-      "file": "apps/server/src/hub/identity/nickname.test.ts",
+      "file": "apps/server/src/platform/identity/nickname.test.ts",
       "name": "apelido: administrador, membro e quem é de outra empresa recebem 404 \\(S10\\)"
     },
     {
-      "file": "apps/server/src/hub/identity/nickname.test.ts",
+      "file": "apps/server/src/platform/identity/nickname.test.ts",
       "name": "apelido: duas escolhas juntas"
     },
     {
-      "file": "apps/server/src/hub/identity/nickname.test.ts",
+      "file": "apps/server/src/platform/identity/nickname.test.ts",
       "name": "apelido: o dono escolhe uma vez"
     },
     {
-      "file": "apps/server/src/hub/identity/nickname.test.ts",
+      "file": "apps/server/src/platform/identity/nickname.test.ts",
       "name": "apelido: tomado por outra empresa 409, reservado 422, fora da forma 400"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "fora: o serviço com erro"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "fora: sem resposta"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "link primeiro"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "vazada em PUT"
     },
     {
-      "file": "apps/server/src/hub/identity/password-check.test.ts",
+      "file": "apps/server/src/platform/identity/password-check.test.ts",
       "name": "vazada no convite"
     },
     {
-      "file": "apps/server/src/hub/identity/password-recovery.test.ts",
+      "file": "apps/server/src/platform/identity/password-recovery.test.ts",
       "name": "correio: o e-mail sai"
     },
     {
-      "file": "apps/server/src/hub/identity/password-recovery.test.ts",
+      "file": "apps/server/src/platform/identity/password-recovery.test.ts",
       "name": "limite: o quarto"
     },
     {
-      "file": "apps/server/src/hub/identity/password-recovery.test.ts",
+      "file": "apps/server/src/platform/identity/password-recovery.test.ts",
       "name": "pedido: 202 vazio"
     },
     {
-      "file": "apps/server/src/hub/identity/password-recovery.test.ts",
+      "file": "apps/server/src/platform/identity/password-recovery.test.ts",
       "name": "sessões: trocar a senha"
     },
     {
-      "file": "apps/server/src/hub/identity/password-write.test.ts",
+      "file": "apps/server/src/platform/identity/password-write.test.ts",
       "name": "as escritas do convite recusam"
     },
     {
-      "file": "apps/server/src/hub/identity/password-write.test.ts",
+      "file": "apps/server/src/platform/identity/password-write.test.ts",
       "name": "senha que não grava"
     },
     {
-      "file": "apps/server/src/hub/identity/session.test.ts",
+      "file": "apps/server/src/platform/identity/session.test.ts",
       "name": "prazo total"
     },
     {
-      "file": "apps/server/src/hub/identity/session.test.ts",
+      "file": "apps/server/src/platform/identity/session.test.ts",
       "name": "sair falha"
     },
     {
-      "file": "apps/server/src/hub/identity/session.test.ts",
+      "file": "apps/server/src/platform/identity/session.test.ts",
       "name": "versão anterior"
     },
     {
-      "file": "apps/server/src/hub/identity/sign-up.test.ts",
+      "file": "apps/server/src/platform/identity/sign-up.test.ts",
       "name": "apagar só pela Central"
     },
     {
-      "file": "apps/server/src/hub/identity/sign-up.test.ts",
+      "file": "apps/server/src/platform/identity/sign-up.test.ts",
       "name": "empresa só pela Central"
     },
     {
@@ -531,47 +531,47 @@
       "name": "a empresa lê a sua linha"
     },
     {
-      "file": "apps/server/src/hub/notifications/notifications.test.ts",
+      "file": "apps/server/src/platform/notifications/notifications.test.ts",
       "name": "quem não é da empresa"
     },
     {
-      "file": "apps/server/src/hub/notifications/tables.test.ts",
+      "file": "apps/server/src/platform/notifications/tables.test.ts",
       "name": "a política"
     },
     {
-      "file": "apps/server/src/hub/operations/client-deletion-database.test.ts",
+      "file": "apps/server/src/platform/operations/client-deletion-database.test.ts",
       "name": "com banco: o Neon apaga o id e todo final -<id>, cx-<id> incluído; saem tudo da 5, os Projetos e o banco; a outra empresa fica"
     },
     {
-      "file": "apps/server/src/hub/operations/client-deletion-database.test.ts",
+      "file": "apps/server/src/platform/operations/client-deletion-database.test.ts",
       "name": "exclusão em andamento: o Neon fora"
     },
     {
-      "file": "apps/server/src/hub/operations/client-deletion.test.ts",
+      "file": "apps/server/src/platform/operations/client-deletion.test.ts",
       "name": "apagar: concorrência com o link"
     },
     {
-      "file": "apps/server/src/hub/operations/client-reads.test.ts",
+      "file": "apps/server/src/platform/operations/client-reads.test.ts",
       "name": "corrigir: aguardando dá 200 com a revisão \\+1 e o nome novo no convite; revisão velha, 412 CLIENT_STALE; CNPJ de outro, 409 CLIENT_EXISTS; ativo, 409 CLIENT_ACTIVE"
     },
     {
-      "file": "apps/server/src/hub/operations/client-reads.test.ts",
+      "file": "apps/server/src/platform/operations/client-reads.test.ts",
       "name": "corrigir: contra a renovação do convite de dono"
     },
     {
-      "file": "apps/server/src/hub/operations/clients.test.ts",
+      "file": "apps/server/src/platform/operations/clients.test.ts",
       "name": "a chave"
     },
     {
-      "file": "apps/server/src/hub/operations/clients.test.ts",
+      "file": "apps/server/src/platform/operations/clients.test.ts",
       "name": "recusas"
     },
     {
-      "file": "apps/server/src/hub/operations/clients.test.ts",
+      "file": "apps/server/src/platform/operations/clients.test.ts",
       "name": "sem membro"
     },
     {
-      "file": "apps/server/src/hub/operations/owner-invitation.test.ts",
+      "file": "apps/server/src/platform/operations/owner-invitation.test.ts",
       "name": "empresa ativa"
     },
     {

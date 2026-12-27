@@ -4,7 +4,7 @@ import { CompanyId, PersonId } from '@conexus/contracts'
 import { RequestContext } from '@mastra/core/request-context'
 import { company, connect, queueDeps } from '../harness/model-accounts/test-defaults.ts'
 import { resourceIdOf } from '../hub/conversations/public.ts'
-import { call } from '../hub/identity/test-hub.ts'
+import { call } from '../testing/test-hub.ts'
 import { AUTO, FOLLOW, hubModels } from './index.ts'
 
 const SONNET = 'anthropic/claude-sonnet-4-6'

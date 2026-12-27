@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import { CompanyId } from '@conexus/contracts'
-import { CARLA, post } from '../../../hub/identity/test-hub.ts'
-import { codeOf, memberOn, plantCompany } from '../../../hub/identity/test-library.ts'
 import { testOpened } from '../../../infra/crypto/test-seal.ts'
+import { codeOf, memberOn, plantCompany } from '../../../platform/identity/test-library.ts'
+import { CARLA, post } from '../../../testing/test-hub.ts'
 import { ACCESS, ACCOUNT_ID, REFRESH, USER_CODE } from '../../../testing/test-openai-codex.ts'
 import { opened } from './test-sign-in.ts'
 

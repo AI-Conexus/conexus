@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FAILURES } from '@conexus/contracts'
-import type { Person } from '../identity/test-hub.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { changeRoleOf, codeOf, removeMemberOf } from '../identity/test-library.ts'
+import { changeRoleOf, codeOf, removeMemberOf } from '../../platform/identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import { projectPeople } from './test-project-people.ts'
 
 type World = Awaited<ReturnType<typeof projectPeople>>

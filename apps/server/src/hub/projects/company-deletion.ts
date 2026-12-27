@@ -5,7 +5,7 @@ import type { FailureLog } from '../../infra/failure.ts'
 import { Failure } from '../../infra/failure.ts'
 import type { NeonProjects } from '../../infra/neon/neon.ts'
 import { NeonProjectId } from '../../infra/neon/neon.ts'
-import type { OperatorProof } from '../identity/public.ts'
+import type { OperatorProof } from '../../platform/identity/index.ts'
 import { companyDatabase, project } from './tables.ts'
 
 type Of = { admitted: OperatorProof; companyId: CompanyId }

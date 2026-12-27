@@ -1,12 +1,12 @@
 import type { CompanyId, Person, SignInKind, StateOf, setAccountKinds } from '@conexus/contracts'
 import { SignInKind as SignInKindSchema } from '@conexus/contracts'
 import { and, eq, notInArray } from 'drizzle-orm'
-import type { IdentityPorts, OperatorProof } from '../../hub/identity/public.ts'
 import type { Database, ReadTx } from '../../infra/database/database.ts'
 import { transactionLock } from '../../infra/database/database.ts'
 import type { Edit } from '../../infra/edit/edit.ts'
 import { asSent, noRule } from '../../infra/edit/edit.ts'
 import { Failure } from '../../infra/failure.ts'
+import type { IdentityPorts, OperatorProof } from '../../platform/identity/index.ts'
 import { companyAccountKind } from './tables.ts'
 
 type Deps = { database: Database; identity: IdentityPorts }

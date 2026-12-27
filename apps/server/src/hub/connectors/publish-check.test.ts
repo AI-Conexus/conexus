@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, PersonId, ProjectId } from '@conexus/contracts'
-import { grantsOf } from '../access/test-grants.ts'
-import { personOf } from '../identity/public.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { memberOn } from '../identity/test-library.ts'
+import { grantsOf } from '../../modules/access/test-grants.ts'
+import { personOf } from '../../platform/identity/index.ts'
+import { memberOn } from '../../platform/identity/test-library.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from './test-connections.ts'
 
 const DECLARED = [{ connector: 'mercado-livre', operations: ['pedidos'] }]

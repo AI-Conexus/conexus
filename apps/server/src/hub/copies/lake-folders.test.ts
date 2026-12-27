@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { call, personOn, post } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { grantsOf, NO_LAKE } from '../../modules/access/test-grants.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { call, personOn, post } from '../../testing/test-hub.ts'
 import { DAILY, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 
 async function foldersOn(t: TestContext) {

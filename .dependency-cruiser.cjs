@@ -87,7 +87,7 @@ module.exports = {
         'The access door reads the owners through the ports main.ts hands it (AccessSources), never by import.',
       severity: 'error',
       from: {
-        path: `${SERVER}/(hub|platform)/access/`,
+        path: `${SERVER}/modules/access/`,
         pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER],
       },
       // A foreign key's table object comes by public-tables.ts, which only a tables.ts imports (below).
@@ -118,7 +118,7 @@ module.exports = {
       },
       to: {
         path: `${SERVER}/`,
-        pathNot: `${SERVER}/(infra|(hub|platform)/identity|(hub|modules)/ontology)/`,
+        pathNot: `${SERVER}/(infra|platform/identity|(hub|modules)/ontology)/`,
       },
     },
     {
@@ -166,6 +166,22 @@ module.exports = {
       severity: 'error',
       from: { path: `${INFRA}/` },
       to: { path: `${SUBJECTS}/` },
+    },
+    {
+      name: 'platform-does-not-import-module',
+      comment:
+        'C7: platform/ is what every module uses, so it imports none of them, not even a table for a foreign key. The files named here are debt: the list only shrinks.',
+      severity: 'error',
+      from: {
+        path: `${SERVER}/platform/`,
+        pathNot: [
+          `${SERVER}/.*\\.test\\.tsx?$`,
+          TEST_HELPER,
+          `${SERVER}/platform/notifications/(treatment-notices|connection-notices|notifications|schema)\\.ts$`,
+          `${SERVER}/platform/operations/(clients|index)\\.ts$`,
+        ],
+      },
+      to: { path: `${SERVER}/(hub|modules)/` },
     },
     {
       name: 'program-imports-program-by-name',

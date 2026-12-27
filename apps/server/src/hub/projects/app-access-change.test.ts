@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { call } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { call } from '../../testing/test-hub.ts'
 import { accessBody, appCompany } from './test-app-company.ts'
 
 test('um membro entra num app sem papéis com o papel nulo, e quem tem todos os papéis ganha um', async (t) => {

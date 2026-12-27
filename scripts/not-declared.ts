@@ -16,7 +16,7 @@ const operations = Object.values(api).flatMap((value): Operation[] =>
 )
 
 function shrink(file: string, still: (operation: Operation) => boolean, what: string): void {
-  const path = join(import.meta.dirname, '../apps/server/src/hub/identity', file)
+  const path = join(import.meta.dirname, '../apps/server/src/platform/identity', file)
   const bare = operations
     .filter(still)
     .map(({ id }) => id)

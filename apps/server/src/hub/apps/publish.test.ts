@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf, memberOn } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
-import { CARLA, call, personOn, post } from '../identity/test-hub.ts'
-import { codeOf, memberOn } from '../identity/test-library.ts'
+import { CARLA, call, personOn, post } from '../../testing/test-hub.ts'
 import { companyForVersions, folder, listed, plantLakeTable, send } from './test-versions.ts'
 
 function versionOf(response: { json(): unknown }) {

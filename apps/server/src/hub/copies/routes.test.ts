@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import * as contract from '@conexus/contracts'
-import { call, post } from '../identity/test-hub.ts'
-import { codeOf, companyOn } from '../identity/test-library.ts'
+import { codeOf, companyOn } from '../../platform/identity/test-library.ts'
+import { call, post } from '../../testing/test-hub.ts'
 
 type Route = readonly [method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string]
 

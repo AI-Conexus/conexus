@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
+import { codeOf, memberOn } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
-import { ANA_OWNER, BRUNO } from '../identity/test-hub.ts'
-import { codeOf, memberOn } from '../identity/test-library.ts'
+import { ANA_OWNER, BRUNO } from '../../testing/test-hub.ts'
 import { OF_NOTAS, refusalOf, tableOf, treatmentOn } from './test-treatment.ts'
 
 test('propor: o modelo e a versão 1, com as tabelas que o SQL lê, sem rodar nada', async (t) => {

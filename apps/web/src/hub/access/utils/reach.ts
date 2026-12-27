@@ -12,7 +12,7 @@ import type {
 } from '@conexus/contracts'
 import { folderOf, stepsOf } from '../../../platform/lake-folders.ts'
 
-// The web's copy of the server's rule of what a mark holds (`apps/server/src/hub/identity/lake-reach.ts`,
+// The web's copy of the server's rule of what a mark holds (`apps/server/src/platform/identity/lake-reach.ts`,
 // `holds`), which `apps/web` may not import; reach.test.ts runs the server's own cases against it.
 
 /** A place of the lake, as the contract names it. */

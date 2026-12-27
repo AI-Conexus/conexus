@@ -7,7 +7,7 @@ import type { FailureLog } from '../../infra/failure.ts'
 import { Failure } from '../../infra/failure.ts'
 import type { NeonProject, NeonProjects } from '../../infra/neon/neon.ts'
 import { companyProjectName, NEON_PREPARE_BUDGET_MS, NeonProjectId } from '../../infra/neon/neon.ts'
-import type { IdentityPorts } from '../identity/public.ts'
+import type { IdentityPorts } from '../../platform/identity/index.ts'
 import { companyDatabase } from './tables.ts'
 
 /** Past the `find` and `create` the holder makes, so a claim outlives the calls that hold it (docs/reference/boundaries.md). */

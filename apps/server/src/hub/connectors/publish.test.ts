@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { call } from '../identity/test-hub.ts'
+import { call } from '../../testing/test-hub.ts'
 import { appCalls } from './test-app-calls.ts'
 
 async function published(on: Awaited<ReturnType<typeof appCalls>>) {

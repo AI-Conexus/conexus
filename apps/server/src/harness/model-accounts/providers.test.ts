@@ -12,7 +12,7 @@ test('os fornecedores por chave são só os do critério 1, por nome, e importar
   t.after(() => {
     globalThis.fetch = original
   })
-  const { ANA_OWNER, call, hubOn, personOn } = await import('../../hub/identity/test-hub.ts')
+  const { ANA_OWNER, call, hubOn, personOn } = await import('../../testing/test-hub.ts')
   const hub = await hubOn(t)
   const ana = await personOn(hub, ANA_OWNER)
   const answer = await call(hub, ana, 'GET', '/api/model-providers')
@@ -52,7 +52,7 @@ test('os fornecedores por chave são só os do critério 1, por nome, e importar
 type Listed = { id: string; models: { id: string; efforts: string[] }[] }
 
 test('cada modelo com os níveis de raciocínio que aceita; sem dado de raciocínio do Mastra, só "Desligado"', async (t) => {
-  const { ANA_OWNER, call, hubOn, personOn } = await import('../../hub/identity/test-hub.ts')
+  const { ANA_OWNER, call, hubOn, personOn } = await import('../../testing/test-hub.ts')
   const hub = await hubOn(t)
   const ana = await personOn(hub, ANA_OWNER)
   const { providers }: { providers: Listed[] } = Object(
@@ -90,7 +90,7 @@ test('cada modelo com os níveis de raciocínio que aceita; sem dado de raciocí
 })
 
 test('o seletor lista só os modelos que conversam: sem os aposentados pelo Mastra nem os de imagem, voz, embedding ou tempo real', async (t) => {
-  const { ANA_OWNER, call, hubOn, personOn } = await import('../../hub/identity/test-hub.ts')
+  const { ANA_OWNER, call, hubOn, personOn } = await import('../../testing/test-hub.ts')
   const hub = await hubOn(t)
   const ana = await personOn(hub, ANA_OWNER)
   const { providers }: { providers: Listed[] } = Object(
@@ -139,7 +139,7 @@ const CHAT_FAMILIES =
   /vision|omni|inkling|hermes|nousresearch|sonar-pro-search|gpt-(4o(-mini)?|5)-search(-api)?|relace-search|diffusiongemma|musica|riva-translate|humain-m3-research-preview/i
 
 test('em todo fornecedor por chave, um nome que sugere mídia, voz, embedding ou tempo real fica fora, ou é uma família de conversa lida', async (t) => {
-  const { ANA_OWNER, call, hubOn, personOn } = await import('../../hub/identity/test-hub.ts')
+  const { ANA_OWNER, call, hubOn, personOn } = await import('../../testing/test-hub.ts')
   const hub = await hubOn(t)
   const ana = await personOn(hub, ANA_OWNER)
   const { providers }: { providers: Listed[] } = Object(

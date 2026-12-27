@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
-import { CARLA, personOn } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { CARLA, personOn } from '../../testing/test-hub.ts'
 import {
   createLake,
   deleteLake,

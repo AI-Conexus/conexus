@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DataRuns, LakeTableName } from '@conexus/contracts'
-import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
-import { personOn } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
+import { grantsOf, NO_LAKE } from '../../modules/access/test-grants.ts'
+import { codeOf, plantCompany } from '../../platform/identity/test-library.ts'
+import { personOn } from '../../testing/test-hub.ts'
 import { lakeCopyOn, NOTAS, PARCEIROS, PRODUTOS } from './test-lake-copy.ts'
 import {
   countedHours,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf, removeMemberOf } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
-import { codeOf, removeMemberOf } from '../identity/test-library.ts'
 import { projectPeople } from './test-project-people.ts'
 
 test('Dora tira Bia enquanto Rui tira Dora: as duas se ordenam na linha do Projeto, e a que perdeu recebe 404', async (t) => {

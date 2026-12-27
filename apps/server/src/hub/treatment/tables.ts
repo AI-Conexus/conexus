@@ -16,7 +16,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
-import { ADMINISTRATOR, policy } from '../identity/public.ts'
+import { ADMINISTRATOR, policy } from '../../platform/identity/index.ts'
 
 export const treatment = pgSchema('treatment')
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
-import { call } from '../identity/test-hub.ts'
+import { call } from '../../testing/test-hub.ts'
 import { companyForVersions, send } from './test-versions.ts'
 
 test('tirada no meio', async (t) => {

@@ -4,8 +4,8 @@ import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { createStep, createWorkflow } from '@mastra/core/workflows'
 import { z } from 'zod'
-import { hubWithLog } from '../hub/identity/test-hub.ts'
 import { createTestDatabase, silent } from '../testing/test-database.ts'
+import { hubWithLog } from '../testing/test-hub.ts'
 import {
   createMastra,
   createMastraStorage,

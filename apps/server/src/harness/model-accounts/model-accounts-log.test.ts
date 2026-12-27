@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../../hub/identity/test-hub.ts'
-import { plantCompany } from '../../hub/identity/test-library.ts'
+import { plantCompany } from '../../platform/identity/test-library.ts'
 import { serveEnvironment, TEST_ORIGIN } from '../../testing/test-database.ts'
+import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../../testing/test-hub.ts'
 import { spawnHub } from '../../testing/test-hub-process.ts'
 
 const KEY = 'sk-planted-7b1e4c9d2a6f-key-never-printed-Zz91'

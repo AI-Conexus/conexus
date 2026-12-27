@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { call } from '../../hub/identity/test-hub.ts'
+import { call } from '../../testing/test-hub.ts'
 import { company, connect } from './test-defaults.ts'
 
 const SONNET_NEW = 'anthropic/claude-sonnet-5-5'

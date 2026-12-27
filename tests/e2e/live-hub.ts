@@ -15,8 +15,6 @@ import { hashPassword } from 'better-auth/crypto'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { createCompanyPostgres } from '../../apps/server/src/hub/apps/postgres/company-postgres.ts'
 import { pgTransport } from '../../apps/server/src/hub/apps/postgres/test-company-postgres.ts'
-import { createIdentity } from '../../apps/server/src/hub/identity/public.ts'
-import { createStatus } from '../../apps/server/src/hub/status/public.ts'
 import { createAws, subjectPortsOf } from '../../apps/server/src/infra/aws/aws.ts'
 import { testAws } from '../../apps/server/src/infra/aws/test-aws.ts'
 import { awsServer } from '../../apps/server/src/infra/aws/test-aws-server.ts'
@@ -28,6 +26,8 @@ import { createMail } from '../../apps/server/src/infra/mail/mail.ts'
 import { createNeonProjects } from '../../apps/server/src/infra/neon/neon.ts'
 import { neonServer } from '../../apps/server/src/infra/neon/test-neon.ts'
 import { createEdgeHub, createHub, subjectsOf } from '../../apps/server/src/main.ts'
+import { createIdentity } from '../../apps/server/src/platform/identity/index.ts'
+import { createStatus } from '../../apps/server/src/platform/status/index.ts'
 import {
   createTestDatabase,
   TEST_ORIGIN,

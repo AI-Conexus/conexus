@@ -14,8 +14,8 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
-import { ADMINISTRATOR, policy } from '../identity/public.ts'
-import { member } from '../identity/public-tables.ts'
+import { ADMINISTRATOR, policy } from '../../platform/identity/index.ts'
+import { member } from '../../platform/identity/public-schema.ts'
 
 const { invitationId } = scoped
 

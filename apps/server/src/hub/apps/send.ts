@@ -15,7 +15,7 @@ import type { CloudflareApps, WorkerFile } from '../../infra/cloudflare/cloudfla
 import type { CommandTx, DatabaseUrl, ReadTx, Scope } from '../../infra/database/database.ts'
 import { databaseFailure, memberScope } from '../../infra/database/database.ts'
 import { Failure, logFailure } from '../../infra/failure.ts'
-import type { IdentityPorts, MemberProof } from '../identity/public.ts'
+import type { IdentityPorts, MemberProof } from '../../platform/identity/index.ts'
 import type { RecordAppRead } from './app-data-record.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import { migrateApp, openAppDatabase } from './app-database.ts'

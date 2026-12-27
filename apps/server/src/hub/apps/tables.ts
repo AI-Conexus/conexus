@@ -17,8 +17,8 @@ import {
   unique,
 } from 'drizzle-orm/pg-core'
 import { RUNTIME_LOGIN, SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
-import { ADMINISTRATOR, policy } from '../identity/public.ts'
-import { session } from '../identity/public-tables.ts'
+import { ADMINISTRATOR, policy } from '../../platform/identity/index.ts'
+import { session } from '../../platform/identity/public-schema.ts'
 import { project } from '../projects/public-tables.ts'
 
 // A Projeto's app opens on its own host: the Hub hands the browser a one-use pass there, and the

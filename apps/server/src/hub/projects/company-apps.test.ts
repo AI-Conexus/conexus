@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { appHostOf, HostLabel } from '@conexus/contracts'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { TEST_APPS_DOMAIN } from '../../testing/test-database.ts'
+import { CARLA, call, personOn } from '../../testing/test-hub.ts'
 import { PEDIDOS } from '../apps/test-handoff.ts'
-import { CARLA, call, personOn } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
 import { accessBody, appCompany } from './test-app-company.ts'
 
 test('"Seus apps": os apps da empresa em cuja lista a pessoa está, com o endereço', async (t) => {

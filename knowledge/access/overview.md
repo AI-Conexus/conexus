@@ -6,7 +6,7 @@ packages:
   - "@conexus/web"
   - "@conexus/contracts"
 code:
-  - apps/server/src/hub/identity/
+  - apps/server/src/platform/identity/
   - apps/web/src/hub/identity/
   - apps/server/src/infra/http/access.ts
 ---
@@ -21,15 +21,15 @@ decide from the same [role](../../docs/glossary.md#role) table ([permissions](pe
 
 ### Setup
 
-[`auth.ts`](../../apps/server/src/hub/identity/auth.ts) builds the one Better Auth instance with the
+[`auth.ts`](../../apps/server/src/platform/identity/auth.ts) builds the one Better Auth instance with the
 Drizzle adapter, e-mail and password, and these plugins: `organization`, `admin`, `haveIBeenPwned`
 and the Hub's own `conexus-invitation`. Sign-up is closed. The company is the plugin's organization,
-stored as `company`. [`organization.ts`](../../apps/server/src/hub/identity/organization.ts) holds
+stored as `company`. [`organization.ts`](../../apps/server/src/platform/identity/organization.ts) holds
 the options: only the Operations [Central](../../docs/glossary.md#central) creates or deletes a company, an invitation lives two days,
 and a new invitation cancels the pending one of the same address.
 
 The library routes everything under `/api/auth`. The Hub closes with `disabledPaths` the paths no
-screen uses; a few that no screen calls stay open or cannot be named there ([`auth-closed-paths.ts`](../../apps/server/src/hub/identity/auth-closed-paths.ts)).
+screen uses; a few that no screen calls stay open or cannot be named there ([`auth-closed-paths.ts`](../../apps/server/src/platform/identity/auth-closed-paths.ts)).
 
 ### The session
 
@@ -76,7 +76,7 @@ An invitation to use an app of the company belongs to [Projects](../../docs/glos
 ### Removing a person, changing a role, leaving
 
 Members use the library's endpoints to take a person out and to leave: `remove-member` and `leave`. Around removal and leaving, the Hub's hooks
-([`member-hooks.ts`](../../apps/server/src/hub/identity/member-hooks.ts)) release the person's
+([`member-hooks.ts`](../../apps/server/src/platform/identity/member-hooks.ts)) release the person's
 conversations, cancel the invitations they sent, take them off the lists of the company's apps and
 end their sessions there. Both get a line in the administration record (`library-record.ts`).
 A member holds one role: the Hub refuses a list.
@@ -85,7 +85,7 @@ A role changes through the Hub's own operation, for a member who may change role
 operator, from the role its author saw (412 when it changed since); the library's
 `update-member-role` is closed. The operator, who is no member, also takes a person out through the
 Hub's routes (`company-routes.ts`). Those commands, in
-[`memberships.ts`](../../apps/server/src/hub/identity/memberships.ts), write through the adapter
+[`memberships.ts`](../../apps/server/src/platform/identity/memberships.ts), write through the adapter
 under a lock on the company's row.
 
 ### The last owner
@@ -120,10 +120,10 @@ such as a member's `mayRemove` ([permissions](permissions.md)).
 
 | Part | Where |
 | --- | --- |
-| Better Auth setup, session, hooks | [`hub/identity`](../../apps/server/src/hub/identity/) (`auth.ts`, `auth-hooks.ts`, `session.ts`) |
+| Better Auth setup, session, hooks | [`platform/identity`](../../apps/server/src/platform/identity/) (`auth.ts`, `auth-hooks.ts`, `session.ts`) |
 | Who may do what | `admission.ts`, `actions.ts`, `roles.ts` in the same folder; saved queries (`readSavedQueries`, `keepSavedQueries`) are every member's, and a query marked shared reaches only the members who read some lake table |
 | Browser boundary | [`infra/http/access.ts`](../../apps/server/src/infra/http/access.ts) |
-| Tables | [`tables.ts`](../../apps/server/src/hub/identity/tables.ts) |
+| Tables | [`tables.ts`](../../apps/server/src/platform/identity/schema.ts) |
 | Screens | [`apps/web/src/hub/identity`](../../apps/web/src/hub/identity/) |
 
 ## What exists today

@@ -9,11 +9,11 @@ import type {
 import { CompanyNetworkOpen, NetworkDomain, NetworkDomainId } from '@conexus/contracts'
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import type { IdentityPorts } from '../../hub/identity/public.ts'
-import { personNameColumn } from '../../hub/identity/public.ts'
 import type { CommandTx, Database, ReadTx } from '../../infra/database/database.ts'
 import type { FailureLog } from '../../infra/failure.ts'
 import { Failure } from '../../infra/failure.ts'
+import type { IdentityPorts } from '../../platform/identity/index.ts'
+import { personNameColumn } from '../../platform/identity/index.ts'
 import { companyNetworkDomain, companyNetworkOpen, conversationNetworkDomain } from './tables.ts'
 
 const COMPANY_LIST = 'a lista de internet da empresa'

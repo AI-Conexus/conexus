@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Principal } from '../access/public.ts'
+import type { Principal } from '../../modules/access/index.ts'
 
 /** The turn a call belongs to: a uuid the Assistant's takeTurn puts on the run's context (U2). */
 export const TurnKey = z.uuid().brand('TurnKey')

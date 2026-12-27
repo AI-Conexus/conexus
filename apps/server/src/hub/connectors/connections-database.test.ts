@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
+import { chooserAt } from '../../modules/access/test-principal.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { testSealKeyLine } from '../../testing/test-database.ts'
-import { chooserAt } from '../access/test-principal.ts'
-import { call } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { call } from '../../testing/test-hub.ts'
 import { sealingWith } from './test-connections.ts'
 import {
   databasesOn,

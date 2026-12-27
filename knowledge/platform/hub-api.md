@@ -49,16 +49,16 @@ handler receives the parsed parts and the signed-in person, and returns `answer(
 ### Declared access
 
 An operation may declare `access`: the name of a member action in identity's
-[`actions.ts`](../../apps/server/src/hub/identity/actions.ts). Such an operation is served by
-`serveMember` ([`door.ts`](../../apps/server/src/hub/identity/door.ts)), not by `serve`, which
+[`actions.ts`](../../apps/server/src/platform/identity/actions.ts). Such an operation is served by
+`serveMember` ([`door.ts`](../../apps/server/src/platform/identity/door.ts)), not by `serve`, which
 refuses it at typecheck. The handler gets a `door` bound to the person, the company and that action.
 `door.write` and, for an action that holds no row, `door.read` admit and open the transaction, so
 the handler names no action. An answer given without opening the door is an
 `INTERNAL_UNEXPECTED`.
 
 The other operations still check access in their subject.
-[`access-not-declared.json`](../../apps/server/src/hub/identity/access-not-declared.json) lists
-them, and [`access-declared.test.ts`](../../apps/server/src/hub/identity/access-declared.test.ts)
+[`access-not-declared.json`](../../apps/server/src/platform/identity/access-not-declared.json) lists
+them, and [`access-declared.test.ts`](../../apps/server/src/platform/identity/access-declared.test.ts)
 fails for an operation that is neither declared nor listed. To take a migrated operation off the
 list, run `node scripts/not-declared.ts`.
 
@@ -86,7 +86,7 @@ else. A resource imports
 [`write-piece.ts`](../../apps/server/src/infra/edit/write-piece.ts) opens the piece from the request,
 and dependency-cruiser refuses another import. A `command` that writes the same rows is not held by
 any of this: review is. Each edit has its case in
-[`edit-cases.test.ts`](../../apps/server/src/hub/identity/edit-cases.test.ts): two saves from one
+[`edit-cases.test.ts`](../../apps/server/src/platform/identity/edit-cases.test.ts): two saves from one
 reading, released together.
 
 On the screen, [`use-edit.ts`](../../apps/web/src/platform/use-edit.ts) is the only maker of an
@@ -108,9 +108,9 @@ rows each hold their own draft keeps the rows that left with
 [`use-kept.ts`](../../apps/web/src/platform/use-kept.ts); a proposal of a change, a command and not
 an edit, stands above what its page shows for the same reason.
 
-[`write-not-declared.json`](../../apps/server/src/hub/identity/write-not-declared.json) lists the
+[`write-not-declared.json`](../../apps/server/src/platform/identity/write-not-declared.json) lists the
 writes still to declare, and
-[`write-declared.test.ts`](../../apps/server/src/hub/identity/write-declared.test.ts) fails for one
+[`write-declared.test.ts`](../../apps/server/src/platform/identity/write-declared.test.ts) fails for one
 neither declared nor listed. The list only shrinks: `node scripts/not-declared.ts`.
 
 ### Failures

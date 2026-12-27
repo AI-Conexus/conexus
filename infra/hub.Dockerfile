@@ -75,8 +75,8 @@ COPY apps/server apps/server
 # The lake's template: its sha-256 is the version the Hub asks CloudFormation for. The CDK stays out.
 COPY infra/aws/lake.template.json infra/aws/
 COPY --from=build /app/apps/web/dist apps/web/dist
-COPY --from=build /app/apps/server/src/hub/identity/invitation-render.mjs apps/server/src/hub/identity/invitation-render.mjs
-COPY --from=build /app/apps/server/src/hub/notifications/notification-render.mjs apps/server/src/hub/notifications/notification-render.mjs
+COPY --from=build /app/apps/server/src/platform/identity/invitation-render.mjs apps/server/src/platform/identity/invitation-render.mjs
+COPY --from=build /app/apps/server/src/platform/notifications/notification-render.mjs apps/server/src/platform/notifications/notification-render.mjs
 COPY --from=build /app/apps/server/src/hub/treatment/trino-parser.mjs apps/server/src/hub/treatment/trino-parser.mjs
 USER node
 EXPOSE 8080

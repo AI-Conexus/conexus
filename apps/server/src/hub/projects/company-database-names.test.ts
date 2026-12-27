@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { whenIdle } from '../../infra/database/test-idle.ts'
+import { plantCompany } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
-import { ANA_OWNER, hubWithLog, personOn } from '../identity/test-hub.ts'
-import { plantCompany } from '../identity/test-library.ts'
+import { ANA_OWNER, hubWithLog, personOn } from '../../testing/test-hub.ts'
 
 /**
  * A company whose ready database the Hub recorded as a Neon project of the old name, as every

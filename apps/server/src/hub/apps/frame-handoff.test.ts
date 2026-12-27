@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf, plantCompany } from '../../platform/identity/test-library.ts'
 import { TEST_ORIGIN } from '../../testing/test-database.ts'
-import type { Hub } from '../identity/test-hub.ts'
-import { CARLA, call, personOn } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
+import type { Hub } from '../../testing/test-hub.ts'
+import { CARLA, call, personOn } from '../../testing/test-hub.ts'
 import {
   browser,
   companyWithApps,

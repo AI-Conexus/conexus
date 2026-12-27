@@ -1,6 +1,6 @@
 import { ConnectorId } from '@conexus/contracts'
 import type { CommandTx } from '../../infra/database/database.ts'
-import { recordAdmin } from '../audit/public.ts'
+import { recordAdmin } from '../../platform/audit/index.ts'
 import type { OfConnection } from './rows.ts'
 
 /** The line of one connection's act, in the act's transaction. */

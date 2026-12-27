@@ -3,9 +3,9 @@ import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import type { Person } from '../identity/test-hub.ts'
-import { call, personOn } from '../identity/test-hub.ts'
-import { memberOn, removeMemberOf } from '../identity/test-library.ts'
+import { memberOn, removeMemberOf } from '../../platform/identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { call, personOn } from '../../testing/test-hub.ts'
 import { appCompany } from './test-app-company.ts'
 
 // Decision F4: who is on each published app's list from the day the list decides who opens it.

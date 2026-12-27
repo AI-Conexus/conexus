@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import type { PersonId } from '@conexus/contracts'
 import { ConversationId, OperationId, Role } from '@conexus/contracts'
-import type { Principal } from '../access/public.ts'
+import type { Principal } from '../../modules/access/index.ts'
+import { personOf } from '../../platform/identity/index.ts'
 import { TurnKey } from '../connectors/public.ts'
 import { writing } from '../connectors/test-write.ts'
-import { personOf } from '../identity/public.ts'
 import type { TurnBinding } from './public.ts'
 
 export const EMPRESAS = OperationId.parse('empresas')

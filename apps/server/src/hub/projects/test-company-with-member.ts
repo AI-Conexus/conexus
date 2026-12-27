@@ -1,5 +1,5 @@
-import { BRUNO } from '../identity/test-hub.ts'
-import { companyOn, memberOn } from '../identity/test-library.ts'
+import { companyOn, memberOn } from '../../platform/identity/test-library.ts'
+import { BRUNO } from '../../testing/test-hub.ts'
 
 /** Empresa Teste with Ana its owner and Bruno with the role given, a member's by default. */
 export async function companyWithMember(t: Parameters<typeof companyOn>[0], role = 'member') {

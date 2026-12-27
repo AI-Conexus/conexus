@@ -17,8 +17,8 @@ code:
   - apps/server/src/infra/neon/neon.ts
   - apps/server/src/hub/apps/postgres/company-postgres.ts
   - apps/server/src/infra/cloudflare/cloudflare.ts
-  - apps/server/src/hub/notifications/routes.ts
-  - apps/server/src/hub/identity/member-doors.ts
+  - apps/server/src/platform/notifications/routes.ts
+  - apps/server/src/platform/identity/member-doors.ts
   - apps/web/src/hub/notifications/api/queries.ts
   - packages/contracts/src/core/operation.ts
   - infra/compose.yaml
@@ -115,7 +115,7 @@ On the server, `serve` registers the same operation in Fastify
 ([`http.ts`](../../apps/server/src/infra/http/http.ts)). It parses the parts with the operation's
 schemas and checks the reply before it is sent:
 
-```ts title="apps/server/src/hub/notifications/routes.ts"
+```ts title="apps/server/src/platform/notifications/routes.ts"
 serve(app, listNotifications, async (input) => {
   const { person } = input
   const { companyId } = input.params
@@ -133,7 +133,7 @@ A member's operation may also declare `access`, and then `serveMember` registers
 ## A company's data is read in a scope
 
 A member's request goes through identity's doors, in
-[`member-doors.ts`](../../apps/server/src/hub/identity/member-doors.ts): identity admits the person
+[`member-doors.ts`](../../apps/server/src/platform/identity/member-doors.ts): identity admits the person
 and opens the transaction with a `Scope` from
 [`database.ts`](../../apps/server/src/infra/database/database.ts). The server's own work on a company calls
 the database with a `Scope` too. The

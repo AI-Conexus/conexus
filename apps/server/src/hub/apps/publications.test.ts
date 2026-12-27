@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, ProjectId, publishLogin } from '@conexus/contracts'
-import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { memberOn, removeMemberOf } from '../identity/test-library.ts'
+import { grantsOf, NO_LAKE } from '../../modules/access/test-grants.ts'
+import { memberOn, removeMemberOf } from '../../platform/identity/test-library.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import { companyForVersions, folder, plantLakeTable, send } from './test-versions.ts'
 
 const DORA = { name: 'Dora Reis', email: 'dora@example.test' }

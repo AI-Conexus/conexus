@@ -4,7 +4,7 @@ import type { Bridge, CloudflareBridges } from '../../infra/cloudflare/cloudflar
 import { BridgeRecord } from '../../infra/cloudflare/cloudflare-bridges.ts'
 import type { CommandTx, Database, ReadTx } from '../../infra/database/database.ts'
 import type { FailureLog } from '../../infra/failure.ts'
-import type { OperatorProof } from '../identity/public.ts'
+import type { OperatorProof } from '../../platform/identity/index.ts'
 import { databaseReach } from './tables.ts'
 
 // The one writer of `connectors.database_reach`, and the one reader that makes a `BridgeRecord` of a

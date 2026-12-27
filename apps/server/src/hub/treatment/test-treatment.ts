@@ -12,11 +12,11 @@ import { z } from 'zod'
 import { runResultKey, treatSpecKey } from '../../infra/aws/aws.ts'
 import { stateBucketName } from '../../infra/aws/aws-names.ts'
 import { TEST_ORIGIN } from '../../testing/test-database.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import { until } from '../../testing/test-until.ts'
 import type { LakeCopyOn } from '../copies/test-lake-copy.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from '../copies/test-lake-copy.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { call, post } from '../identity/test-hub.ts'
 import { TreatTaskResult, TreatTaskSpec } from './treat-task.ts'
 
 /** The inside a close test reaches past the public door (T5): the one close and the task's result. */

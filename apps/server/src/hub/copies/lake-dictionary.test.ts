@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { personOn, post } from '../../testing/test-hub.ts'
 import { linkSankhya, testOf } from '../connectors/test-connections.ts'
 import { SANKHYA_DISCOVERY, SANKHYA_GROUPS } from '../connectors/test-copy-source.ts'
-import { personOn, post } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
 import { DAILY, lakeCopyOn, NOTAS } from './test-lake-copy.ts'
 
 function modeText(mode: { kind: string; column?: string; registry?: boolean }): string {

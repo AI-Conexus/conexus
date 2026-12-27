@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { grantsOf } from '../access/test-grants.ts'
-import { call } from '../identity/test-hub.ts'
+import { grantsOf } from '../../modules/access/test-grants.ts'
+import { call } from '../../testing/test-hub.ts'
 import { companyForVersions, folder, plantLakeTable, send } from './test-versions.ts'
 
 const NOTAS = { alias: 'notas', table: 'sankhya__tgfcab', columns: ['nunota'] }

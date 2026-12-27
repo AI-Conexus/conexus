@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BRUNO, CARLA, call, personOn, post } from '../../hub/identity/test-hub.ts'
 import {
   codeOf,
   companyOn,
   memberOn,
   plantCompany,
   removeMemberOf,
-} from '../../hub/identity/test-library.ts'
+} from '../../platform/identity/test-library.ts'
+import { BRUNO, CARLA, call, personOn, post } from '../../testing/test-hub.ts'
 
 test('a company model account still names who linked it after membership ends', async (t) => {
   const { hub, ana, companyId } = await companyOn(t)

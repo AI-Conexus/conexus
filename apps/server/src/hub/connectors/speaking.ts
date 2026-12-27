@@ -1,8 +1,8 @@
 import { connectorOf } from '@conexus/connectors'
 import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import { ConnectorId, OperationId } from '@conexus/contracts'
-import type { PersonSpeaker, Speaker } from '../identity/public.ts'
-import { personOf } from '../identity/public.ts'
+import type { PersonSpeaker, Speaker } from '../../platform/identity/index.ts'
+import { personOf } from '../../platform/identity/index.ts'
 import type { NotInRole } from './read.ts'
 import type { Deps } from './rows.ts'
 

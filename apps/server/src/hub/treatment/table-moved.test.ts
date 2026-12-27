@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BRUNO, personOn } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
+import { codeOf, plantCompany } from '../../platform/identity/test-library.ts'
+import { BRUNO, personOn } from '../../testing/test-hub.ts'
 import { moveOn } from './test-table-move.ts'
 
 test('o nome que uma troca deixou leva ao nome de hoje da Silver, mesmo depois de duas trocas', async (t) => {

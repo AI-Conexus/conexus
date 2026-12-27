@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readerAt } from '../access/test-principal.ts'
+import { readerAt } from '../../modules/access/test-principal.ts'
 import { rolesWorld } from './test-company.ts'
 
 test('um erro que não é de indisponibilidade não é engolido', async (t) => {

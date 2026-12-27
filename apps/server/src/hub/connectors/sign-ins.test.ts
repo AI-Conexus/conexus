@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { REDIRECT_PATH } from '@conexus/contracts'
+import { codeOf, plantCompany } from '../../platform/identity/test-library.ts'
 import { TEST_ORIGIN } from '../../testing/test-database.ts'
-import { call, personOn } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
+import { call, personOn } from '../../testing/test-hub.ts'
 import {
   completeOf,
   consentAt,

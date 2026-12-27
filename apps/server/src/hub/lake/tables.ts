@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, pgSchema, text, timestamp } from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
-import { ADMINISTRATOR, policy } from '../identity/public.ts'
+import { ADMINISTRATOR, policy } from '../../platform/identity/index.ts'
 
 export const lake = pgSchema('lake')
 

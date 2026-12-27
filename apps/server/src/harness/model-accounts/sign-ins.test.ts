@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BRUNO, CARLA, call, post } from '../../hub/identity/test-hub.ts'
-import { codeOf, companyOn, memberOn } from '../../hub/identity/test-library.ts'
-import { demote, revokedMidway } from '../../hub/identity/test-races.ts'
+import { codeOf, companyOn, memberOn } from '../../platform/identity/test-library.ts'
+import { demote, revokedMidway } from '../../platform/identity/test-races.ts'
+import { BRUNO, CARLA, call, post } from '../../testing/test-hub.ts'
 
 test('tipo desligado: start e complete dão 422 MODEL_ACCOUNT_KIND_OFF, na fila da empresa e na pessoal', async (t) => {
   const { hub, ana, companyId } = await companyOn(t)

@@ -7,7 +7,7 @@ import type {
 } from '@conexus/contracts'
 import { LakeCopyRun, LakeTableId, LakeTableName } from '@conexus/contracts'
 import { and, desc, eq } from 'drizzle-orm'
-import { readsTable } from '../identity/public.ts'
+import { readsTable } from '../../platform/identity/index.ts'
 import { besideRounds } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import type { ProgressOf } from './lake-run-view.ts'

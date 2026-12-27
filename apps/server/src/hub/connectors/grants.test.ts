@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { listProjectConnections } from '@conexus/contracts'
-import { BRUNO, call, personOn } from '../identity/test-hub.ts'
-import { codeOf, removeMemberOf } from '../identity/test-library.ts'
+import { codeOf, removeMemberOf } from '../../platform/identity/test-library.ts'
+import { BRUNO, call, personOn } from '../../testing/test-hub.ts'
 import { appCalls } from './test-app-calls.ts'
 import { linkSankhya, testOf } from './test-connections.ts'
 

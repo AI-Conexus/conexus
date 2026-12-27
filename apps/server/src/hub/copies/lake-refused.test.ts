@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ConnectionId } from '@conexus/contracts'
 import { LakeRunId } from '@conexus/contracts'
-import { call, post } from '../identity/test-hub.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import { DAILY, lakeCopyOn, NOTAS, runsOf } from './test-lake-copy.ts'
 

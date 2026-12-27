@@ -4,15 +4,8 @@ import { after, before, mock, test } from 'node:test'
 import { InMemoryStore } from '@mastra/core/storage'
 import { hashPassword } from 'better-auth/crypto'
 import Fastify from 'fastify'
-import type { Hub } from '../hub/identity/test-hub.ts'
-import {
-  ANA_ACCOUNT,
-  hubWithLog,
-  PASSWORD,
-  read,
-  SIGN_OUT,
-  signedIn,
-} from '../hub/identity/test-hub.ts'
+import type { Hub } from '../testing/test-hub.ts'
+import { ANA_ACCOUNT, hubWithLog, PASSWORD, read, SIGN_OUT, signedIn } from '../testing/test-hub.ts'
 import { createMastra, mountStudio, studioAuth } from './index.ts'
 
 // Mastra's auth warns once, with `console.warn`, that its enterprise login runs unlicensed for local

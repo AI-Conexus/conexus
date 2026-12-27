@@ -5,10 +5,10 @@ import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { sankhyaFake } from '@conexus/connectors/testing'
+import { codeOf, plantCompany } from '../../platform/identity/test-library.ts'
 import { serveEnvironment, testSealKeyLine } from '../../testing/test-database.ts'
+import { hubWithLog, personOn } from '../../testing/test-hub.ts'
 import { startHub } from '../../testing/test-hub-process.ts'
-import { hubWithLog, personOn } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { connectionsOn, linkSankhya, sealingWith, testOf } from './test-connections.ts'
 
 function keysFile(t: TestContext, ...lines: string[]): string {

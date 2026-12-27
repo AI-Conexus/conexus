@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { LAKE_COPY_TABLES_MAX, LakeTablesOfConnection, SourceTableId } from '@conexus/contracts'
-import { call } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { call } from '../../testing/test-hub.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import {
   counts,

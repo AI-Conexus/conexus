@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { post } from '../identity/test-hub.ts'
-import { changeRoleOf, memberOn } from '../identity/test-library.ts'
-import { revokedMidway } from '../identity/test-races.ts'
+import { changeRoleOf, memberOn } from '../../platform/identity/test-library.ts'
+import { revokedMidway } from '../../platform/identity/test-races.ts'
+import { post } from '../../testing/test-hub.ts'
 import { companyWithMember } from './test-company-with-member.ts'
 
 test('criar com o papel tirado ao mesmo tempo: a empresa trava antes da admissão, a retirada espera e nada se prende (40P01)', async (t) => {

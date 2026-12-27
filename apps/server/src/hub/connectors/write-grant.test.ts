@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ConnectionId, ProjectId } from '@conexus/contracts'
-import { principalFor } from '../access/public.ts'
-import { post } from '../identity/test-hub.ts'
-import { changeRoleOf, plantCompany } from '../identity/test-library.ts'
+import { principalFor } from '../../modules/access/index.ts'
+import { changeRoleOf, plantCompany } from '../../platform/identity/test-library.ts'
+import { post } from '../../testing/test-hub.ts'
 import { linkSankhya } from './test-connections.ts'
 import { writing } from './test-write.ts'
 

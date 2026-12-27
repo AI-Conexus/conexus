@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import {
-  ANA_OWNER,
-  BRUNO,
-  call,
-  personOn,
-  post,
-  problem,
-  refusal,
-} from '../../hub/identity/test-hub.ts'
-import { codeOf, memberOn, plantCompany } from '../../hub/identity/test-library.ts'
+import { codeOf, memberOn, plantCompany } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
+import { ANA_OWNER, BRUNO, call, personOn, post, problem, refusal } from '../../testing/test-hub.ts'
 import { EDU, networkCompany } from './test-network.ts'
 
 const API = { domain: 'api.exemplo.com', reason: 'Ler o catálogo de preços' }

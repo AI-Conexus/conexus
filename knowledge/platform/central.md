@@ -6,10 +6,10 @@ packages:
   - "@conexus/web"
   - "@conexus/contracts"
 code:
-  - apps/server/src/hub/operations/
-  - apps/server/src/hub/status/
-  - apps/server/src/hub/notifications/
-  - apps/server/src/hub/audit/
+  - apps/server/src/platform/operations/
+  - apps/server/src/platform/status/
+  - apps/server/src/platform/notifications/
+  - apps/server/src/platform/audit/
   - apps/server/src/central-of.ts
   - apps/web/src/hub/operations/
   - apps/web/src/hub/status/
@@ -48,7 +48,7 @@ The operator also creates and deletes a client's lake there ([lakehouse](../lake
 
 ### The bell
 
-[`hub/notifications`](../../apps/server/src/hub/notifications/) stores the notices of treated
+[`platform/notifications`](../../apps/server/src/platform/notifications/) stores the notices of treated
 tables that held or came back and of connections that stopped, each row visible to its person only. The screen reads the list every minute while the window is
 visible, shows the unread count and marks them as read. The list has 30 a page.
 
@@ -72,7 +72,7 @@ printed (`CONNECTION_NOTICE_FAILED`) and the state stays written.
 
 ### The administration record
 
-[`hub/audit`](../../apps/server/src/hub/audit/) keeps who changed people, access, [connections](../../docs/glossary.md#connection) and
+[`platform/audit`](../../apps/server/src/platform/audit/) keeps who changed people, access, [connections](../../docs/glossary.md#connection) and
 publication. A [subject](../../docs/glossary.md#subject) calls `recordAdmin` in its own transaction, so the act and its line commit
 together. When Better Auth has already committed the act, `recordAfterLibrary` writes the line in a
 second command; if that fails, the act stands and the log says `ADMIN_ENTRY_NOT_RECORDED`.
@@ -93,10 +93,10 @@ version and the last two starts. The Central's **Estado do Hub** shows them in B
 
 | Part | Server | Screen |
 | --- | --- | --- |
-| Clients | [`hub/operations`](../../apps/server/src/hub/operations/) | [`hub/operations`](../../apps/web/src/hub/operations/) |
-| Bell | [`hub/notifications`](../../apps/server/src/hub/notifications/) | [`hub/notifications`](../../apps/web/src/hub/notifications/) |
-| Administration record | [`hub/audit`](../../apps/server/src/hub/audit/) | [`hub/data`](../../apps/web/src/hub/data/) |
-| Status | [`hub/status`](../../apps/server/src/hub/status/) | [`hub/status`](../../apps/web/src/hub/status/) |
+| Clients | [`platform/operations`](../../apps/server/src/platform/operations/) | [`hub/operations`](../../apps/web/src/hub/operations/) |
+| Bell | [`platform/notifications`](../../apps/server/src/platform/notifications/) | [`hub/notifications`](../../apps/web/src/hub/notifications/) |
+| Administration record | [`platform/audit`](../../apps/server/src/platform/audit/) | [`hub/data`](../../apps/web/src/hub/data/) |
+| Status | [`platform/status`](../../apps/server/src/platform/status/) | [`hub/status`](../../apps/web/src/hub/status/) |
 
 ## What exists today
 

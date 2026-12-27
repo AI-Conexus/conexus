@@ -11,10 +11,10 @@ import {
   ProjectId,
   REDIRECT_PATH,
 } from '@conexus/contracts'
+import { chooserAt } from '../../modules/access/test-principal.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { TEST_ORIGIN } from '../../testing/test-database.ts'
-import { chooserAt } from '../access/test-principal.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import type { WriteRequest } from './public.ts'
 import { TurnKey } from './public.ts'
 import { appsOf, completeOf, consentAt, hubspotOn, startOf, testOf } from './test-connections.ts'

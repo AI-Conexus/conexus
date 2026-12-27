@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import { memberOn, removeMemberOf } from '../../platform/identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import { companyForVersions, send } from '../apps/test-versions.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { memberOn, removeMemberOf } from '../identity/test-library.ts'
 
 // Decision F3: who is in each Projeto made before part 2 of access.
 const BACKFILL = readFile(

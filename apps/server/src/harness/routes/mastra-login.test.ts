@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { MastraAuthBetterAuth } from '@mastra/auth-better-auth'
-import { createIdentity } from '../../hub/identity/public.ts'
-import type { Hub } from '../../hub/identity/test-hub.ts'
-import { ANA_ACCOUNT, hubWithAna, signedIn } from '../../hub/identity/test-hub.ts'
-import { ageTo } from '../../hub/identity/test-session-age.ts'
 import { testMail } from '../../infra/mail/test-mail.ts'
+import { createIdentity } from '../../platform/identity/index.ts'
+import { ageTo } from '../../platform/identity/test-session-age.ts'
 import { silent, unreachableDatabase } from '../../testing/test-database.ts'
+import type { Hub } from '../../testing/test-hub.ts'
+import { ANA_ACCOUNT, hubWithAna, signedIn } from '../../testing/test-hub.ts'
 
 type Auth = Hub['auth']
 

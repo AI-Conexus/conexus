@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import type { DataReadEntry } from '@conexus/contracts'
 import { CompanyId, PersonId } from '@conexus/contracts'
+import { memberOn, plantCompany } from '../../platform/identity/test-library.ts'
 import { silent } from '../../testing/test-database.ts'
-import type { Hub, Person } from '../identity/test-hub.ts'
-import { BRUNO, CARLA, call, hubOn, personOn } from '../identity/test-hub.ts'
-import { memberOn, plantCompany } from '../identity/test-library.ts'
+import type { Hub, Person } from '../../testing/test-hub.ts'
+import { BRUNO, CARLA, call, hubOn, personOn } from '../../testing/test-hub.ts'
 import { recordRead } from './public.ts'
 
 const ANA = { name: 'Ana Lima', email: 'ana@example.test' }

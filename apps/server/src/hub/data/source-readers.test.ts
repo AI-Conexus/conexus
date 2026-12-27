@@ -11,10 +11,10 @@ import {
   ProjectId,
   SourceReader,
 } from '@conexus/contracts'
+import { memberOn } from '../../platform/identity/test-library.ts'
 import { silent } from '../../testing/test-database.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { BRUNO, call, post } from '../identity/test-hub.ts'
-import { memberOn } from '../identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { BRUNO, call, post } from '../../testing/test-hub.ts'
 import { moveOn } from '../treatment/test-table-move.ts'
 import type { TreatmentOn } from '../treatment/test-treatment.ts'
 import { plantRun } from '../treatment/test-treatment.ts'

@@ -3,7 +3,7 @@ import { HostLabel, ProjectId, projectAddressNameOf } from '@conexus/contracts'
 import { z } from 'zod'
 import type { AppsDomain } from '../../infra/config/config.ts'
 import type { ReadTx } from '../../infra/database/database.ts'
-import type { MemberProof } from '../identity/public.ts'
+import type { MemberProof } from '../../platform/identity/index.ts'
 import { addressesOf } from './hosts.ts'
 import type { AppVersionsOf } from './ports.ts'
 

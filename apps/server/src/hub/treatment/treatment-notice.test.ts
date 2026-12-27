@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { mailServer } from '../../infra/mail/test-mail.ts'
+import { bellOf } from '../../platform/notifications/test-notifications.ts'
+import type { Person } from '../../testing/test-hub.ts'
 import { until } from '../../testing/test-until.ts'
 import { COPY_TIMEZONE } from '../copies/public.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { bellOf } from '../notifications/test-notifications.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import {
   built,

@@ -3,10 +3,10 @@ import { test } from 'node:test'
 import type { LakeRunId } from '@conexus/contracts'
 import { LakeRun, LakeTableSummary } from '@conexus/contracts'
 import { z } from 'zod'
+import { codeOf, removeMemberOf } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
+import { ANA_OWNER, call, personOn } from '../../testing/test-hub.ts'
 import { until } from '../../testing/test-until.ts'
-import { ANA_OWNER, call, personOn } from '../identity/test-hub.ts'
-import { codeOf, removeMemberOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import {
   DAILY,

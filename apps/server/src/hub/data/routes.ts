@@ -9,9 +9,9 @@ import {
 import type { FastifyInstance } from 'fastify'
 import { Failure } from '../../infra/failure.ts'
 import { answer, serve } from '../../infra/http/http.ts'
-import type { Principal } from '../access/public.ts'
-import { principalFor } from '../access/public.ts'
-import { serveMember } from '../identity/public.ts'
+import type { Principal } from '../../modules/access/index.ts'
+import { principalFor } from '../../modules/access/index.ts'
+import { serveMember } from '../../platform/identity/index.ts'
 import type { ReadsDeps } from './reads.ts'
 import {
   exportDataReads as exportReads,

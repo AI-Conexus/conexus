@@ -1,13 +1,13 @@
 import { appendFileSync } from 'node:fs'
 import { FAILURES } from '@conexus/contracts'
 import { firstPersonArguments } from './first-person-arguments.ts'
-import { createIdentity, passwordLinkText } from './hub/identity/public.ts'
 import { readConfig } from './infra/config/config.ts'
 import { assertMigrated, assertRuntimeLogin, openDatabase } from './infra/database/database.ts'
 import { migrate } from './infra/database/migrate.ts'
 import { Failure } from './infra/failure.ts'
 import { bootLog } from './infra/lifecycle.ts'
 import { createMail } from './infra/mail/mail.ts'
+import { createIdentity, passwordLinkText } from './platform/identity/index.ts'
 
 export async function runMigrate(): Promise<void> {
   const config = readConfig('migrate')

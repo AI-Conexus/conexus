@@ -38,7 +38,7 @@ changes, reread the line it names.
   session once `updateAge` (60 s) has passed since the last renewal, to `expiresIn` (1800 s) from
   now. The library has no total deadline. It tests the stored expiry (`session.mjs:156`) before it
   renews, so a renewal it shortens into the past still returns the session it read.
-- **Hand-made piece.** `capAtTotalLifetime` in `apps/server/src/hub/identity/auth.ts`, the
+- **Hand-made piece.** `capAtTotalLifetime` in `apps/server/src/platform/identity/auth.ts`, the
   library's own `databaseHooks.session.update.before`. It caps a renewal's `expiresAt` at
   `createdAt` plus 8 h; the library then ends the session on its idle deadline (`session.mjs:156`).
   `createSessionReader` in `session.ts` also answers "signed out" to a session read at `createdAt`
@@ -67,7 +67,7 @@ changes, reread the line it names.
   a SQLSTATE; a refused connection carries none. `auth.handler` throws a raw query error, because
   `onAPIError: { throw: true }` keeps the router from printing it, row values and all, to stderr
   (`better-call/dist/router.mjs:94`).
-- **Hand-made piece.** `inLibrary` in `apps/server/src/hub/identity/auth.ts`. It wraps the session
+- **Hand-made piece.** `inLibrary` in `apps/server/src/platform/identity/auth.ts`. It wraps the session
   read (`session.ts`) and the route calls (`routes.ts`), mapping a failure through
   `databaseFailure` and a 5xx it cannot name, a refused connection among them, to
   `DATABASE_UNAVAILABLE`. A library command goes through `database.command`, which
@@ -85,7 +85,7 @@ changes, reread the line it names.
   `ctx.context.adapter`, the library's own connection
   (`better-auth/dist/plugins/organization/routes/crud-invites.mjs:295`), and on a failure resets the
   invitation in a second write (`:332-339`).
-- **Hand-made piece.** `libraryCommandOn` in `apps/server/src/hub/identity/auth.ts`, kept for the
+- **Hand-made piece.** `libraryCommandOn` in `apps/server/src/platform/identity/auth.ts`, kept for the
   Operations Central's writes through `getOrgAdapter`. It opens one `database.command` in the
   caller's scope and runs the work in `runWithTransaction` on `adapterOver`, the library's adapter
   over that transaction, so every call the library makes inside, nested ones included, writes
@@ -104,7 +104,7 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/api/routes/session.mjs:12,155`. `getSession` reads the session
   through `findSession` on the library's own connection, outside the caller's transaction, and
   nothing native holds the row until the caller's commit.
-- **Hand-made piece.** `holdSession` in `apps/server/src/hub/identity/session.ts`. Inside the
+- **Hand-made piece.** `holdSession` in `apps/server/src/platform/identity/session.ts`. Inside the
   command, it reads the `auth.session` row `for share` and refuses a session that is gone or expired
   with `SESSION_REQUIRED`. Its callers are the acceptance of an app invitation
   (`projects/app-invitations.ts`) and the operator's cancel and renewal of an owner's invitation
@@ -122,7 +122,7 @@ changes, reread the line it names.
   resend, `:435-439` to cancel). `getOrgAdapter`, exported by the plugin (`index.mjs:1-5`), writes
   the same rows without those checks (`adapter.mjs:142`, `:358`, `:736`, `:802`), on
   `getCurrentAdapter`, so inside `runWithTransaction` on the Hub's transaction.
-- **Hand-made piece.** `organizationAdapter` in `apps/server/src/hub/identity/auth.ts`, on the
+- **Hand-made piece.** `organizationAdapter` in `apps/server/src/platform/identity/auth.ts`, on the
   operator's path: `registerCompanyOn` and `renameCompanyOn` in `clients.ts`, and an owner's
   invitation, its cancel and its renewal when the admission is the operator's
   (`CompanyOperatorProof`) in `invitations.ts` and `invitation-management.ts`. The Hub's admission
@@ -149,7 +149,7 @@ changes, reread the line it names.
   member's renewal skips the endpoint. A member's cancel has no such test: the admission already
   requires `invitation: ["create"]`, every default role that holds it also holds `cancel`, and the
   endpoint writes the same status, so no test can tell the endpoint from the adapter there. The test
-  "sem membro" in `hub/operations/clients.test.ts` fails when the company is created by the
+  "sem membro" in `platform/operations/clients.test.ts` fails when the company is created by the
   endpoint; "recusas" guards that the adapter writes inside the Hub's transaction, which it joins
   through `runWithTransaction`. When
   the library changes, reread `getOrgAdapter`'s signature and these four methods.
@@ -215,7 +215,7 @@ changes, reread the line it names.
   the proof left 0 owners in 20 of 20 races (`:197-198`, `:291-298`, `:417-425`). Leaving
   runs no organization hook (`:404-434`).
 - **Hand-made piece.** A member removes and leaves through those endpoints.
-  `memberHooks` in `apps/server/src/hub/identity/member-hooks.ts` adds what the Hub owes a person
+  `memberHooks` in `apps/server/src/platform/identity/member-hooks.ts` adds what the Hub owes a person
   who leaves: `beforeRemoveMember`, and `beforeLeave` through the Hub's `hooks.before`, release the
   conversations, then cancel the invitations the person sent and take their app access;
   `afterRemoveMember` and the after hook end their app sessions. `oneRoleHooks` in `one-role.ts`
@@ -249,7 +249,7 @@ changes, reread the line it names.
 
 - **Library line.** `better-auth/dist/api/index.mjs:168-176`. The attempt limit runs in the
   router's `onRequest`; `customRules` sets sign-in to 10 per minute per address.
-- **Hand-made piece.** `registerAuthRoute` in `apps/server/src/hub/identity/auth-route.ts` hands the
+- **Hand-made piece.** `registerAuthRoute` in `apps/server/src/platform/identity/auth-route.ts` hands the
   `/api/auth/*` request to `auth.handler`; `hooks.before` for `/sign-out` deletes the session row
   first and fails loud when the database is down, and `hooks.after` logs the session's life without
   the token.
@@ -262,7 +262,7 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/db/internal-adapter.mjs:853`. The library deletes a link only
   by its identifier, which it stores as a hash of the token, so a link whose token is gone cannot be
   addressed.
-- **Hand-made piece.** `forgetLinks` in `apps/server/src/hub/identity/auth-hooks.ts`. It deletes the
+- **Hand-made piece.** `forgetLinks` in `apps/server/src/platform/identity/auth-hooks.ts`. It deletes the
   person's links by their stored value, the person's id, with Drizzle's `delete`, in the caller's
   transaction: the reset hook's own, which commits before the library writes the new link, or the
   invitation command's.
@@ -274,7 +274,7 @@ changes, reread the line it names.
 
 - **Library line.** `better-auth/dist/api/routes/sign-out.mjs:49-54`. `signOut` logs and swallows a
   failed delete of the session row, then expires the cookies anyway.
-- **Hand-made piece.** `apps/server/src/hub/identity/auth-hooks.ts`, `beforeHook`. It deletes
+- **Hand-made piece.** `apps/server/src/platform/identity/auth-hooks.ts`, `beforeHook`. It deletes
   the session row first, which fails the request when the database refuses. Only after that does the
   library's `signOut` run, which expires the cookies.
 - **Why.** [Security S13](../guides/security.md). With the library's order, a database failure
@@ -289,7 +289,7 @@ changes, reread the line it names.
   (`/organization/list-members`, `/organization/list-invitations`) answer an outsider 403 and read
   the company's whole roster.
 - **Hand-made piece.** `admit`, `admitCompany`, `admitOperatorOnCompany` and `admitOperator` in
-  `apps/server/src/hub/identity/admission.ts`, through one table of actions. `admit` reads the
+  `apps/server/src/platform/identity/admission.ts`, through one table of actions. `admit` reads the
   person's member row, shared-locked when the action writes, and asks the access plugin's own
   `authorize` (`roleAllows` in `roles.ts`) over the table the plugin's routes read, so the two
   answer alike. The proof keeps the answers (`MemberProof.may`). The operator is
@@ -312,7 +312,7 @@ changes, reread the line it names.
   invitations that way, in no order (`better-auth/dist/plugins/organization/adapter.mjs:793`), and
   `listMembers` pages by offset (`:188`).
 - **Hand-made piece.** `readMemberships` and `readMembers` in
-  `apps/server/src/hub/identity/companies.ts`, `readInvitations` and `readReceived` in
+  `apps/server/src/platform/identity/companies.ts`, `readInvitations` and `readReceived` in
   `invitation-reads.ts`, with `pageOf` and `pageKey` of `infra/http/pages.ts`. Each reads in a fixed order, 51 rows for a page of 50, and the next page
   starts after the last row's id.
 - **Why.** A list past 100 rows would lose rows silently, and a page by offset shifts when a row
@@ -388,7 +388,7 @@ changes, reread the line it names.
   for no application. Creating a person has the public `auth.api.createUser` of the admin plugin
   (`better-auth/dist/plugins/admin/routes.mjs:196-214`, which runs inside `runWithTransaction` and so
   joins the command's open transaction), and the Hub uses it.
-- **Hand-made piece.** `createFirstPerson` in `apps/server/src/hub/identity/first-person.ts` and `hasPassword` in
+- **Hand-made piece.** `createFirstPerson` in `apps/server/src/platform/identity/first-person.ts` and `hasPassword` in
   `auth.ts`. They read the person by
   e-mail, whether she has a password, and whether the installation has anyone, inside the command's
   transaction, and parse each row as [code C27](../guides/code.md) says: a person against the
@@ -404,7 +404,7 @@ changes, reread the line it names.
 
 - **Library line.** `better-auth/dist/api/routes/password.mjs:82`. `requestPasswordReset` answers
   only a status and hands the token to `emailAndPassword.sendResetPassword` alone.
-- **Hand-made piece.** `linkTokenOf` in `apps/server/src/hub/identity/auth.ts`. The configured
+- **Hand-made piece.** `linkTokenOf` in `apps/server/src/platform/identity/auth.ts`. The configured
   `sendResetPassword` gives the token to the `AsyncLocalStorage` slot of the call that asked, and
   the first-person command builds its link; the invitation command spends the token immediately.
 - **Why.** [Security S36](../guides/security.md): the token reaches only the command, never an
@@ -422,7 +422,7 @@ changes, reread the line it names.
   `sendInvitationEmail` (`identity/invitation-hooks.ts`) writes the words and the link, logs a send
   that fails and marks nothing. For the operator's invitation of an owner and for an app invitation,
   which the Hub writes itself, `mailInvitation` in
-  `apps/server/src/hub/identity/invitation-mail.ts` sends
+  `apps/server/src/platform/identity/invitation-mail.ts` sends
   after the commit and sets `mailed_at` once the provider answers delivered, queued or a permanent
   bounce, and answers which (`MailOutcome`). The Hub's route answers `MAIL_BOUNCED` to an
   invitation to a refused address; a client's registration still answers 201 with `mailBounced`, and the Central
@@ -590,7 +590,7 @@ changes, reread the line it names.
   (`organizationRole`) belongs to the company, and a member holds one role.
   `plugins/access/access.mjs:47-58`: `authorize` takes only a resource and its actions, never the id
   of a connection or a table.
-- **Hand-made piece.** The table `access.data_grant` (`apps/server/src/hub/access/tables.ts`), a
+- **Hand-made piece.** The table `access.data_grant` (`apps/server/src/modules/access/schema.ts`), a
   grant to a person, a group or the whole company over a connection, a tool, a lake layer, a lake
   table or a treatment's model, and `reachOfOn` in `access/granted-reach.ts`, which adds up what one
   person's grants reach, read in the caller's transaction.
@@ -702,8 +702,8 @@ changes, reread the line it names.
   `left > right` for any `SQLWrapper`, and a select builder as `right` renders as a parenthesized
   subquery. The builder has no row value, so the pair `(name, id)` cannot be built from columns.
 - **Hand-made piece.** `after` in `apps/server/src/infra/http/pages.ts` and its four callers,
-  `readMemberships` and `readMembers` in `hub/identity/companies.ts`, `readInvitations` in
-  `invitation-reads.ts` and the client list in `hub/operations/clients.ts`. The pair
+  `readMemberships` and `readMembers` in `platform/identity/companies.ts`, `readInvitations` in
+  `invitation-reads.ts` and the client list in `platform/operations/clients.ts`. The pair
   is a `sql` template over the tables' own columns; the anchor row is a Drizzle select, scoped as
   its list is. Only the pair is hand-written.
 - **Why.** [Code C44](../guides/code.md): a page that does not shift when a row arrives is a keyset
@@ -745,7 +745,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `auth.is_installation_administrator(person)`, migration
   `installation_administrator_check`: `SECURITY DEFINER`, `search_path` fixed, owned by
   `hub_administrators`, which cannot log in and reads only the administrators' `id` and `role`
-  through its own policy; only `hub_operator` executes it. `ADMINISTRATOR` in `identity/tables.ts`
+  through its own policy; only `hub_operator` executes it. `ADMINISTRATOR` in `identity/schema.ts`
   puts it in every operator policy. Firstmate chose it provisionally on 2026-10-17; it waits for the
   founder's word, beside the U2 list.
 - **Why.** The card's rule that every operator policy needs an installation administrator

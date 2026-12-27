@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { Catalog, PersonId, ProjectId } from '@conexus/contracts'
-import { readerAt } from '../access/test-principal.ts'
-import { call, post } from '../identity/test-hub.ts'
+import { readerAt } from '../../modules/access/test-principal.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import { lakeReadingOn } from './test-lake-world.ts'
 
 const LAKE_WORDS = /k3x9a0b1c2d3|s3tablescatalog|111122223333|arn:|ASIA|SecretAccessKey/

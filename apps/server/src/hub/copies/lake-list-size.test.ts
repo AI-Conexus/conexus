@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ANA_OWNER } from '../identity/test-hub.ts'
-import { removeMemberOf } from '../identity/test-library.ts'
+import { removeMemberOf } from '../../platform/identity/test-library.ts'
+import { ANA_OWNER } from '../../testing/test-hub.ts'
 import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS } from './test-lake-copy.ts'
 import { listed, named } from './test-lake-list.ts'
 

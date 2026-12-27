@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { APP_SESSION_HEADER } from '@conexus/contracts'
-import { grantsOf } from '../access/test-grants.ts'
+import { grantsOf } from '../../modules/access/test-grants.ts'
+import { changeRoleOf, memberOn } from '../../platform/identity/test-library.ts'
+import { call } from '../../testing/test-hub.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
-import { call } from '../identity/test-hub.ts'
-import { changeRoleOf, memberOn } from '../identity/test-library.ts'
 
 /**
  * Ana's published Pedidos, which reads the Sankhya Matriz, with Dora a developer who may be given

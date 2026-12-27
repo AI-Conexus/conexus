@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf, plantCompany } from '../../platform/identity/test-library.ts'
 import { queued, TEST_ORIGIN, TEST_PAGE, withOwnerLock } from '../../testing/test-database.ts'
-import { CARLA, call, personOn, signOut } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
+import { CARLA, call, personOn, signOut } from '../../testing/test-hub.ts'
 import {
   browser,
   companyWithApps,

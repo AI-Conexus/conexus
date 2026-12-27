@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import pg from 'pg'
-import { call } from '../identity/test-hub.ts'
+import { call } from '../../testing/test-hub.ts'
 import { treatmentOn } from '../treatment/test-treatment.ts'
 
 // What one reading of each screen of Dados costs the database (#1755): bytes it answers, which the

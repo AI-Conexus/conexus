@@ -14,7 +14,7 @@ import type { CommandTx, Database, ReadTx } from '../../infra/database/database.
 import { transactionLock, violatedConstraint } from '../../infra/database/database.ts'
 import type { OnlyAt, Open } from '../../infra/edit/edit.ts'
 import { Failure } from '../../infra/failure.ts'
-import type { IdentityPorts } from '../identity/public.ts'
+import type { IdentityPorts } from '../../platform/identity/index.ts'
 import { businessModelOf, versionOf } from './business-models.ts'
 import type { TreatmentReads } from './models.ts'
 import { checkInputs, treatmentLakeOf } from './models.ts'

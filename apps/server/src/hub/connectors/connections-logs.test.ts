@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { sankhyaFake } from '@conexus/connectors/testing'
+import { plantCompany } from '../../platform/identity/test-library.ts'
 import { serveEnvironment, TEST_ORIGIN } from '../../testing/test-database.ts'
+import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../../testing/test-hub.ts'
 import { spawnHub } from '../../testing/test-hub-process.ts'
-import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../identity/test-hub.ts'
-import { plantCompany } from '../identity/test-library.ts'
 
 test('o log do Testar leva o status e o código do fornecedor, nunca o corpo', async (t) => {
   const fake = sankhyaFake()

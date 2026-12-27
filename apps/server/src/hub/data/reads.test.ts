@@ -10,9 +10,9 @@ import {
   OperationId,
   ProjectId,
 } from '@conexus/contracts'
-import type { Person } from '../identity/test-hub.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { plantCompany } from '../identity/test-library.ts'
+import { plantCompany } from '../../platform/identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import type { Registry } from './test-reads.ts'
 import {
   exportUrl,

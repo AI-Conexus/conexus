@@ -3,10 +3,10 @@ import { test } from 'node:test'
 import { mercadoLivreFake } from '@conexus/connectors/testing'
 import { REDIRECT_PATH } from '@conexus/contracts'
 import { z } from 'zod'
+import { plantCompany } from '../../platform/identity/test-library.ts'
 import { serveEnvironment, TEST_ORIGIN } from '../../testing/test-database.ts'
+import { ANA_OWNER, hubWithMail, personOn } from '../../testing/test-hub.ts'
 import { spawnHub } from '../../testing/test-hub-process.ts'
-import { ANA_OWNER, hubWithMail, personOn } from '../identity/test-hub.ts'
-import { plantCompany } from '../identity/test-library.ts'
 import { appsFileOf, consentAt, spawnedSession, standIn } from './test-connections.ts'
 
 const Issued = z.looseObject({ access_token: z.string(), refresh_token: z.string() })

@@ -14,9 +14,9 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { ADMINISTRATOR, policy } from '../../hub/identity/public.ts'
-import { company, member } from '../../hub/identity/public-tables.ts'
 import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
+import { ADMINISTRATOR, policy } from '../../platform/identity/index.ts'
+import { company, member } from '../../platform/identity/public-schema.ts'
 import { builder } from '../schema/public.ts'
 
 // Every row belongs to a company and leaves with it, and a person's rows leave with their

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { call, post } from '../../testing/test-hub.ts'
 import { lakeCopyOn } from '../copies/test-lake-copy.ts'
-import { call, post } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
 import { connectionsOn, linkSankhya, testOf } from './test-connections.ts'
 
 test('conectar de novo no Sankhya: as chaves novas na mesma ligação', async (t) => {

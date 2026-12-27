@@ -2,7 +2,7 @@ import { desc, sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, foreignKey, integer, jsonb, primaryKey, text, uuid } from 'drizzle-orm/pg-core'
 import { COMPANY_ROW, SCOPE_ROLES } from '../../../infra/database/database.ts'
-import { policy } from '../../identity/public.ts'
+import { policy } from '../../../platform/identity/index.ts'
 import { keyCheck, ontology, proofRun, revision, STATES } from '../tables.ts'
 
 // The versions: one immutable row per element and revision, and the views that read the newest of

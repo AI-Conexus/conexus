@@ -10,8 +10,8 @@ import type { SQL } from 'drizzle-orm'
 import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../infra/database/database.ts'
+import { personNameColumn } from '../../platform/identity/index.ts'
 import type { CopySource } from '../connectors/public.ts'
-import { personNameColumn } from '../identity/public.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun, stillMarked } from './tables.ts'
 
 /** The columns `createdOf` reads; the name is null when no person was recorded. */

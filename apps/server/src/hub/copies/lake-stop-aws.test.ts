@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { codeOf } from '../identity/test-library.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { lakeCopyOn, openRound, rowOf } from './test-lake-copy.ts'
 import { answerOf, consumed, INTERRUPTED, linesOf, OPEN, stop } from './test-lake-stop.ts'
 

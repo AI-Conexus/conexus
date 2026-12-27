@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { LakeCatalog } from '@conexus/contracts'
-import { call } from '../identity/test-hub.ts'
+import { call } from '../../testing/test-hub.ts'
 import { moveOn } from './test-table-move.ts'
 import { plantRun } from './test-treatment.ts'
 

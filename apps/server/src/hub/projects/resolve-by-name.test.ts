@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Hub, Person } from '../identity/test-hub.ts'
-import { CARLA, call, personOn, post } from '../identity/test-hub.ts'
-import { codeOf, plantCompany } from '../identity/test-library.ts'
+import { codeOf, plantCompany } from '../../platform/identity/test-library.ts'
+import type { Hub, Person } from '../../testing/test-hub.ts'
+import { CARLA, call, personOn, post } from '../../testing/test-hub.ts'
 import { companyWithMember } from './test-company-with-member.ts'
 
 /** What an answer says to its reader: the body without the request's own id. */

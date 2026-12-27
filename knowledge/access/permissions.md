@@ -6,11 +6,11 @@ packages:
   - "@conexus/web"
   - "@conexus/contracts"
 code:
-  - apps/server/src/hub/identity/roles.ts
-  - apps/server/src/hub/identity/actions.ts
-  - apps/server/src/hub/identity/admission.ts
-  - apps/server/src/hub/identity/may-use.ts
-  - apps/server/src/hub/access/
+  - apps/server/src/platform/identity/roles.ts
+  - apps/server/src/platform/identity/actions.ts
+  - apps/server/src/platform/identity/admission.ts
+  - apps/server/src/platform/identity/may-use.ts
+  - apps/server/src/modules/access/
   - apps/web/src/hub/access/
   - packages/contracts/src/identity/roles.ts
   - packages/contracts/src/access/data-grants.ts
@@ -27,7 +27,7 @@ inside [Projetos](../../docs/glossary.md#project) and [apps](../../docs/glossary
 
 A member holds one of `owner`, `admin`, `developer` and `member`
 ([`packages/contracts/src/identity/roles.ts`](../../packages/contracts/src/identity/roles.ts)).
-[`roles.ts`](../../apps/server/src/hub/identity/roles.ts) declares what each role holds with Better
+[`roles.ts`](../../apps/server/src/platform/identity/roles.ts) declares what each role holds with Better
 Auth's access control, and the plugin's own routes read the same table.
 
 | Action | Owner | Admin | Developer | Member |
@@ -45,9 +45,9 @@ or member removes only themselves, by leaving.
 
 ### Admission
 
-[`actions.ts`](../../apps/server/src/hub/identity/actions.ts) names each action of the [Hub](../../docs/glossary.md#hub), who takes
+[`actions.ts`](../../apps/server/src/platform/identity/actions.ts) names each action of the [Hub](../../docs/glossary.md#hub), who takes
 it (`MEMBER`, `COMPANY` or `OPERATOR`), the statement the role needs and whether the rows that decided
-stay locked until the commit. [`admission.ts`](../../apps/server/src/hub/identity/admission.ts) reads
+stay locked until the commit. [`admission.ts`](../../apps/server/src/platform/identity/admission.ts) reads
 the membership in the work's own transaction and returns a proof (`MemberProof`,
 `CompanyOperatorProof` or `OperatorProof`) that only that file can construct. An outsider, an
 unknown company, a company being deleted and a role without the action get the same not-found, except editing another person's job title or
@@ -70,14 +70,14 @@ steps). The Hub sends the answer:
 | Tabs and buttons of copies, network, treatment, records, groups, grants, app data, building | `may.<name>` of the company ([`CompanyMay`](../../packages/contracts/src/identity/roles.ts)) |
 
 `mayRemove` is true for the person themselves, or for someone who may remove and gives the row's role
-([`memberships.ts`](../../apps/server/src/hub/identity/memberships.ts), `viewOf`). It does not count
+([`memberships.ts`](../../apps/server/src/platform/identity/memberships.ts), `viewOf`). It does not count
 the owners, so on the only owner a button can still lead to the refusal described in
 [access](overview.md).
 
 ### Data: connectors and the lake
 
 An owner or an administrator uses every [connector](../../docs/glossary.md#connector) operation and reads every table, by the statement
-`connector: use` ([`may-use.ts`](../../apps/server/src/hub/identity/may-use.ts)). Anyone else gets only
+`connector: use` ([`may-use.ts`](../../apps/server/src/platform/identity/may-use.ts)). Anyone else gets only
 what the company granted to them, to one of their groups or to the whole company. A grant only adds.
 
 A grant is a row of `access.data_grant`: on a connection (`READ`, or `WRITE`, which includes `READ`),
@@ -100,8 +100,8 @@ Acessos shows connector subject and tool labels in the screen's language, using 
 Grants still identify a tool by its operation id, not by the displayed label.
 
 Connection and tool grants are used. The lake grants fold into one `LakeReach`
-([`granted-reach.ts`](../../apps/server/src/hub/access/granted-reach.ts),
-[`lake-reach.ts`](../../apps/server/src/hub/identity/lake-reach.ts)): containers of the three layers,
+([`granted-reach.ts`](../../apps/server/src/modules/access/granted-reach.ts),
+[`lake-reach.ts`](../../apps/server/src/platform/identity/lake-reach.ts)): containers of the three layers,
 where a layer covers its folders and tables, a folder every name under `<folder>__` (now and later,
 not a look-alike such as `vendasx__`), and a table itself; a covered container drops out.
 `mayReadLake` gives it, `ALL` for an owner or an administrator. The reach decides which
@@ -129,7 +129,7 @@ A person whose grants cover nothing is answered without a call to AWS.
 
 A read carries a `Speaker`: a person (role and grants), an agent (the person's, within what its
 version declares) or a published [version](../../docs/glossary.md#version) (what it declares, checked at publish time).
-[`hub/access`](../../apps/server/src/hub/access/) is the [door](../../docs/glossary.md#door) that says what a principal may use:
+[`modules/access`](../../apps/server/src/modules/access/) is the [door](../../docs/glossary.md#door) that says what a principal may use:
 `createAccess().viewOf` lists the company's systems, asks `mayUseEach` and keeps only the allowed
 operations. The data catalog uses it ([reading company data](../lakehouse/reading.md)).
 
@@ -145,8 +145,8 @@ let the company's members read those marked shared, and the list gives them only
 
 | Part | Where |
 | --- | --- |
-| Roles, actions, admission, who uses what | [`hub/identity`](../../apps/server/src/hub/identity/) |
-| Grants of data and the access door | [`hub/access`](../../apps/server/src/hub/access/) |
+| Roles, actions, admission, who uses what | [`platform/identity`](../../apps/server/src/platform/identity/) |
+| Grants of data and the access door | [`modules/access`](../../apps/server/src/modules/access/) |
 | Wire shapes | [`roles.ts`](../../packages/contracts/src/identity/roles.ts), [`data-grants.ts`](../../packages/contracts/src/access/data-grants.ts) |
 | Grants screen | [`apps/web/src/hub/access`](../../apps/web/src/hub/access/) |
 
@@ -158,8 +158,8 @@ Roles, admission and data grants run. Access to one app of a company is kept by 
 
 A new thing a role may do adds a statement in `roles.ts`, an entry in `actions.ts` and, when a screen
 needs it, a `may` field in `CompanyMay` filled by `readCompany`
-([`companies.ts`](../../apps/server/src/hub/identity/companies.ts)). A new kind of grant adds its
-column checks in [`tables.ts`](../../apps/server/src/hub/access/tables.ts) with a migration.
+([`companies.ts`](../../apps/server/src/platform/identity/companies.ts)). A new kind of grant adds its
+column checks in [`tables.ts`](../../apps/server/src/modules/access/schema.ts) with a migration.
 
 ## Decisions and rules
 

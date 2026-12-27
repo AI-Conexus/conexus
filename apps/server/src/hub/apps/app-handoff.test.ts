@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import { APP_SESSION_HEADER } from '@conexus/contracts'
+import { codeOf, memberOn } from '../../platform/identity/test-library.ts'
 import { queued, TEST_ORIGIN, withOwnerLock } from '../../testing/test-database.ts'
-import type { Hub } from '../identity/test-hub.ts'
-import { CARLA, call, personOn, post, signOut } from '../identity/test-hub.ts'
-import { codeOf, memberOn } from '../identity/test-library.ts'
+import type { Hub } from '../../testing/test-hub.ts'
+import { CARLA, call, personOn, post, signOut } from '../../testing/test-hub.ts'
 import {
   browser,
   codeFor,

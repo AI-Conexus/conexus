@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf } from '../../platform/identity/test-library.ts'
 import { DAILY, PARCEIROS } from '../copies/test-lake-copy.ts'
-import { codeOf } from '../identity/test-library.ts'
 import { moveOn } from './test-table-move.ts'
 import { refusalOf } from './test-treatment.ts'
 

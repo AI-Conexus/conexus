@@ -3,7 +3,7 @@ import { TreatmentModel, VersionView } from '@conexus/contracts'
 import { asc, desc, getTableColumns } from 'drizzle-orm'
 import type { ReadTx } from '../../infra/database/database.ts'
 import { Failure } from '../../infra/failure.ts'
-import { personNameColumn } from '../identity/public.ts'
+import { personNameColumn } from '../../platform/identity/index.ts'
 import { treatmentModel, treatmentVersion } from './tables.ts'
 import { TreatmentVersionId } from './treat-task.ts'
 

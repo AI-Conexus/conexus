@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { CARLA, call, post } from '../../../hub/identity/test-hub.ts'
-import { codeOf, companyOn, memberOn } from '../../../hub/identity/test-library.ts'
+import { codeOf, companyOn, memberOn } from '../../../platform/identity/test-library.ts'
+import { CARLA, call, post } from '../../../testing/test-hub.ts'
 
 const TOKEN_URL = 'https://console.anthropic.com/v1/oauth/token'
 const ACCESS = 'sk-ant-oat01-planted-access-token'

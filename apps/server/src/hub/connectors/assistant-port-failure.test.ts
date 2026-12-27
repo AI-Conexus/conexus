@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
-import { chooserAt } from '../access/test-principal.ts'
+import { chooserAt } from '../../modules/access/test-principal.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
 

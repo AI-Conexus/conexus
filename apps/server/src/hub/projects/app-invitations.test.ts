@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { appHostOf, HostLabel } from '@conexus/contracts'
+import type { Hub, Person } from '../../testing/test-hub.ts'
+import { CARLA, call, personOn } from '../../testing/test-hub.ts'
 import { browser, frameHandoff, PEDIDOS, PEDIDOS_PREVIA } from '../apps/test-handoff.ts'
-import type { Hub, Person } from '../identity/test-hub.ts'
-import { CARLA, call, personOn } from '../identity/test-hub.ts'
 import { appCompany, ROLES } from './test-app-company.ts'
 import {
   accept,
