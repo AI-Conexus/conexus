@@ -169,6 +169,7 @@ containers:
   message: "28rem"
   page: "64rem"
   wide: "48rem"
+  window: "30rem"
   sidebar-icon: "4.5rem"
   list: "17.5rem"
   sidebar: "22rem"
