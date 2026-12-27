@@ -16,7 +16,7 @@ module.exports = [
       "C56, decision 0043: only the Hub's company-postgres.ts and the dispatcher's db.ts import Neon's HTTP driver.",
     severity: 'error',
     from: {
-      pathNot: `(${SERVER}/(hub|modules)/apps/postgres/company-postgres\\.ts|^apps/app-dispatcher/src/db\\.ts)$`,
+      pathNot: `(${SERVER}/modules/apps/postgres/company-postgres\\.ts|^apps/app-dispatcher/src/db\\.ts)$`,
     },
     to: { path: '(^|node_modules/)@neondatabase/serverless(/|$)' },
   },

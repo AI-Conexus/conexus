@@ -200,6 +200,11 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
       'packages/client/src/index.ts': PUBLIC,
     },
   ],
+  'server-tree-shape': [
+    'apps/server/src/hub/x.ts',
+    '../modules/connectors/index.ts',
+    { 'apps/server/src/modules/connectors/index.ts': PUBLIC },
+  ],
   'web-tree-shape': [
     'apps/web/src/widgets/button.ts',
     '../lib/hub.ts',

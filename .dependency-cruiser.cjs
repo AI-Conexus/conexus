@@ -39,7 +39,7 @@ const GRAPH_WALLS = require('./.dependency-cruiser-graph.cjs')({
   BASE_UI,
   CSP_MOUNTS,
   MASTRA_EE,
-  WEB,
+  SERVER, WEB,
 })
 const CONTRACT_MIGRATION = require('./.dependency-cruiser-migration.cjs')
   .map((file) => `${SERVER}/${file}\\.ts$`)
@@ -268,16 +268,6 @@ module.exports = {
         path: `${SERVER}/modules/agents/mastra/`,
         pathNot: `${SERVER}/modules/agents/mastra/index\\.ts$`,
       },
-    },
-    {
-      name: 'web-tree-shape',
-      comment:
-        'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, features, components, lib, brand, config, locales.',
-      severity: 'error',
-      from: {
-        path: `${WEB}/(?!(main\\.tsx|routeTree\\.gen\\.ts|routes/|features/|components/|lib/|brand/|config/|locales/))`,
-      },
-      to: {},
     },
     {
       name: 'web-subject-shape',
