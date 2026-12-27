@@ -101,7 +101,7 @@ export const ACTIONS = {
   openConversationNetwork: { by: 'MEMBER', statement: OPEN_CONVERSATION_NETWORK, locks: true },
   openAllNetwork: { by: 'MEMBER', statement: OPEN_ALL_NETWORK, locks: true },
   // Every member keeps saved queries and writes or deletes only their own; the row policies of
-  // `saved-queries/tables.ts` also let the company read those marked shared, and the list the
+  // `saved-queries/schema.ts` also let the company read those marked shared, and the list the
   // service gives only to members who read some lake table (founder, 2026-12-12, decision 1 D and
   // "2: B").
   readSavedQueries: { by: 'MEMBER', statement: undefined, locks: false },

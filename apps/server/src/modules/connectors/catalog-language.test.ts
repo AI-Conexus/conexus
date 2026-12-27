@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DATABASES, TEXT_LANGUAGES } from '@conexus/connectors'
 import { Catalog, CompanyId, PersonId, ProjectId } from '@conexus/contracts'
-import { rolesWorld } from '../../hub/data/test-company.ts'
 import { principalFor } from '../access/index.ts'
 import { released, SCENARIOS } from '../access/test-consumers.ts'
 import { chooserAt } from '../access/test-principal.ts'
+import { rolesWorld } from '../data/test-company.ts'
 import { CONNECTORS } from './index.ts'
 
 /** The Portuguese the kit declares for an operation: what the agents and the apps read. */

@@ -22,16 +22,16 @@
     "apps/server/src/modules/lakehouse/ingestion/lake-day-runs.test.ts",
     "apps/server/src/modules/lakehouse/ingestion/lake-refused.test.ts",
     "apps/server/src/modules/lakehouse/ingestion/lake-unmark-history.test.ts",
-    "apps/server/src/hub/data/catalog-role.test.ts",
-    "apps/server/src/hub/data/conformance-lake.test.ts",
-    "apps/server/src/hub/data/conformance-project.test.ts",
-    "apps/server/src/hub/data/conformance.test.ts",
-    "apps/server/src/hub/data/funnel.test.ts",
-    "apps/server/src/hub/data/lake.test.ts",
-    "apps/server/src/hub/data/live.test.ts",
-    "apps/server/src/hub/data/record.test.ts",
-    "apps/server/src/hub/data/reads.test.ts",
-    "apps/server/src/hub/data/routes.test.ts",
+    "apps/server/src/modules/data/catalog-role.test.ts",
+    "apps/server/src/modules/data/conformance-lake.test.ts",
+    "apps/server/src/modules/data/conformance-project.test.ts",
+    "apps/server/src/modules/data/conformance.test.ts",
+    "apps/server/src/modules/data/funnel.test.ts",
+    "apps/server/src/modules/data/lake.test.ts",
+    "apps/server/src/modules/data/live.test.ts",
+    "apps/server/src/modules/data/record.test.ts",
+    "apps/server/src/modules/data/reads.test.ts",
+    "apps/server/src/modules/data/routes.test.ts",
     "apps/server/src/platform/identity/access-declared.test.ts",
     "apps/server/src/platform/identity/door.test.ts",
     "apps/server/src/platform/identity/edit-cases.test.ts",
@@ -79,7 +79,7 @@
     "scripts/workflows-server.test.ts",
     "tests/e2e/refusals.test.ts",
     "tests/e2e/test-company.test.ts",
-    "apps/server/src/hub/data/source-readers.test.ts"
+    "apps/server/src/modules/data/source-readers.test.ts"
   ],
   "tests": [
     {
@@ -603,19 +603,19 @@
       "name": "mesmo nome em outra caixa"
     },
     {
-      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "file": "apps/server/src/modules/saved-queries/routes.test.ts",
       "name": "a consulta de outra pessoa"
     },
     {
-      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "file": "apps/server/src/modules/saved-queries/routes.test.ts",
       "name": "apagar a consulta da empresa de outra pessoa"
     },
     {
-      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "file": "apps/server/src/modules/saved-queries/routes.test.ts",
       "name": "uma consulta da empresa não aparece em outra empresa"
     },
     {
-      "file": "apps/server/src/hub/saved-queries/saved-query-table.test.ts",
+      "file": "apps/server/src/modules/saved-queries/saved-query-table.test.ts",
       "name": "a linha de outra pessoa"
     },
     {

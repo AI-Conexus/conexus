@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { ConnectionId } from '@conexus/contracts'
-import { rolesWorld } from '../../hub/data/test-company.ts'
+import { rolesWorld } from '../data/test-company.ts'
 import { operationLeaf, Principal, principalFor } from './index.ts'
 
 test('um Principal só sai de principalFor', async (t) => {

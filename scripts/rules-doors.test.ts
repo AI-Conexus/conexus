@@ -27,7 +27,7 @@ const BAD: Record<string, [string, string]> = {
     'packages/agents/src/builder/x.ts',
     '../../../../apps/server/src/modules/connectors/index.ts',
   ],
-  'data-read-only-through-the-recorder': [`${SRC}/hub/data/other.ts`, './tables.ts'],
+  'data-read-only-through-the-recorder': [`${SRC}/modules/data/other.ts`, './schema.ts'],
 }
 /** A schema gatherer outside the server takes no table door, though its name is the server's. */
 const OUTSIDE_SCHEMA = 'packages/connectors/scripts/schema.ts'
@@ -36,7 +36,7 @@ const GOOD: Record<string, string> = {
   [`${SRC}/hub/a/mail.tsx`]: '../b/public-mail.tsx',
   [`${SRC}/hub/a/tables.ts`]: '../b/public-tables.ts',
   [`${SRC}/hub/a/ok.test.ts`]: '../b/test-thing.ts',
-  [`${SRC}/hub/data/record.ts`]: './tables.ts',
+  [`${SRC}/modules/data/record.ts`]: './schema.ts',
 }
 
 let violations: Violation[] = []
@@ -50,7 +50,7 @@ before(() => {
     [`${SRC}/hub/c/inner.ts`]: PUBLIC,
     [`${SRC}/modules/connectors/index.ts`]: PUBLIC,
     [`${SRC}/modules/connectors/test-connections.ts`]: PUBLIC,
-    [`${SRC}/hub/data/tables.ts`]: PUBLIC,
+    [`${SRC}/modules/data/schema.ts`]: PUBLIC,
   }
   for (const [file, target] of [...Object.values(BAD), ...Object.entries(GOOD)]) {
     files[file] = importing(target)

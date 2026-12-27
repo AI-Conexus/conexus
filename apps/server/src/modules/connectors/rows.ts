@@ -105,7 +105,7 @@ export type Deps = {
     tx: ReadTx,
     connectionId: ConnectionId,
   ) => Promise<ReadonlyMap<string, readonly CopyColumn[]>>
-  /** The one writer of the Registro (`hub/data`), handed in by `main.ts`. */
+  /** The one writer of the Registro (`modules/data`), handed in by `main.ts`. */
   recordRead: (line: LiveReadLine) => Promise<'RECORDED' | 'UNRECORDED'>
 }
 

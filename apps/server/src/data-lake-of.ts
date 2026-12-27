@@ -1,7 +1,7 @@
-import type { DataDeps } from './hub/data/public.ts'
 import type { LakeReads } from './infra/aws/aws.ts'
 import type { Config } from './infra/config/config.ts'
 import type { CopySource } from './modules/connectors/index.ts'
+import type { DataDeps } from './modules/data/index.ts'
 import { copiedTablesOf, lakeOf } from './modules/lakehouse/ingestion/index.ts'
 import type { createTreatment } from './modules/lakehouse/transformation/index.ts'
 import { tablesNamedIn } from './modules/lakehouse/transformation/index.ts'

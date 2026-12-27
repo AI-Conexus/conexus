@@ -228,12 +228,12 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],
   'knowledge-reaches-platform-and-identity-only': [
-    'apps/server/src/hub/ontology/versions/x.ts',
+    'apps/server/src/modules/ontology/versions/x.ts',
     '../../../modules/connectors/index.ts',
     { 'apps/server/src/modules/connectors/index.ts': PUBLIC },
   ],
   'describe-lists-only-through-access': [
-    'apps/server/src/hub/data/catalog.ts',
+    'apps/server/src/modules/data/catalog.ts',
     '../../modules/connectors/index.ts',
     { 'apps/server/src/modules/connectors/index.ts': PUBLIC },
   ],

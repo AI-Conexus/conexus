@@ -1,5 +1,5 @@
 import { OperationId } from '@conexus/contracts'
-import type { RolesWorld } from '../../hub/data/test-company.ts'
+import type { RolesWorld } from '../data/test-company.ts'
 import type { Consumer, ConsumerContext } from './index.ts'
 
 export type Scenario = Readonly<{

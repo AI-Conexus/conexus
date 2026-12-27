@@ -6,8 +6,8 @@ packages:
   - "@conexus/web"
   - "@conexus/contracts"
 code:
-  - apps/server/src/hub/data/
-  - apps/server/src/hub/saved-queries/
+  - apps/server/src/modules/data/
+  - apps/server/src/modules/saved-queries/
   - apps/server/src/infra/aws/aws-athena.ts
   - apps/server/src/infra/aws/aws-reader.ts
   - apps/web/src/hub/data/
@@ -39,7 +39,7 @@ company's Neon project, and the app reads them there.
 
 `POST /api/companies/{companyId}/data/read` takes a `TABLE` (`<layer>.<name>`) or a `QUERY` (Trino
 SQL, where a name with no layer reads `bronze`). The route
-([`routes.ts`](../../apps/server/src/hub/data/routes.ts)) asks the agents' contract as the
+([`routes.ts`](../../apps/server/src/modules/data/routes.ts)) asks the agents' contract as the
 company's Assistant would. A read is held to 30 a minute per person and company.
 
 A read through the route waits 10 s for a table and 30 s for a query. The contract asked by an agent
@@ -47,7 +47,7 @@ waits 5 s for a query ([`aws-session.ts`](../../apps/server/src/infra/aws/aws-se
 
 A table is named by its layer and its name, and its [folder](folders.md) is the start of the name:
 `silver.vendas__pedidos`. The catalog lists the tables of the three layers that the person's reach
-covers ([`lake-view.ts`](../../apps/server/src/hub/data/lake-view.ts)); an owner or an administrator
+covers ([`lake-view.ts`](../../apps/server/src/modules/data/lake-view.ts)); an owner or an administrator
 reaches all. `label` names a table in Portuguese; `localizedLabel` adds English, outside `gold`.
 
 Each read enters the company's reader role with a session policy built from that reach, one Glue
@@ -85,7 +85,7 @@ what was published to it, and publishing checked the publisher.
 
 ### The agents' contract
 
-[`hub/data`](../../apps/server/src/hub/data/) binds the contract `CompanyData`
+[`modules/data`](../../apps/server/src/modules/data/) binds the contract `CompanyData`
 ([`company-data.ts`](../../packages/contracts/src/data/company-data.ts)) to who asks and where:
 
 - `catalog.ts` lists the systems the principal may use ([permissions](../access/permissions.md))
@@ -131,14 +131,14 @@ A source's page shows the same roles who read its data this week
 
 ### Saved queries
 
-Consultas keeps a query by name (`hub/saved-queries`); its owner may share it with the lake's readers.
+Consultas keeps a query by name (`modules/saved-queries`); its owner may share it with the lake's readers.
 
 
 ## Where it lives
 
 | Part | Where |
 | --- | --- |
-| Contract binding, lake read, record and their routes | [`hub/data`](../../apps/server/src/hub/data/) |
+| Contract binding, lake read, record and their routes | [`modules/data`](../../apps/server/src/modules/data/) |
 | Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/infra/aws/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/infra/aws/aws-athena.ts) |
 | Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
 | Consultas | [`apps/web/src/hub/queries`](../../apps/web/src/hub/queries/), [`lake-read.ts`](../../apps/web/src/platform/lake-read.ts) |
@@ -155,8 +155,8 @@ calls the contract.
 
 ## How to change it
 
-A new kind of read goes through `hub/data` or leaves its line with the same writer, `recordRead`.
-A new column of the record changes [`tables.ts`](../../apps/server/src/hub/data/tables.ts) with a
+A new kind of read goes through `modules/data` or leaves its line with the same writer, `recordRead`.
+A new column of the record changes [`tables.ts`](../../apps/server/src/modules/data/schema.ts) with a
 migration, with `record.ts`, `reads.ts` and the wire shape in
 [`data-reads.ts`](../../packages/contracts/src/data/data-reads.ts).
 

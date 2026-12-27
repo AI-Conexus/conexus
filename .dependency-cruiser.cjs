@@ -112,7 +112,7 @@ module.exports = {
     {
       name: 'knowledge-reaches-platform-and-identity-only',
       comment:
-        "The company's knowledge, hub/ontology, imports of the server only infra/, identity and itself.",
+        "The company's knowledge, modules/ontology, imports of the server only infra/, identity and itself.",
       severity: 'error',
       from: {
         path: `${SERVER}/(hub|modules)/ontology/`,
@@ -126,7 +126,7 @@ module.exports = {
     {
       name: 'describe-lists-only-through-access',
       comment:
-        'hub/data/catalog.ts imports nothing of modules/connectors or modules/lakehouse/ingestion, the path issue 1138 took; that it reads only the access door is held by catalogOf taking only access and log.',
+        'modules/data/catalog.ts imports nothing of modules/connectors or modules/lakehouse/ingestion, the path issue 1138 took; that it reads only the access door is held by catalogOf taking only access and log.',
       severity: 'error',
       from: { path: `${SERVER}/(hub|modules)/data/catalog\\.ts$` },
       to: { path: `${SERVER}/(hub|modules)/(connectors|copies|lakehouse/ingestion)/` },
@@ -134,7 +134,7 @@ module.exports = {
     {
       name: 'data-read-only-through-the-recorder',
       comment:
-        'The one writer of data.data_read is hub/data/record.ts: no other file imports the table, so no read leaves a row any other way.',
+        'The one writer of data.data_read is modules/data/record.ts: no other file imports the table, so no read leaves a row any other way.',
       severity: 'error',
       from: { pathNot: `${SERVER}/(hub|modules)/data/(record|tables|schema)\\.ts$` },
       to: { path: `${SERVER}/(hub|modules)/data/(tables|schema)\\.ts$` },

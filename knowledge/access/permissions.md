@@ -116,7 +116,7 @@ reconciles AWS with the grants. In Lake Formation the
 lake's recipe gives the company's reader role `SELECT, DESCRIBE` on every table of `bronze`, `silver`
 and `gold`, the same whatever the grants say
 ([`lake.ts`](../../infra/aws/lib/lake.ts)). The person's fence is an STS session policy:
-[`lake-view.ts`](../../apps/server/src/hub/data/lake-view.ts) `readerAccessOf` turns the reach into
+[`lake-view.ts`](../../apps/server/src/modules/data/lake-view.ts) `readerAccessOf` turns the reach into
 `ALL` (no policy) or the policy of its containers
 ([`aws-reader.ts`](../../apps/server/src/infra/aws/aws-reader.ts) `policyOf`, at most 2,048 characters).
 When the whole reach does not fit, a table read takes only the table asked, and a query the container

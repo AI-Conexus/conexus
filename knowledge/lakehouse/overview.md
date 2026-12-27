@@ -132,7 +132,7 @@ The access contract `CompanyData` describes both ways to read a company's system
 
 - **Live.** The connector executor calls the system at the moment of the read: `kind: 'OPERATION'`,
   through
-  [`hub/data`](../../apps/server/src/hub/data/), which records each read it is asked for.
+  [`modules/data`](../../apps/server/src/modules/data/), which records each read it is asked for.
 - **From the lake.** `TABLE` and `QUERY`, run in Athena as the person who asks, through the Hub's
   [lake read route](reading.md#reading-the-lake).
 

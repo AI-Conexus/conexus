@@ -149,7 +149,7 @@ and tests, and a `public.ts` with what others may use. The import law is
 **Other subjects.** `modules/lakehouse/ingestion` copies to the lake [0070];
 `modules/lakehouse/transformation` treats the copies; `modules/lakehouse/orchestration` starts and sweeps both rounds
 ([the lakehouse](../knowledge/lakehouse/overview.md)).
-`hub/ontology` is tables and a contract. Audit: `platform/audit`; saved queries: `hub/saved-queries`. `platform/notifications` sends bell and e-mails,
+`modules/ontology` is tables and a contract. Audit: `platform/audit`; saved queries: `modules/saved-queries`. `platform/notifications` sends bell and e-mails,
 `platform/operations` keeps the Central's clients, `platform/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](../knowledge/apps/app-package.md), [authoring](../knowledge/apps/app-authoring.md),
 [connectors](../.agents/skills/conexus-connector/SKILL.md).
 
