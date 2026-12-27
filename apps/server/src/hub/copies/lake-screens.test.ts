@@ -43,22 +43,20 @@ async function screensOn(t: TestContext) {
        'silver_name', null))).*
      from copies.lake_table t, generate_series(1, 9) g limit 26`,
   )
-  // Columns as wide as the real ones: the dictionary's, then enough more of the system's.
-  const more = `(select jsonb_agg(jsonb_build_object('name', 'coluna_' || g, 'type', 'text',
+  // The test Hub's volume on 2026-12: 29 copied tables with 149 KB of columns, and a kept
+  // dictionary of 88 tables with 325 KB.
+  const columns = `(select jsonb_agg(jsonb_build_object('name', 'coluna_' || g, 'type', 'text',
     'description', 'Uma coluna do sistema, com a sua descrição')) from generate_series(1, $1::int) g)`
-  await on.rows(
-    `update copies.lake_table set columns = columns || ${more} where columns is not null`,
-    [40],
-  )
-  // What a reading of the source's dictionary keeps, as wide as the test Hub's: 88 tables, 325 KB.
+  await on.rows(`update copies.lake_table set columns = ${columns}`, [50])
+  await on.rows('delete from connectors.discovered_table where connection_id = $1', [on.connection])
   await on.rows(
     `insert into connectors.discovered_table
        (connection_id, company_id, source, label, copyable, key, columns, read_at)
      select t.connection_id, t.company_id, t.source_table || '_' || g, t.name, true, '{id}',
-       ${more}, now()
+       ${columns}, now()
      from copies.lake_table t, generate_series(0, 3) g
      where t.connection_id = $2 limit 88`,
-    [28, on.connection],
+    [34, on.connection],
   )
   await on.rows(
     `update copies.lake_run set cpu_allocated = 2, memory_allocated_mib = 4096, cpu_peak = 1,
@@ -100,6 +98,7 @@ async function within(
     total.trips += spent.trips
     t.diagnostic(`${path}: ${Math.round(spent.bytes / 1_000)} KB, ${spent.trips} statements`)
   }
+  t.diagnostic(`screen: ${total.bytes} bytes, ${total.trips} statements`)
   assert.ok(total.bytes <= limit.kb * 1_000, `the screen takes ${total.bytes} bytes`)
   assert.ok(total.trips <= limit.trips, `the screen asks ${total.trips} statements`)
 }
@@ -109,11 +108,11 @@ test('a tela Dados cabe no limite de bytes e de idas ao banco', async (t) => {
   await within(t, on.read, { kb: 60, trips: 72 }, ['lake-catalog', 'data/treated', 'notifications'])
 })
 
-// Its list of copied tables answers every table with its columns, which is most of the limit.
+// Its list of copied tables answers every table with its columns, which is 170 KB of the limit.
 test('a página de uma tabela cabe no limite de bytes e de idas ao banco', async (t) => {
   const on = await screensOn(t)
   const [table] = await on.rows(`select id from copies.lake_table where name = 'sankhya__notas'`)
-  await within(t, on.read, { kb: 200, trips: 85 }, [
+  await within(t, on.read, { kb: 220, trips: 85 }, [
     'lake-layers/bronze/tables/sankhya__notas',
     'lake-tables',
     `lake-tables/${String(table?.id)}/runs`,
