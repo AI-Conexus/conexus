@@ -5,7 +5,7 @@ import { getSnapshotMemoryInfo } from '@mastra/core/storage'
 import type { ConversationThreads, ResourceId } from '../hub/conversations/public.ts'
 
 // The state types the Builder's native tools write to `mastra_thread_state`: the task list of the
-// `task_*` tools and the goal (`@mastra/core` 1.86.0 `state-processor-DEHgUAr6.js:9,217-255,636`).
+// `task_*` tools and the goal (`@mastra/core` 1.91.0 `state-processor-41ac8d52.js:9,224-251,636`).
 const THREAD_STATE_TYPES = ['task', 'goal'] as const
 
 /** Lists with no `perPage` come whole; a conversation's few rows need no page. */
@@ -17,7 +17,7 @@ async function forgetThreadState(storage: MastraCompositeStore, threadId: Conver
 /**
  * A suspended run (`ask_user`, `submit_plan`) is saved by default. The `resourceId` is the person's
  * in the Projeto, shared by all their conversations, so each run's own thread is checked before it
- * goes: the filter by thread is best effort (`@mastra/core` `storage/types.d.ts:164-179`).
+ * goes: the filter by thread is best effort (`@mastra/core` `storage/types.d.ts:166-179`).
  */
 async function forgetSuspendedRuns(
   storage: MastraCompositeStore,
@@ -39,7 +39,7 @@ async function forgetSuspendedRuns(
   }
 }
 
-/** One by one: `deleteTasks({ threadId })` ignores the thread in Postgres (`@mastra/pg` 1.38.0). */
+/** One by one: `deleteTasks({ threadId })` ignores the thread in Postgres (`@mastra/pg` 1.41.1). */
 async function forgetBackgroundTasks(storage: MastraCompositeStore, threadId: ConversationId) {
   const store = await storage.getStore('backgroundTasks')
   if (store === undefined) return

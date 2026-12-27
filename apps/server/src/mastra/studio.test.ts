@@ -1,7 +1,6 @@
 // biome-ignore-all lint/nursery/noUnsafeTypeAssertion: the Fastify instance, the session and the auth are doubles of what the Mastra provider reads (`api.getSession`, `user.id`); their library types are far wider
 import assert from 'node:assert/strict'
 import { after, before, mock, test } from 'node:test'
-import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
 import { hashPassword } from 'better-auth/crypto'
 import Fastify from 'fastify'
@@ -14,10 +13,10 @@ import {
   SIGN_OUT,
   signedIn,
 } from '../hub/identity/test-hub.ts'
-import { mountStudio, studioAuth } from './index.ts'
+import { createMastra, mountStudio, studioAuth } from './index.ts'
 
 // Mastra's auth warns once, with `console.warn`, that its enterprise login runs unlicensed for local
-// development (`@mastra/core` `ee-iTj2bRDt-By_B9ngH.js:303-306`, raised by `/api/auth/capabilities`).
+// development (`@mastra/core` `capabilities-c3152e85.js:306`, raised by `/api/auth/capabilities`).
 // It concerns the local Studio only: the Hub's production never mounts these routes, and the API's auth
 // does not read the license. The raw line fails the CI reporter, so the file reads it and expects only it.
 const warned = mock.method(console, 'warn', () => undefined)
@@ -141,7 +140,8 @@ test('estúdio: toda rota que o escopo do estúdio registra responde 401 sem coo
     for (const method of [route.method].flat()) routes.push({ method, url: route.url })
   })
   const auth = { api: { getSession: async () => null }, $context: Promise.resolve({}) }
-  const mastra = new Mastra({ storage: new InMemoryStore() })
+  const log = { info: () => undefined, error: () => undefined }
+  const mastra = createMastra({ storage: new InMemoryStore(), log, schedulerTickMs: undefined })
   await mountStudio(app, { mastra, auth: auth as never, company: 'dev' })
   await app.ready()
   const guarded = routes.filter(
@@ -154,11 +154,17 @@ test('estúdio: toda rota que o escopo do estúdio registra responde 401 sem coo
       method: method as 'GET',
       url: url.replace(/:[A-Za-z]+/g, 'x'),
     })
-    if (response.statusCode !== 401) open.push(`${method} ${url}`)
+    if (response.statusCode !== 401) open.push(`${method} ${url} ${response.statusCode}`)
   }
   // RFC 9728 metadata that names the MCP route and holds no data of the Hub; the one deviation from criterion 6.
+  // The MCP server card is turned off (`createMastra`): its route stays registered and serves nothing.
   assert.deepEqual(open, [
-    'GET /.well-known/oauth-protected-resource',
-    'GET /.well-known/oauth-protected-resource/api/mcp',
+    'GET /api/mcp/server-card 404',
+    'POST /api/mcp/server-card 404',
+    'PUT /api/mcp/server-card 404',
+    'DELETE /api/mcp/server-card 404',
+    'PATCH /api/mcp/server-card 404',
+    'GET /.well-known/oauth-protected-resource 200',
+    'GET /.well-known/oauth-protected-resource/api/mcp 200',
   ])
 })

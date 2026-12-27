@@ -21,7 +21,7 @@ code:
 
 The [Builder](../../docs/glossary.md#builder) is the coding agent that turns what a person describes into a small working web [app](../../docs/glossary.md#app).
 It is a Mastra agent made by `createCodingAgent`, run by an `AgentController` (`@mastra/core`
-1.86.0), and it lives in [`packages/agents/src/builder`](../../packages/agents/src/builder/).
+1.91.0), and it lives in [`packages/agents/src/builder`](../../packages/agents/src/builder/).
 It runs inside the server program; the files it writes and the commands it runs live on one E2B
 machine per [Projeto](../../docs/glossary.md#project).
 

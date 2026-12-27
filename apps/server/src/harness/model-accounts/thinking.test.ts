@@ -23,19 +23,21 @@ test('Anthropic: os níveis de cada modelo são os que o Mastra lista para ele',
     'max',
   ])
   assert.deepEqual(
-    levels('anthropic/claude-sonnet-4-5'),
+    levels('anthropic/claude-haiku-4-5'),
     ['off', 'low', 'medium', 'high', 'xhigh'],
     'a budget only: one level per budget of Mastra Code',
   )
 })
 
 test('OpenAI: os níveis de cada modelo são os que o Mastra lista para ele', () => {
-  assert.deepEqual(levels('openai/gpt-5'), ['low', 'medium', 'high'], 'no `none`: always reasons')
+  assert.deepEqual(
+    levels('openai/gpt-6-astra'),
+    ['low', 'medium', 'high', 'xhigh', 'max'],
+    'no `none`: always reasons',
+  )
   assert.deepEqual(levels('openai/gpt-5.1'), ['off', 'low', 'medium', 'high'])
   assert.deepEqual(levels('openai/gpt-5.2-pro'), ['medium', 'high', 'xhigh'])
   assert.deepEqual(levels('openai/gpt-5.6'), ['off', 'low', 'medium', 'high', 'xhigh', 'max'])
-  assert.deepEqual(levels('openai/o3'), ['low', 'medium', 'high'])
-  assert.deepEqual(levels('openai/gpt-5-pro'), ['high'])
   assert.deepEqual(levels('openai/gpt-4o'), ['off'], 'no reasoning control')
 })
 
@@ -70,8 +72,8 @@ test('o nível com que a conversa começa é o guardado, o mais alto aceito abai
   function model(name: string) {
     return ModelId.parse(name)
   }
-  assert.equal(effortFor(model('anthropic/claude-sonnet-4-5'), 'high'), 'high')
-  assert.equal(effortFor(model('openai/gpt-5'), 'max'), 'high')
-  assert.equal(effortFor(model('openai/gpt-5'), 'off'), 'low')
+  assert.equal(effortFor(model('anthropic/claude-haiku-4-5'), 'high'), 'high')
+  assert.equal(effortFor(model('openai/gpt-5.5-pro'), 'max'), 'xhigh')
+  assert.equal(effortFor(model('openai/gpt-5.5-pro'), 'off'), 'medium')
   assert.equal(effortFor(model(GROQ_MODEL), 'high'), 'off')
 })

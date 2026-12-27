@@ -25,7 +25,7 @@ function refused(variables: string, reason: string): Failure {
 
 /**
  * Mastra's server lets a request with no auth through when `MASTRA_DEV=true` and the provider has
- * no `authenticateToken` (`@mastra/server` 1.86.0 `helpers-hFdKABRP.js:247-249`): the Hub never
+ * no `authenticateToken` (`@mastra/server` 1.91.0 `helpers-41396d89.js:355`): the Hub never
  * starts with it, Studio or not. The Studio starts only on a local origin, never in production.
  */
 export function studioConfigOf(
