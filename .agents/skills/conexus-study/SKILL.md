@@ -43,7 +43,7 @@ the labels, are in [sources](references/sources.md).
 
 - The brief has the study shape of [the brief](../../references/brief.md). Take its first step
   before your first run.
-- pstack owns the method: `how` for what the code does today, `why` for why it is so, `architect`
+- pstack owns the method: `poteto-mode` (its Investigation playbook) leads, `how` for what the code does today, `why` for why it is so, `architect`
   for the two shapes.
 - Start from the question a person asks and its premise, the card's knowledge page, and the
   maintainers' skill of each touched library ([stack](../../../docs/reference/stack.md)).

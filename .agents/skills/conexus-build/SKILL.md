@@ -19,6 +19,10 @@ test that fails without the change, every reference row used as its verdict says
 
 - The brief has the build shape of [the brief](../../references/brief.md). Take its first step
   before your first edit.
+- A change to what a person sees, a new behaviour, a change of structure or a choice hard to undo,
+  low-risk cards included, builds only from a confirmed `## Alinhamento` in its issue
+  ([conexus-align](../conexus-align/SKILL.md)) or an approved cartão. Only a clear defect or a small
+  adjustment goes straight; otherwise stop and ask.
 - Load `pstack:poteto-mode` and follow its playbook for the task (feature, bug fix, refactoring)
   (founder, 2026-12-05). It reaches `how` (before changing unfamiliar code), `why` (before undoing a
   choice) and `architect` (a shape the unit leaves open). The change sits in the right flow, as if

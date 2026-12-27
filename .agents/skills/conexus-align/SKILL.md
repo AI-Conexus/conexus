@@ -30,7 +30,7 @@ These four are the founder's:
 4. Architecture hard to undo: show two really different designs (pstack `architect`) and recommend
    one. The study reuses them.
 
-Product, spend, security, table permissions and merge words are his too
+Product, spend, security, table permissions, live use and merge words are his too
 ([delivery L6](../../references/delivery.md)). When the person in the session is not the founder,
 his questions stay open in the card until he answers. A reversible technical call is yours: decide
 it and say so.

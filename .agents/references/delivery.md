@@ -34,7 +34,8 @@ own each stage's procedure.
   build or review meeting such a file **must** stop until the card is full.
 
   Full keeps every step. Low risk takes a short issue (the founder's words, the screen test as
-  acceptance, and the files), one L9 review approving its head, `ci`, `processo` and the Argo's
+  acceptance, and the files,
+  [conexus-align](../skills/conexus-align/SKILL.md)'s summary when mandatory), one L9 review approving its head, `ci`, `processo` and the Argo's
   merge on the founder's word (L14); the Argo closes it: no study, cartão, unit, approval, QA or
   L17 proof. [review]
 
@@ -47,7 +48,8 @@ own each stage's procedure.
   an amendment he approves again. The Argo's manager decides reversible technical calls on every
   track, except L28, with evidence and undo, and words an approved text that passes a ceiling by a
   few words, saying so in its report; the founder keeps product, spend, security, table
-  permissions, merge words and his own decisions. The manager **must** write his other decisions on a track, dated and in his words, on the
+  permissions, live
+  use, merge words and his own decisions. The manager **must** write his other decisions on a track, dated and in his words, on the
   request's card that day. [review]
 - **L7.** A unit **should** follow its card's folders and contract owners, declaring in the build
   report direct consequences of an approved contract or guard instead of stopping for a missing
@@ -119,8 +121,7 @@ own each stage's procedure.
   Publishing, on his order only, is the merge of a pull request that changes only
   releases/note.md, whose first line names the version; Publish then creates the tag and the
   Release with the note on the merge commit and puts it live, in one run. It **may** leave at once:
-  the ruleset merges only a head up to date with `main` (L14), so the merged head's green run, its suites
-  run, tested the tree on `main`; CI runs on no push to `main`. Its names: `v0.N.0` for step N,
+  L14 merges only a head up to date with `main`, and CI runs on no push to `main`. Its names: `v0.N.0` for step N,
   `v0.N.P` for its fix, `v1.0.0` with the first company [0035]. A proof **must not** spend a name
   of this scheme; the card names the releases its proof creates. [CI for the names and the note
   alone, review]
@@ -132,7 +133,8 @@ own each stage's procedure.
   each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the
   founder's word; operational: firstmate's notes; card-only: a card comment) and move each remendo
   row of the reference table into [boundaries](../../docs/reference/boundaries.md) with its package
-  version. Weekly,
+  version. A
+  milestone's end or a large rework runs [conexus-retro](../skills/conexus-retro/SKILL.md). Weekly,
   an agent that built none of the week's steps runs the [CI health review](../../docs/how-to/ci-health.md) and sends firstmate its
   findings. [review]
 - **L20.** Skills and guides **must** change only in a step's closing, or in a documents-only

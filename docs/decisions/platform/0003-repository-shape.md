@@ -21,7 +21,7 @@ The old code's folder rules were prose, broken in practice. The founder asked to
 
 Server folders: [0095]. Until its blocks land, `main` keeps the old names. A new package enters this list in its pull request.
 
-**Other repositories.** None is method or architecture source; their code enters only by a card.
+**Other repositories.** None is method or architecture source; their code enters only by a card. The legacy repository is not read.
 
 - `conexus-hq`: historic, the former supervisor's home.
 - `conexus-harness`: active, the Builder's reference lab; not product.

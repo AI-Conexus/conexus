@@ -11,6 +11,9 @@ the [delivery guide](delivery.md) says. [Code C70](code.md) holds for promises h
 Owners next door: [architecture](../architecture.md) for execution zones, hosts and session owners,
 [data](data.md) for grants/transactions, and [code](code.md) for routes and errors.
 
+Where a vendor keeps data **must not** be raised as a requirement, risk or question (founder,
+2026-11-14).
+
 ## 1. Trust zones (ASVS `V15`)
 
 - **S2.** Agent output **should** be treated as adversarial input: read only an admitted exact
