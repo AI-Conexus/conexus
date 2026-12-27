@@ -1,6 +1,7 @@
 import type { CompanyId, TreatedTable, TreatedTables } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useLocation } from '@tanstack/react-router'
+import { ArrowRightIcon, SquareFunctionIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
@@ -12,7 +13,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { clockOf } from '../../../platform/dates.ts'
-import { lastText } from '../../../platform/freshness.ts'
+import { lastText, lastTone } from '../../../platform/freshness.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { copiedTablesQuery, isOpen, useTreatedTables } from '../api/queries.ts'
@@ -94,12 +95,18 @@ function ListTable(props: { label: string; children: ReactNode }) {
   )
 }
 
-function lastOf(table: TreatedTable): string {
-  return lastText({
-    kind: table.layer,
-    lastRun: table.lastRun,
-    lastBuiltAt: table.lastBuiltAt,
-  })
+const LAST_TONES = {
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  danger: 'text-danger-text',
+  neutral: 'text-text-2',
+} as const
+
+type Last = Readonly<{ text: string; tone: keyof typeof LAST_TONES }>
+
+function lastOf(table: TreatedTable): Last {
+  const run = { kind: table.layer, lastRun: table.lastRun, lastBuiltAt: table.lastBuiltAt }
+  return { text: lastText(run), tone: lastTone(run) }
 }
 
 /**
@@ -111,11 +118,11 @@ function ListRow(props: {
   name: ReactNode
   reads: ReactNode
   version: ReactNode
-  last: string
+  last: Last
 }) {
   const phone = useIsMobile()
   const here = useLocation({ select: (location) => location.hash }) === props.id
-  const last = <span className="text-text-2">{props.last}</span>
+  const last = <span className={LAST_TONES[props.last.tone]}>{props.last.text}</span>
   return (
     <TableRow
       id={props.id}
@@ -123,7 +130,10 @@ function ListRow(props: {
       data-state={here ? 'selected' : undefined}
     >
       <TableCell className={cn(phone && 'whitespace-normal')}>
-        {props.name}
+        <span className="flex items-center gap-sm">
+          <SquareFunctionIcon aria-hidden="true" className="size-4 shrink-0 text-text-2" />
+          <span className="min-w-0">{props.name}</span>
+        </span>
         {phone && (
           <span className="flex flex-col gap-xs text-label wrap-anywhere">
             {props.reads}
@@ -212,8 +222,9 @@ function GoldRow(props: { model: Gold }) {
   )
 }
 
-/** The layers' circles a list's title names, "Do ○ Bronze à ◐ Prata". */
+/** The layers a list's title draws, "○ Bronze → ◐ Prata". */
 const GLYPHS = {
+  arrow: <ArrowRightIcon aria-hidden="true" className="mx-xs inline size-4 align-text-bottom text-text-2" />,
   bronze: <LayerGlyph layer="bronze" />,
   silver: <LayerGlyph layer="silver" />,
   gold: <LayerGlyph layer="gold" />,
@@ -230,7 +241,7 @@ function Lists(props: { companyId: CompanyId; data: TreatedTables }) {
       <Waiting waiting={gold.filter((model) => model.proposal !== null)} />
       <section aria-label={t('page.bronzeToSilver')} className="flex min-w-0 flex-col gap-sm">
         <div className="flex flex-wrap items-center justify-between gap-md">
-          <h2 className="text-label font-semibold">
+          <h2 aria-label={t('page.bronzeToSilver')} className="text-label font-semibold">
             <Trans t={t} i18nKey="page.bronzeToSilverTitle" components={GLYPHS} />
           </h2>
           <Batch companyId={props.companyId} run={data.lastRun} />
@@ -254,7 +265,7 @@ function Lists(props: { companyId: CompanyId; data: TreatedTables }) {
       </section>
       {gold.length > 0 && (
         <section aria-label={t('page.silverToGold')} className="flex min-w-0 flex-col gap-sm">
-          <h2 className="text-label font-semibold">
+          <h2 aria-label={t('page.silverToGold')} className="text-label font-semibold">
             <Trans t={t} i18nKey="page.silverToGoldTitle" components={GLYPHS} />
           </h2>
           <ListTable label={t('page.silverToGold')}>

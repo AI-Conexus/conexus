@@ -145,6 +145,7 @@
   "move.readers_other": "{{count}} treatments read this table by its name, and Conexus changes the name in the SQL of each:",
   "page.title": "Treatments",
   "page.lead": "The SQL that takes Bronze to Silver and Silver to Gold. Technical people propose; the owner or an administrator approves.",
+  "page.seeProposal": "See proposal",
   "page.waitsApproval": "Waiting for approval",
   "page.bronzeToSilver": "Bronze to Silver",
   "page.silverToGold": "Silver to Gold",
@@ -177,6 +178,6 @@
   "proposal.added": "+{{count}}",
   "proposal.removed": "−{{count}}",
   "proposal.approve": "Approve v{{number}}",
-  "page.bronzeToSilverTitle": "<bronze/> to <silver/>",
-  "page.silverToGoldTitle": "<silver/> to <gold/>"
+  "page.bronzeToSilverTitle": "<bronze/> <arrow/> <silver/>",
+  "page.silverToGoldTitle": "<silver/> <arrow/> <gold/>"
 }
