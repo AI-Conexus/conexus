@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { TreatedTables } from '@conexus/hub-api'
+import { TreatedTables } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'

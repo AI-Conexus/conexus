@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Browser, Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
-import { TEST_ORIGIN } from '../../apps/server/src/platform/test-database.ts'
+import { TEST_ORIGIN } from '../../apps/server/src/testing/test-database.ts'
 import {
   closeBrowser,
   liveHub,

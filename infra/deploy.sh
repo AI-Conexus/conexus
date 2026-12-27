@@ -162,7 +162,7 @@ chown 1000:1000 $tmp && chmod 0400 $tmp && mv -f $tmp $dir/NAME'
 }
 
 # Checked with the Hub's own reader (ConnectorApps.parse).
-connector_apps_check='node --input-type=module -e "import { readFileSync } from \"node:fs\"; import { ConnectorApps } from \"/app/apps/server/src/platform/config-connectors.ts\"; try { ConnectorApps.parse(readFileSync(process.argv[1], \"utf8\")) } catch { process.exit(4) }" $tmp'
+connector_apps_check='node --input-type=module -e "import { existsSync, readFileSync } from \"node:fs\"; const src = \"/app/apps/server/src/\"; const { ConnectorApps } = await import(src + (existsSync(src + \"infra/config/connectors.ts\") ? \"infra/config/connectors.ts\" : \"platform/config-connectors.ts\")); try { ConnectorApps.parse(readFileSync(process.argv[1], \"utf8\")) } catch { process.exit(4) }" $tmp'
 
 connector_apps_changed=0
 write_connector_apps() {

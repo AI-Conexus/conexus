@@ -1,4 +1,4 @@
-import type { CompanyId, Connection } from '@conexus/hub-api'
+import type { CompanyId, Connection } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'

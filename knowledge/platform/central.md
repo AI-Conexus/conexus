@@ -4,12 +4,12 @@ description: The Operations Central with its clients and their deletion, the bel
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
 code:
-  - apps/server/src/hub/operations/
-  - apps/server/src/hub/status/
-  - apps/server/src/hub/notifications/
-  - apps/server/src/hub/audit/
+  - apps/server/src/platform/operations/
+  - apps/server/src/platform/status/
+  - apps/server/src/platform/notifications/
+  - apps/server/src/platform/audit/
   - apps/server/src/central-of.ts
   - apps/web/src/hub/operations/
   - apps/web/src/hub/status/
@@ -48,7 +48,7 @@ The operator also creates and deletes a client's lake there ([lakehouse](../lake
 
 ### The bell
 
-[`hub/notifications`](../../apps/server/src/hub/notifications/) stores the notices of treated
+[`platform/notifications`](../../apps/server/src/platform/notifications/) stores the notices of treated
 tables that held or came back and of connections that stopped, each row visible to its person only. The screen reads the list every minute while the window is
 visible, shows the unread count and marks them as read. The list has 30 a page.
 
@@ -56,7 +56,7 @@ A treatment run that closes tells who may approve treatments (owner and administ
 change: a model that holds when its last built-or-held run had not, and a model that builds after a
 hold. A skipped or failed run changes nothing. A model holds when a blocking test of its own fails,
 or when a table of the same run that a blocking relationship of it checks against does not swap
-([`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py)). The close commits first, then `notify.treatmentChanged`
+([`treat.py`](../../apps/extraction/src/conexus_extraction/treat/treat.py)). The close commits first, then `notify.treatmentChanged`
 writes one row per person and model and sends one e-mail for each new row, with the table's name, the
 hour and the link, and nothing of the data. The link is `/<nickname>/data/<layer>/<table>`, the company's
 `/<nickname>` for a table that left, and `/companies/<id>` while the owner has chosen no nickname. A row or e-mail that fails is printed
@@ -72,7 +72,7 @@ printed (`CONNECTION_NOTICE_FAILED`) and the state stays written.
 
 ### The administration record
 
-[`hub/audit`](../../apps/server/src/hub/audit/) keeps who changed people, access, [connections](../../docs/glossary.md#connection) and
+[`platform/audit`](../../apps/server/src/platform/audit/) keeps who changed people, access, [connections](../../docs/glossary.md#connection) and
 publication. A [subject](../../docs/glossary.md#subject) calls `recordAdmin` in its own transaction, so the act and its line commit
 together. When Better Auth has already committed the act, `recordAfterLibrary` writes the line in a
 second command; if that fails, the act stands and the log says `ADMIN_ENTRY_NOT_RECORDED`.
@@ -93,10 +93,10 @@ version and the last two starts. The Central's **Estado do Hub** shows them in B
 
 | Part | Server | Screen |
 | --- | --- | --- |
-| Clients | [`hub/operations`](../../apps/server/src/hub/operations/) | [`hub/operations`](../../apps/web/src/hub/operations/) |
-| Bell | [`hub/notifications`](../../apps/server/src/hub/notifications/) | [`hub/notifications`](../../apps/web/src/hub/notifications/) |
-| Administration record | [`hub/audit`](../../apps/server/src/hub/audit/) | [`hub/data`](../../apps/web/src/hub/data/) |
-| Status | [`hub/status`](../../apps/server/src/hub/status/) | [`hub/status`](../../apps/web/src/hub/status/) |
+| Clients | [`platform/operations`](../../apps/server/src/platform/operations/) | [`hub/operations`](../../apps/web/src/hub/operations/) |
+| Bell | [`platform/notifications`](../../apps/server/src/platform/notifications/) | [`hub/notifications`](../../apps/web/src/hub/notifications/) |
+| Administration record | [`platform/audit`](../../apps/server/src/platform/audit/) | [`hub/data`](../../apps/web/src/hub/data/) |
+| Status | [`platform/status`](../../apps/server/src/platform/status/) | [`hub/status`](../../apps/web/src/hub/status/) |
 
 ## What exists today
 
@@ -106,7 +106,7 @@ All four run. The treatment is the bell's one producer. Notifications also have 
 ## How to change it
 
 A new act in the record adds its kind to `ADMIN_ENTRY_KINDS` and its shape to `AdminEntry` in
-[`admin-entries.ts`](../../packages/hub-api/src/admin-entries.ts), calls `recordAdmin` where the act
+[`admin-entries.ts`](../../packages/contracts/src/access/admin-entries.ts), calls `recordAdmin` where the act
 commits (`recordAfterLibrary` for a library's act), writes its sentence in
 [`admin-sentences.ts`](../../apps/web/src/hub/data/utils/admin-sentences.ts), with its words in the
 `data` catalogs, and takes a migration for the table's

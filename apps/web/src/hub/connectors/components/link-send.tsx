@@ -1,5 +1,5 @@
-import type { CompanyId, Connection, ConnectionLink, ConnectorEntry } from '@conexus/hub-api'
-import { ConnectionName } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectionLink, ConnectorEntry } from '@conexus/contracts'
+import { ConnectionName } from '@conexus/contracts'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { CopyIcon } from 'lucide-react'

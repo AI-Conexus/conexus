@@ -1,5 +1,5 @@
-import type { LakeTableSummary, OwnQuery, ReadAnswer } from '@conexus/hub-api'
-import { listOwnQueries, readCompanyData, SavedQuery } from '@conexus/hub-api'
+import type { LakeTableSummary, OwnQuery, ReadAnswer } from '@conexus/contracts'
+import { listOwnQueries, readCompanyData, SavedQuery } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

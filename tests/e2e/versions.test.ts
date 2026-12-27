@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
-import { TEST_APPS_DOMAIN, TEST_ORIGIN } from '../../apps/server/src/platform/test-database.ts'
+import { TEST_APPS_DOMAIN, TEST_ORIGIN } from '../../apps/server/src/testing/test-database.ts'
 import { visitApp } from './apps-edge.ts'
 import type { Scenario } from './apps-journey.ts'
 import {

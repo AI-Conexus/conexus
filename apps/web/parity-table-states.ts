@@ -9,7 +9,7 @@ import {
   listTreatedTables,
   readCompanyData,
   TreatedTables,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { ok } from './layout-harness.ts'
 import { COMPANY, problemOf } from './src/platform/fixtures.ts'

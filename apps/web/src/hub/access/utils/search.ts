@@ -1,4 +1,4 @@
-import { LAKE_LAYERS, LakeFolder, LakeTableName } from '@conexus/hub-api'
+import { LAKE_LAYERS, LakeFolder, LakeTableName } from '@conexus/contracts'
 import { z } from 'zod'
 import type { Place } from './reach.ts'
 

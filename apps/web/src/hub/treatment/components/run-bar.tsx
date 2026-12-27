@@ -1,4 +1,4 @@
-import type { CompanyId, TreatedTables } from '@conexus/hub-api'
+import type { CompanyId, TreatedTables } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { RefreshCwIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'

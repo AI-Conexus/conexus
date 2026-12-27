@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectorEntry } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, notFound } from '@tanstack/react-router'
 import { useState } from 'react'

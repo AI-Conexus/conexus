@@ -1,5 +1,5 @@
-import type { CompanyId, DataReadEntry, DataReadFilters, PersonId } from '@conexus/hub-api'
-import { DataReadAgent, DataReadResult } from '@conexus/hub-api'
+import type { CompanyId, DataReadEntry, DataReadFilters, PersonId } from '@conexus/contracts'
+import { DataReadAgent, DataReadResult } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'

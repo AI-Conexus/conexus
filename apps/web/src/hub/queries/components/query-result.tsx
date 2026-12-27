@@ -1,4 +1,4 @@
-import type { CompanyId, ReadAnswer, SavedQuery } from '@conexus/hub-api'
+import type { CompanyId, ReadAnswer, SavedQuery } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { TerminalIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

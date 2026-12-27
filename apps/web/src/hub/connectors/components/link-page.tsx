@@ -1,4 +1,4 @@
-import type { ConnectionLinkPage } from '@conexus/hub-api'
+import type { ConnectionLinkPage } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'

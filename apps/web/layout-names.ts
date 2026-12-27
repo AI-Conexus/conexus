@@ -1,4 +1,4 @@
-import { FAILURES } from '@conexus/hub-api'
+import { FAILURES } from '@conexus/contracts'
 import { problemOf } from './src/platform/fixtures.ts'
 
 /** A fake Hub's reply, as the layout harness gives one: a status and a JSON body. */

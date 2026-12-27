@@ -1,4 +1,4 @@
-import type { Next } from '@conexus/hub-api'
+import type { Next } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 

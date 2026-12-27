@@ -5,7 +5,7 @@ import {
   listConnections,
   listProjects,
   PROBLEM_MEDIA_TYPE,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { AnyHandler } from 'msw'
 import { getResponse, HttpResponse, http, RequestHandler } from 'msw'
 import type { z } from 'zod'

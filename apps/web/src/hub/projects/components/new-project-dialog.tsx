@@ -1,4 +1,4 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'

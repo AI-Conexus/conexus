@@ -7,7 +7,7 @@ description: What a new Hub subject with tables, an agent tool and a screen touc
 A subject is a folder that holds one product theme ([0003](../decisions/platform/0003-repository-shape.md)):
 its routes, tables, tests and a `public.ts`. This page lists what a new Hub subject with tables, an
 agent tool and a screen touches, in order, and which part of the repository refuses a missing
-step. Start from `apps/server/src/hub/lake/`, a complete one. `apps/server/src/hub/ontology/`
+step. Start from `apps/server/src/modules/lakehouse/provisioning/`, a complete one. `apps/server/src/modules/ontology/`
 shows a subject that stops at the tables.
 
 A step that says "nothing refuses it" is held by the review alone. Nothing refuses a subject
@@ -19,25 +19,25 @@ write those.
 1. **The card.** A card, a GitHub issue on the board ([delivery L5](../../.agents/references/delivery.md)).
 2. **The decision.** A record in `docs/decisions/<module>/` for a choice that is costly to undo, then
    `pnpm run knowledge`, which lists it in the generated map.
-3. **The contract.** `packages/hub-api/src/<subject>.ts`, each route by `defineOperation`
-   (`packages/hub-api/src/operation.ts`), exported from `packages/hub-api/src/index.ts`. `pnpm run
+3. **The contract.** `packages/contracts/src/<subject>.ts`, each route by `defineOperation`
+   (`packages/contracts/src/core/operation.ts`), exported from `packages/contracts/src/index.ts`. `pnpm run
    openapi` emits the contract, and `apps/server/src/openapi-contract.test.ts` compares the routes with it.
-4. **The tables.** `apps/server/src/hub/<subject>/tables.ts`, with `pgSchema` and a row policy. Drizzle
-   finds every `tables.ts` by the glob in `apps/server/drizzle.config.ts`. Run `pnpm --filter
+4. **The tables.** `apps/server/src/modules/<subject>/schema.ts` (under `platform/` when every module
+   uses the subject), with `pgSchema` and a row policy. Drizzle finds every `schema.ts` by the glob in `apps/server/drizzle.config.ts`. Run `pnpm --filter
    @conexus/server run generate` to write the migration. `pnpm run migrations` checks it.
 5. **The grants.** The role and grant list changes in a pull request of its own, with the founder's
    word ([data D11](../guides/data.md)), and `apps/server/database-grants.sql` follows. The catalog
-   snapshot test `apps/server/src/platform/catalog.test.ts` fails when they differ.
+   snapshot test `apps/server/src/infra/database/catalog.test.ts` fails when they differ.
 6. **The isolation test.** One test that two companies never read each other's rows, as
-   `platform/isolation-ontology.test.ts` does. Nothing refuses its absence.
-7. **The door.** `hub/<subject>/public.ts` exports what other subjects may use, and
-   `public-tables.ts` only when another owner needs a foreign key to a table
-   (`identity/public-tables.ts`). dependency-cruiser refuses an import that goes around them
+   `infra/database/isolation-ontology.test.ts` does. Nothing refuses its absence.
+7. **The door.** `modules/<subject>/index.ts` exports what other subjects may use, and
+   `public-schema.ts` only when another owner needs a foreign key to a table
+   (`identity/public-schema.ts`). dependency-cruiser refuses an import that goes around them
    (`subject-only-through-public`, `table-door-only-for-foreign-keys-and-schema`).
 8. **The wiring.** `apps/server/src/main.ts` makes the subject and hands its door to the others. A job
    or a workflow is registered in `apps/server/src/conversations-of.ts` (`workflows`, `release`).
    dependency-cruiser refuses a wiring that goes around the doors.
-9. **The agents' part.** `apps/server/src/mastra/` and `apps/server/src/harness/model-accounts/`, the only places `@mastra/*` may be
+9. **The agents' part.** `apps/server/src/modules/agents/mastra/` and `apps/server/src/modules/agents/model-accounts/`, the only places `@mastra/*` may be
    imported. The Builder is `packages/agents/src/builder/`; a subject that reaches another agent waits for its card.
 10. **The screens.** `apps/web/src/hub/<subject>/`, with `api/`, `components/`, `hooks/` and `utils/`
     as it needs them and no `public.ts` (web W1, W4), its routes in `apps/web/src/routes/`, its lines in

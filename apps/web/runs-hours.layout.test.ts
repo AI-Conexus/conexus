@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { getDataRunLog, listDataRuns } from '@conexus/hub-api'
+import { getDataRunLog, listDataRuns } from '@conexus/contracts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'

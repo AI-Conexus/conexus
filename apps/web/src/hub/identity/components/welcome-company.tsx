@@ -6,7 +6,7 @@ import {
   NICKNAME_MIN_LENGTH,
   setCompanyNickname,
   suggestedNickname,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'

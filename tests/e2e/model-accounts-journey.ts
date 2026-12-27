@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { TEST_ORIGIN } from '../../apps/server/src/platform/test-database.ts'
+import { TEST_ORIGIN } from '../../apps/server/src/testing/test-database.ts'
 import { PASSWORD, signIn } from './live-hub.ts'
 
 export const KEY = 'sk-ant-api03-planted-key-for-tests-x7Qa'

@@ -1,4 +1,4 @@
-import type { Connection, LakeFolder, LakeLayer } from '@conexus/hub-api'
+import type { Connection, LakeFolder, LakeLayer } from '@conexus/contracts'
 import { Link, useParams } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
 import type { ReactNode } from 'react'

@@ -1,4 +1,4 @@
-import type { CompanyId, LakeRun, LakeTableId, LocalizedText } from '@conexus/hub-api'
+import type { CompanyId, LakeRun, LakeTableId, LocalizedText } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

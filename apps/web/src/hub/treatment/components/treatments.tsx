@@ -1,4 +1,4 @@
-import type { CompanyId, TreatedTable, TreatedTables } from '@conexus/hub-api'
+import type { CompanyId, TreatedTable, TreatedTables } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useLocation } from '@tanstack/react-router'
 import { ArrowRightIcon, SquareFunctionIcon } from 'lucide-react'

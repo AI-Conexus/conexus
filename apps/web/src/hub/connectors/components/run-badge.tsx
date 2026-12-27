@@ -1,4 +1,4 @@
-import type { LakeRun, LakeTableProgress } from '@conexus/hub-api'
+import type { LakeRun, LakeTableProgress } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { runningText } from '../utils/lake-sentences.ts'

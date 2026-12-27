@@ -1,6 +1,6 @@
 // The refused writes of the model accounts, for refusal-view.layout.test.ts.
 import assert from 'node:assert/strict'
-import { listModelAccounts, ModelAccount, ModelId } from '@conexus/hub-api'
+import { listModelAccounts, ModelAccount, ModelId } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'

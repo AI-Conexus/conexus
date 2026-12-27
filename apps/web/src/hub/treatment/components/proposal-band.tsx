@@ -1,4 +1,4 @@
-import type { LakeTableName, VersionView } from '@conexus/hub-api'
+import type { LakeTableName, VersionView } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, CircleAlertIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

@@ -1,4 +1,4 @@
-import { LakeTablesOfConnection } from '@conexus/hub-api'
+import { LakeTablesOfConnection } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'

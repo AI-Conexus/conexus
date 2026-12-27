@@ -1,5 +1,5 @@
-import type { Client, ClientLake } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
+import type { Client, ClientLake } from '@conexus/contracts'
+import { FAILURES } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'

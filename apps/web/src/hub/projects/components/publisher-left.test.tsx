@@ -1,4 +1,4 @@
-import { getProject } from '@conexus/hub-api'
+import { getProject } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render, screen } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'

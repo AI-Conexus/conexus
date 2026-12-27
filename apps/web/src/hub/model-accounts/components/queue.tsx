@@ -1,5 +1,5 @@
-import type { CompanyId, ModelAccount, Owner, ProviderId } from '@conexus/hub-api'
-import { orderModelAccounts } from '@conexus/hub-api'
+import type { CompanyId, ModelAccount, Owner, ProviderId } from '@conexus/contracts'
+import { orderModelAccounts } from '@conexus/contracts'
 import { useState } from 'react'
 import { RefusalRow } from '../../../components/changed-notice.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'

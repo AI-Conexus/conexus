@@ -1,5 +1,5 @@
-import type { CompanyId, LakeTablesOfConnection } from '@conexus/hub-api'
-import { LAKE_REFUSED_LOGIN_CODES } from '@conexus/hub-api'
+import type { CompanyId, LakeTablesOfConnection } from '@conexus/contracts'
+import { LAKE_REFUSED_LOGIN_CODES } from '@conexus/contracts'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import { whenOf } from '../../../platform/dates.ts'

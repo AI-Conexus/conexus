@@ -1,4 +1,4 @@
-import type { Defaults, Provider } from '@conexus/hub-api'
+import type { Defaults, Provider } from '@conexus/contracts'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '../../../components/settings-section.tsx'

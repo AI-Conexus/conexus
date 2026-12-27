@@ -5,7 +5,7 @@ import {
   ListedFolder,
   listLakeCatalog,
   TreatedTables,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { z } from 'zod'
 import { catalogOf, tableViewOf } from './src/hub/copies/test-catalog.ts'
 

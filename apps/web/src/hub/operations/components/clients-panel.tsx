@@ -1,4 +1,4 @@
-import type { ClientSummary } from '@conexus/hub-api'
+import type { ClientSummary } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ListIcon, PlusIcon } from 'lucide-react'

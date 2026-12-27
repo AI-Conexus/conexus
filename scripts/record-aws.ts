@@ -1,5 +1,5 @@
 // `pnpm run record-aws` records the answers of the AWS calls of the lake copy's three ports
-// (`apps/server/src/platform/aws-copy.ts`) from the laboratory account: PutParameter and
+// (`apps/server/src/infra/aws/aws-copy.ts`) from the laboratory account: PutParameter and
 // DeleteParameter, RunTask, StopTask, DescribeTasks and ListTasks, ReceiveMessage and DeleteMessage,
 // ListTables and DeleteTable (issue 1267). It calls the SDK the adapter uses, at the version the
 // adapter pins, with the profile `conexus-lab` in `us-east-2`, and keeps each answer as AWS sent it

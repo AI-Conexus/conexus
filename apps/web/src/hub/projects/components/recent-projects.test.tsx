@@ -1,4 +1,4 @@
-import { CompanyId, PersonId } from '@conexus/hub-api'
+import { CompanyId, PersonId } from '@conexus/contracts'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'

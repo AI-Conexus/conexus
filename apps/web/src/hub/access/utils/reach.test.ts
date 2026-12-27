@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { DataGrantTarget, GrantTo, LakeAccess, TeamView } from '@conexus/hub-api'
+import type { DataGrantTarget, GrantTo, LakeAccess, TeamView } from '@conexus/contracts'
 import {
   LakeFolder,
   LakeTableId,
@@ -8,7 +8,7 @@ import {
   PersonId,
   TeamId,
   TreatmentModelId,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { LakeNames, Place } from './reach.ts'
 import { holds, originOf } from './reach.ts'
 
@@ -134,7 +134,7 @@ test('de onde vem: ninguém marcou, e vendasx__metas não está em vendas', () =
   )
 })
 
-// The server's own cases (apps/server/src/hub/data/lake-view.test.ts, lakeReachOf and readerAccessOf):
+// The server's own cases (apps/server/src/modules/data/lake-view.test.ts, lakeReachOf and readerAccessOf):
 // a reach of named Bronze tables, the Prata folder vendas and the Ouro layer.
 const REPORT = LakeTableId.parse('55555555-5555-4555-8555-555555555555')
 const SALARIES = LakeTableId.parse('66666666-6666-4666-8666-666666666666')

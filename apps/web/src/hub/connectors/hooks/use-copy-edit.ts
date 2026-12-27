@@ -5,8 +5,8 @@ import type {
   LakeFullRead,
   LakeInterval,
   LakeTablesOfConnection,
-} from '@conexus/hub-api'
-import { LAKE_FULL_READ_DEFAULT, LAKE_INTERVAL_DEFAULT, setLakeCopy } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LAKE_FULL_READ_DEFAULT, LAKE_INTERVAL_DEFAULT, setLakeCopy } from '@conexus/contracts'
 import { useState } from 'react'
 import { useEdit } from '../../../platform/use-edit.ts'
 import { sendLakeCopy } from '../api/lake-queries.ts'

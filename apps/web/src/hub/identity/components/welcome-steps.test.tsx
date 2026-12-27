@@ -1,4 +1,4 @@
-import { FAILURES } from '@conexus/hub-api'
+import { FAILURES } from '@conexus/contracts'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'

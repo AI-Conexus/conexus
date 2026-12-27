@@ -7,8 +7,11 @@
 # code changes nothing.
 set -euo pipefail
 
-if [ ! -d apps/edge ]; then
-  echo "this release has no apps/edge; the edge stays as it is"
+# A release from before the dispatcher's folder took its name keeps it in apps/edge.
+dispatcher=apps/app-dispatcher
+[ -d "$dispatcher" ] || dispatcher=apps/edge
+if [ ! -d "$dispatcher" ]; then
+  echo "this release has no dispatcher; the edge stays as it is"
   exit 0
 fi
 
@@ -53,7 +56,7 @@ if ! [[ $key_text =~ ^[0-9a-f]{64}$ ]]; then
 fi
 
 wrangler="$PWD/node_modules/.bin/wrangler"
-cd apps/edge
+cd "$dispatcher"
 publish() {
   echo "publishing: $*"
   timeout --kill-after=10 300 "$wrangler" deploy --env-file "$file" "$@"

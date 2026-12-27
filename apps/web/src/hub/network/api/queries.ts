@@ -1,4 +1,4 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
 import {
   addNetworkDomain,
   closeAllNetwork,
@@ -6,7 +6,7 @@ import {
   openAllNetwork,
   readOpenAllNetwork,
   removeNetworkDomain,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
 export function networkDomainsQuery(companyId: CompanyId) {

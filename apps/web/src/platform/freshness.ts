@@ -1,4 +1,4 @@
-import type { LakeCatalogTable, LakeLayer, LakeRun, ModelRunView } from '@conexus/hub-api'
+import type { LakeCatalogTable, LakeLayer, LakeRun, ModelRunView } from '@conexus/contracts'
 import { clockOf, lengthText, whenOf } from './dates.ts'
 import { i18n } from './i18n.ts'
 

@@ -1,4 +1,4 @@
-import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
+import type { CompanyId, Connection, ConnectorEntry } from '@conexus/contracts'
 import { LinkIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'

@@ -1,5 +1,5 @@
-import type { LakeFolder, LakeLayer } from '@conexus/hub-api'
-import { LAKE_LAYERS } from '@conexus/hub-api'
+import type { LakeFolder, LakeLayer } from '@conexus/contracts'
+import { LAKE_LAYERS } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { FolderIcon, TableIcon } from 'lucide-react'
 import type { ReactNode } from 'react'

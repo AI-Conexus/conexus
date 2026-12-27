@@ -1,4 +1,4 @@
-import type { ConnectionNote } from '@conexus/hub-api'
+import type { ConnectionNote } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'

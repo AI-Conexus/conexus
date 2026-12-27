@@ -1,5 +1,5 @@
-import type { CompanyId } from '@conexus/hub-api'
-import { withoutMark } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
+import { withoutMark } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Building2Icon, CornerLeftUpIcon, ShieldCheckIcon, UserIcon, UsersIcon } from 'lucide-react'

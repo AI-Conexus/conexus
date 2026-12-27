@@ -1,4 +1,4 @@
-import { listAppRows } from '@conexus/hub-api'
+import { listAppRows } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { Loading, NotFound } from '../../../../components/states.tsx'
 import { appRowsQuery } from '../../../../hub/apps/api/queries.ts'

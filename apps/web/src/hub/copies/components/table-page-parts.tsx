@@ -5,7 +5,7 @@ import type {
   MovedTableId,
   TableRef,
   TreatedTable,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { Link, useParams } from '@tanstack/react-router'
 import { PanelRightIcon, SquareFunctionIcon, SquareTerminalIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

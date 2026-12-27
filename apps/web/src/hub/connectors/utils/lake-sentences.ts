@@ -1,5 +1,9 @@
-import type { LakeCopyRunTable, LakeTableProgress, LakeTablesOfConnection } from '@conexus/hub-api'
-import { CONNECTION_LINK_MINUTES } from '@conexus/hub-api'
+import type {
+  LakeCopyRunTable,
+  LakeTableProgress,
+  LakeTablesOfConnection,
+} from '@conexus/contracts'
+import { CONNECTION_LINK_MINUTES } from '@conexus/contracts'
 import { count, lengthText } from '../../../platform/dates.ts'
 import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'

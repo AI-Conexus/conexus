@@ -221,7 +221,7 @@ const DEVIATIONS: Deviation[] = [
   },
   {
     item: '18',
-    counts: 'files that read the sentence of a failure from hub-api',
+    counts: 'files that read the sentence of a failure from @conexus/contracts',
     ceiling: 0,
     find: (tree) =>
       tree.files
@@ -263,7 +263,7 @@ const ACCENTED = [
 ].join('\n')
 
 function importingFailures(names: string, use: string): string {
-  return `import { ${names} } from '@conexus/hub-api'\nexport const a = ${use}\n`
+  return `import { ${names} } from '@conexus/contracts'\nexport const a = ${use}\n`
 }
 const PHRASE_READ = importingFailures('FAILURES', 'FAILURES.NOT_FOUND.phrase')
 
@@ -291,7 +291,7 @@ test('cada desvio é contado, e teste, ajudante de teste e vitrine ficam de fora
       'hub/a/call.ts': importingFailures('phraseOf', "phraseOf('NOT_FOUND')"),
       'hub/a/kind.ts': importingFailures('FAILURES', 'FAILURES.NOT_FOUND.actionKind'),
       'hub/a/other.ts': 'export const a = (form: { action: string }) => form.action\n',
-      'hub/a/own.ts': PHRASE_READ.replace('@conexus/hub-api', './rows.ts'),
+      'hub/a/own.ts': PHRASE_READ.replace('@conexus/contracts', './rows.ts'),
       'hub/a/phrase.test.ts': PHRASE_READ,
       'platform/fixtures.ts': PHRASE_READ,
     }),

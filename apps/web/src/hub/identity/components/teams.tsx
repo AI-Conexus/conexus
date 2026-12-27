@@ -1,4 +1,4 @@
-import type { CompanyId, PersonId, TeamView } from '@conexus/hub-api'
+import type { CompanyId, PersonId, TeamView } from '@conexus/contracts'
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'

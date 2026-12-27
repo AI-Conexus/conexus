@@ -52,7 +52,7 @@ jobs:
 
   # The edge goes back before the Hub, by publishing the earlier release's code with the script
   # that publishes. Not `wrangler rollback`: a Worker in a namespace has no versions, so it would
-  # put back only the other two (C75). A release with no apps/edge leaves the edge as it is.
+  # put back only the other two (C75). A release with no dispatcher leaves the edge as it is.
   edge:
     needs: record
     runs-on: [self-hosted, hub]
@@ -81,16 +81,16 @@ jobs:
         with:
           path: tooling
           persist-credentials: false
-      - if: ${{ hashFiles('apps/edge/package.json') != '' && hashFiles('pnpm-lock.yaml') != '' }}
+      - if: ${{ hashFiles('apps/app-dispatcher/package.json', 'apps/edge/package.json') != '' && hashFiles('pnpm-lock.yaml') != '' }}
         uses: ./tooling/.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       # A release from before pnpm installs with npm, uncached. Delete these two steps once no such
       # release is a target of Voltar atrás: when the first version published with pnpm has lived
       # longer than the founder would still go back past it.
-      - if: ${{ hashFiles('apps/edge/package.json') != '' && hashFiles('package-lock.json') != '' }}
+      - if: ${{ hashFiles('apps/app-dispatcher/package.json', 'apps/edge/package.json') != '' && hashFiles('package-lock.json') != '' }}
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-      - if: ${{ hashFiles('apps/edge/package.json') != '' && hashFiles('package-lock.json') != '' }}
+      - if: ${{ hashFiles('apps/app-dispatcher/package.json', 'apps/edge/package.json') != '' && hashFiles('package-lock.json') != '' }}
         run: npm ci
       - run: tooling/infra/publish-edge.sh
 

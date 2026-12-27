@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import type { TestContext } from 'node:test'
+import { test } from 'node:test'
+import { CompanyId, ConnectionId, PersonId, ProjectId } from '@conexus/contracts'
+import { changeRoleOf } from '../../platform/identity/test-library.ts'
+import type { Person } from '../../testing/test-hub.ts'
+import { call, post } from '../../testing/test-hub.ts'
+import { chooserAt } from '../access/test-principal.ts'
+import { TurnKey } from './index.ts'
+import { appCalls } from './test-app-calls.ts'
+import { linkMercadoLivre, mercadoLivreOn, testOf } from './test-connections.ts'
+
+/** Empresa Teste with Loja 1 linked, tested and released to the Projeto; Carla, an administrator, reads it. */
+async function shopOn(t: TestContext) {
+  const on = await mercadoLivreOn(t)
+  const linked = await linkMercadoLivre(on.hub, on.ana, on.companyId)
+  const connectionId = ConnectionId.parse(Object(linked.json()).connection.id)
+  await testOf(on.hub, on.ana, on.base, connectionId)
+  return asAdministrator(on, connectionId)
+}
+
+async function asAdministrator(
+  on: Awaited<ReturnType<typeof mercadoLivreOn>>,
+  connectionId: ConnectionId,
+) {
+  const company = `/api/companies/${on.companyId}`
+  const made = await post(on.hub, on.ana, `${company}/projects`, { name: 'Vendas' })
+  const projectId = ProjectId.parse(Object(made.json()).project.id)
+  const grant = `${company}/projects/${projectId}/connections/${connectionId}`
+  assert.equal((await call(on.hub, on.ana, 'PUT', grant)).statusCode, 200)
+  await on.hub.test.asOwner(
+    "update auth.member set role = 'admin' where company_id = $1 and user_id = $2",
+    [on.companyId, on.carla.id],
+  )
+  const companyId = CompanyId.parse(on.companyId)
+  async function read(person: Person, operation: string, input: unknown) {
+    const personId = PersonId.parse(person.id)
+    const scope = chooserAt({ companyId, personId, place: { kind: 'PROJECT', projectId } }, [
+      connectionId,
+    ])
+    const turn = TurnKey.parse(randomUUID())
+    return on.hub.connectors.assistant.read(scope, { connectionId, turn, operation, input })
+  }
+  return { ...on, read }
+}
+
+/** Empresa A's Sankhya, with Carla an administrator. */
+async function sankhyaOn(t: TestContext) {
+  const on = await appCalls(t, {
+    declared: [{ connector: 'sankhya', operations: ['buscarParceiros'] }],
+  })
+  const connectionId = ConnectionId.parse(await on.connect('Matriz'))
+  const companyId = CompanyId.parse(on.companyId)
+  const projectId = ProjectId.parse(on.projectId)
+  await on.hub.test.asOwner(
+    "update auth.member set role = 'admin' where company_id = $1 and user_id = $2",
+    [on.companyId, on.carla.id],
+  )
+  function ask(person: Person, operation: string, input: unknown) {
+    const scope = chooserAt(
+      { companyId, personId: PersonId.parse(person.id), place: { kind: 'PROJECT', projectId } },
+      [connectionId],
+    )
+    const turn = TurnKey.parse(randomUUID())
+    return on.hub.connectors.assistant.read(scope, { connectionId, turn, operation, input })
+  }
+  return { ...on, ask }
+}
+
+const PARTNER = { codigos: [202] }
+const PARTNER_DOCUMENT = '11122233344'
+
+test('o Assistente lê pedidos e recebe o comprador como o dublê manda', async (t) => {
+  const on = await shopOn(t)
+  const orders = await on.read(on.carla, 'pedidos', { limit: 2 })
+  assert.equal(orders.kind, 'OK')
+  const shown = JSON.stringify(orders)
+  assert.ok(
+    shown.includes('"buyer"') && shown.includes('COMPRADORFICTICIO'),
+    'the buyer comes whole',
+  )
+})
+
+test('o Assistente recebe a nota com o documento de quem recebe', async (t) => {
+  const on = await shopOn(t)
+  const invoice = await on.read(on.carla, 'notaFiscalDoPedido', { orderId: '2000000000001' })
+  assert.equal(invoice.kind, 'OK')
+  assert.ok(JSON.stringify(invoice).includes('52998224725'), "the recipient's document")
+})
+
+test('o administrador e a dona recebem o parceiro com o documento', async (t) => {
+  const on = await sankhyaOn(t)
+  for (const person of [on.carla, on.ana]) {
+    const text = JSON.stringify(await on.ask(person, 'buscarParceiros', PARTNER))
+    assert.ok(text.includes('MARIA APARECIDA'), 'the partner comes with its name')
+    assert.ok(text.includes(PARTNER_DOCUMENT), 'the partner comes with its document')
+  }
+})
+
+test('quem deixa de administrar recebe NOT_IN_ROLE, sem o dado', async (t) => {
+  const on = await sankhyaOn(t)
+  const changed = await changeRoleOf(on.hub, on.ana, on.companyId, on.carla.id, 'developer')
+  assert.equal(changed.statusCode, 200, changed.body)
+  const refused = await on.ask(on.carla, 'buscarParceiros', PARTNER)
+  assert.equal(refused.kind, 'NOT_IN_ROLE')
+  assert.ok(!JSON.stringify(refused).includes(PARTNER_DOCUMENT))
+})
+
+test('o app recebe o mesmo parceiro, com o documento', async (t) => {
+  const on = await sankhyaOn(t)
+  const byApp = await on.read({ operation: 'buscarParceiros', input: PARTNER })
+  assert.ok(JSON.stringify(byApp.json()).includes(PARTNER_DOCUMENT))
+})

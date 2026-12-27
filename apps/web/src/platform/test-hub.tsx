@@ -1,4 +1,4 @@
-import type { Client, FailureCode, Member as MemberRow } from '@conexus/hub-api'
+import type { Client, FailureCode, Member as MemberRow } from '@conexus/contracts'
 import {
   FAILURES,
   getCompany,
@@ -11,7 +11,7 @@ import {
   Member,
   PROBLEM_MEDIA_TYPE,
   ProjectSummary,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'

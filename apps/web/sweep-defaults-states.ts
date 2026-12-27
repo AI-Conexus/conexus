@@ -1,5 +1,5 @@
-import type { Provider } from '@conexus/hub-api'
-import { listModelAccounts, listModelProviders, ModelAccount } from '@conexus/hub-api'
+import type { Provider } from '@conexus/contracts'
+import { listModelAccounts, listModelProviders, ModelAccount } from '@conexus/contracts'
 import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'

@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "lib": ["esnext", "dom", "dom.iterable"] },
-  "include": ["*.ts", "../../apps/edge/worker-configuration.d.ts"]
+  "include": ["*.ts", "../../apps/app-dispatcher/worker-configuration.d.ts"]
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { listNotifications } from '@conexus/hub-api'
+import { listNotifications } from '@conexus/contracts'
 import { owner } from './frame-replies.ts'
 import { createHarness, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'

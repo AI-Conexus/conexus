@@ -15,7 +15,7 @@ from jsonschema import Draft202012Validator
 
 from conexus_extraction import progress
 from conexus_extraction.contract import PROJECT
-from conexus_extraction.update import UpdateCounts, Updater
+from conexus_extraction.copy.update import UpdateCounts, Updater
 from tests.conftest import COMPANY, STATE, Task
 
 NOTAS = ("TGFCAB", "sankhya__notas")

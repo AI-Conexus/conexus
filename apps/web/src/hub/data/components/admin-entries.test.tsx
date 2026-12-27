@@ -1,4 +1,4 @@
-import { AdminEntryView, listAdminEntries } from '@conexus/hub-api'
+import { AdminEntryView, listAdminEntries } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { expect, test } from 'vitest'

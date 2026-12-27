@@ -1,10 +1,10 @@
-import type { CompanyId, ModelAccount, Owner, PasteKind, SignInKind } from '@conexus/hub-api'
+import type { CompanyId, ModelAccount, Owner, PasteKind, SignInKind } from '@conexus/contracts'
 import {
   ACCOUNT_LABEL_MAX_LENGTH,
   completeModelAccountSignIn,
   isDeviceKind,
   startModelAccountSignIn,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { Controller, useWatch } from 'react-hook-form'

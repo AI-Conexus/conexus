@@ -34,7 +34,7 @@ function importsFailureText(node: ts.Node): boolean {
   const from = node.parent.parent.parent.moduleSpecifier
   return (
     ts.isStringLiteral(from) &&
-    from.text === '@conexus/hub-api' &&
+    from.text === '@conexus/contracts' &&
     ['FAILURES', 'phraseOf'].includes((node.propertyName ?? node.name).text)
   )
 }
@@ -48,7 +48,7 @@ function readsSentence(node: ts.Node): boolean {
   )
 }
 
-/** Whether the file takes a failure's sentence from hub-api; its `actionKind` and `status` are not one. */
+/** Whether the file takes a failure's sentence from @conexus/contracts; its `actionKind` and `status` are not one. */
 export function readsFailureText(file: string, text: string): boolean {
   const nodes = nodesOf(parse(file, text))
   return nodes.some(importsFailureText) && nodes.some(readsSentence)

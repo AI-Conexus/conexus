@@ -1,4 +1,4 @@
-import { appHostOf, hostLabelOf } from '@conexus/hub-api'
+import { appHostOf, hostLabelOf } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'

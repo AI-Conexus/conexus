@@ -11,10 +11,10 @@ code:
   - packages/app-authoring/skills/
   - packages/app-authoring/starter/
   - apps/server/src/conversations-of.ts
-  - apps/server/src/mastra/
-  - apps/server/src/platform/publish-test-app.ts
-  - apps/server/src/platform/config-studio.ts
-  - apps/edge-teste/
+  - apps/server/src/modules/agents/mastra/
+  - apps/server/src/infra/cloudflare/publish-test-app.ts
+  - apps/server/src/infra/config/studio.ts
+  - apps/app-test-dispatcher/
 ---
 
 # The Builder
@@ -172,12 +172,12 @@ const sandbox = new E2BSandbox({
 2. It runs `npm run build` in `/home/user/app`, with a five-minute limit. A failed build throws
    the last 4,000 characters of its output, so the model sees the error and can fix it.
 3. It reads every file under `dist/`.
-4. The Hub's [`testAppSender`](../../apps/server/src/platform/publish-test-app.ts) uploads them as
+4. The Hub's [`testAppSender`](../../apps/server/src/infra/cloudflare/publish-test-app.ts) uploads them as
    the Worker `teste-<label>` in the apps' namespace, served from its static assets.
 5. The tool returns `https://<label>--teste.<appsDomain>/`.
 
 The Cloudflare credential stays on the Hub; the machine never sees it. The link opens through the
-test door, [`apps/edge-teste`](../../apps/edge-teste/), with no sign-in. This is a test link, not
+test door, [`apps/app-test-dispatcher`](../../apps/app-test-dispatcher/), with no sign-in. This is a test link, not
 a publication: publishing a Projeto's app goes through the Hub's requests.
 
 ## Models and memory
@@ -185,7 +185,7 @@ a publication: publishing a Projeto's app goes through the Hub's requests.
 The agent's model is chosen per conversation
 ([`model.ts`](../../packages/agents/src/builder/model.ts)). A new session gets the host's default
 through `defaultFor`; each call resolves the session's `modelId` with `resolve`. In the Hub both
-come from [`mastra/models.ts`](../../apps/server/src/mastra/models.ts), which tries the company's
+come from [`modules/agents/mastra/models.ts`](../../apps/server/src/modules/agents/mastra/models.ts), which tries the company's
 and the person's model accounts in order.
 
 Memory is Mastra's observational memory, per thread
@@ -193,15 +193,15 @@ Memory is Mastra's observational memory, per thread
 models: the conversation's model, the cheap model of the same provider, or a named one.
 
 Threads, memory and traces live in Mastra's own Postgres schema, through a login of its own
-([`mastra/storage.ts`](../../apps/server/src/mastra/storage.ts)). The Hub keeps only its own
+([`modules/agents/mastra/storage.ts`](../../apps/server/src/modules/agents/mastra/storage.ts)). The Hub keeps only its own
 conversation row, and deleting a conversation clears Mastra's session, thread and memory through
-[`conversation-threads.ts`](../../apps/server/src/mastra/conversation-threads.ts).
+[`conversation-threads.ts`](../../apps/server/src/modules/agents/mastra/conversation-threads.ts).
 
 ## The Studio
 
-`mountStudio` ([`mastra/studio.ts`](../../apps/server/src/mastra/studio.ts)) serves Mastra's
+`mountStudio` ([`modules/agents/mastra/studio.ts`](../../apps/server/src/modules/agents/mastra/studio.ts)) serves Mastra's
 routes from the Hub only when `HUB_STUDIO=1`, `HUB_STUDIO_COMPANY` names a company and the public
-origin is local ([`config-studio.ts`](../../apps/server/src/platform/config-studio.ts)). It signs in
+origin is local ([`config-studio.ts`](../../apps/server/src/infra/config/studio.ts)). It signs in
 with the Hub's own Better Auth, with sign-up off, and maps each user to
 `company:<company>:person:<id>`. The Hub refuses to start when `MASTRA_DEV` is on, because that
 flag lets unauthenticated requests through.
@@ -214,8 +214,8 @@ flag lets unauthenticated requests through.
 | Modes | [`builder/modes/`](../../packages/agents/src/builder/modes/) |
 | Tools and `publish` | [`builder/tools/`](../../packages/agents/src/builder/tools/) |
 | Machines | [`builder/sandboxes.ts`](../../packages/agents/src/builder/sandboxes.ts), [`e2b/`](../../packages/agents/src/e2b/) |
-| The Hub's `Mastra`, models, storage, Studio | [`apps/server/src/mastra/`](../../apps/server/src/mastra/) |
-| Upload of the test app | [`platform/publish-test-app.ts`](../../apps/server/src/platform/publish-test-app.ts) |
+| The Hub's `Mastra`, models, storage, Studio | [`apps/server/src/modules/agents/mastra/`](../../apps/server/src/modules/agents/mastra/) |
+| Upload of the test app | [`infra/cloudflare/publish-test-app.ts`](../../apps/server/src/infra/cloudflare/publish-test-app.ts) |
 
 ## What exists today
 

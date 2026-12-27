@@ -1,4 +1,4 @@
-import { ConnectionId, ConnectionSlug, TreatedTables } from '@conexus/hub-api'
+import { ConnectionId, ConnectionSlug, TreatedTables } from '@conexus/contracts'
 import { screen, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'

@@ -49,7 +49,7 @@ test('um pull request só de um programa não liga o outro', () => {
 })
 
 test('um pacote liga todos os que dependem dele, pelo grafo do workspace', () => {
-  assert.equal(changed('packages/hub-api/src/a.ts'), 'code server web image')
+  assert.equal(changed('packages/contracts/src/a.ts'), 'code server web image')
   assert.equal(changed('packages/app-contract/src/a.ts'), 'code server web image')
   assert.equal(changed('packages/client/src/a.ts'), 'code web image')
   assert.equal(changed('packages/app-authoring/src/a.ts'), 'code server image')
@@ -59,7 +59,7 @@ test('um pacote liga todos os que dependem dele, pelo grafo do workspace', () =>
     'code server extraction image connectors',
   )
   // No program depends on them: the packages job, which always runs, holds their suites.
-  assert.equal(changed('apps/edge/src/a.ts'), 'code')
+  assert.equal(changed('apps/app-dispatcher/src/a.ts'), 'code')
   // The Python suite runs the tap, and through it the connectors' doubles (tests/conftest.py).
   assert.equal(changed('apps/extraction/tap/src/test-double.ts'), 'code extraction')
   assert.equal(
@@ -130,7 +130,7 @@ test('todo arquivo que nunca ganha segunda rodada roda em todo pull request', ()
     // e2e's `e2e:never`.
     (file) => /^tests\/e2e\/.+\.test\.ts$/.test(file),
     // The packages job, and the check job's test:scripts, run every time.
-    (file) => /^(packages\/|apps\/edge|scripts\/)/.test(file),
+    (file) => /^(packages\/|apps\/app-(test-)?dispatcher|scripts\/)/.test(file),
   ]
   const listed = [...NEVER_RERUN.files, ...NEVER_RERUN.tests.map((entry) => entry.file)]
   assert.deepEqual(

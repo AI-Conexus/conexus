@@ -4,7 +4,7 @@ import type {
   TreatmentModel,
   TreatmentModelId,
   VersionView,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { CircleAlertIcon, CircleCheckIcon, CircleIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'

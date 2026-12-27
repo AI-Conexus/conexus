@@ -1,4 +1,4 @@
-import { ConnectionSlug, FAILURES, ProjectSummary } from '@conexus/hub-api'
+import { ConnectionSlug, FAILURES, ProjectSummary } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'

@@ -13,14 +13,14 @@ COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/agents/package.json packages/agents/
 COPY packages/client/package.json packages/client/
-COPY packages/hub-api/package.json packages/hub-api/
+COPY packages/contracts/package.json packages/contracts/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
-COPY packages/app/package.json packages/app/
+COPY packages/app-sdk/package.json packages/app-sdk/
 COPY packages/app-authoring/package.json packages/app-authoring/
 COPY packages/evals/package.json packages/evals/
-COPY apps/edge/package.json apps/edge/
+COPY apps/app-dispatcher/package.json apps/app-dispatcher/
 COPY infra/aws/package.json infra/aws/
 RUN --mount=type=bind,from=pnpm,source=/opt/pnpm,target=/opt/pnpm --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
   /opt/pnpm/pnpm install --store-dir /var/cache/pnpm --frozen-lockfile
@@ -38,14 +38,14 @@ COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/agents/package.json packages/agents/
 COPY packages/client/package.json packages/client/
-COPY packages/hub-api/package.json packages/hub-api/
+COPY packages/contracts/package.json packages/contracts/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
-COPY packages/app/package.json packages/app/
+COPY packages/app-sdk/package.json packages/app-sdk/
 COPY packages/app-authoring/package.json packages/app-authoring/
 COPY packages/evals/package.json packages/evals/
-COPY apps/edge/package.json apps/edge/
+COPY apps/app-dispatcher/package.json apps/app-dispatcher/
 COPY infra/aws/package.json infra/aws/
 RUN --mount=type=bind,from=pnpm,source=/opt/pnpm,target=/opt/pnpm --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
   /opt/pnpm/pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --prod --no-optional --filter @conexus/server...
@@ -65,19 +65,19 @@ WORKDIR /app
 # Node refuses .ts files under node_modules, so the workspace packages stay linked to their folders.
 COPY --from=prod-deps /app/node_modules node_modules
 COPY packages/agents packages/agents
-COPY packages/hub-api packages/hub-api
+COPY packages/contracts packages/contracts
 COPY packages/app-contract packages/app-contract
 COPY packages/connector-sdk packages/connector-sdk
 COPY packages/connectors packages/connectors
-COPY packages/app packages/app
+COPY packages/app-sdk packages/app-sdk
 COPY packages/app-authoring packages/app-authoring
 COPY apps/server apps/server
 # The lake's template: its sha-256 is the version the Hub asks CloudFormation for. The CDK stays out.
 COPY infra/aws/lake.template.json infra/aws/
 COPY --from=build /app/apps/web/dist apps/web/dist
-COPY --from=build /app/apps/server/src/hub/identity/invitation-render.mjs apps/server/src/hub/identity/invitation-render.mjs
-COPY --from=build /app/apps/server/src/hub/notifications/notification-render.mjs apps/server/src/hub/notifications/notification-render.mjs
-COPY --from=build /app/apps/server/src/hub/treatment/trino-parser.mjs apps/server/src/hub/treatment/trino-parser.mjs
+COPY --from=build /app/apps/server/src/platform/identity/invitation-render.mjs apps/server/src/platform/identity/invitation-render.mjs
+COPY --from=build /app/apps/server/src/platform/notifications/notification-render.mjs apps/server/src/platform/notifications/notification-render.mjs
+COPY --from=build /app/apps/server/src/modules/lakehouse/transformation/trino-parser.mjs apps/server/src/modules/lakehouse/transformation/trino-parser.mjs
 USER node
 EXPOSE 8080
 # 4096 MiB of heap: half the 8 GB host, beside the kernel, Docker and cloudflared. V8's

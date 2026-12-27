@@ -1,4 +1,4 @@
-import type { CompanyId, Role } from '@conexus/hub-api'
+import type { CompanyId, Role } from '@conexus/contracts'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

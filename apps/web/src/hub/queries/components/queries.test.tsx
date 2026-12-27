@@ -1,5 +1,5 @@
-import type { ReadAnswer } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
+import type { ReadAnswer } from '@conexus/contracts'
+import { FAILURES } from '@conexus/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'

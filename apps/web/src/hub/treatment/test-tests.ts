@@ -1,4 +1,4 @@
-import { TestEnd, TestView, TreatTest } from '@conexus/hub-api'
+import { TestEnd, TestView, TreatTest } from '@conexus/contracts'
 
 // The tests of a table as the Hub sends them, for the screen tests.
 type Level = 'BLOCK' | 'WARN'

@@ -1,0 +1,19 @@
+{
+  "name": "@conexus/app-sdk",
+  "description": "The SDK a Projeto's app is written with.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node ../../scripts/test-run.ts --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@conexus/app-contract": "workspace:*",
+    "@conexus/connectors": "workspace:*",
+    "zod": "4.6.5"
+  }
+}

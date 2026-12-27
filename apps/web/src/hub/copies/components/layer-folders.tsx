@@ -6,7 +6,7 @@ import type {
   LakeFolder,
   LakeLayer,
   ListedFolder,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { useParams, useRouter } from '@tanstack/react-router'
 import { FolderIcon } from 'lucide-react'

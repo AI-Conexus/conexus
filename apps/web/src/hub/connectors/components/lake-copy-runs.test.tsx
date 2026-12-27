@@ -1,4 +1,4 @@
-import { LakeCopyRun } from '@conexus/hub-api'
+import { LakeCopyRun } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, assert, beforeEach, expect, test, vi } from 'vitest'

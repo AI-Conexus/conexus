@@ -8,8 +8,8 @@ code:
   - package.json
   - scripts/check-local.ts
   - apps/server/package.json
-  - apps/server/src/platform/config.ts
-  - apps/server/src/platform/config-studio.ts
+  - apps/server/src/infra/config/config.ts
+  - apps/server/src/infra/config/studio.ts
   - tests/e2e/live-hub.ts
 ---
 
@@ -49,7 +49,7 @@ variables. `pnpm --filter @conexus/server test` builds first, then runs the serv
 them with `pnpm --filter @conexus/web run build` first.
 
 The server reads its settings from environment variables, and secrets from files that variables
-ending in `_FILE` name. [`config.ts`](../../apps/server/src/platform/config.ts), with the `config-*.ts` files beside it,
+ending in `_FILE` name. [`config.ts`](../../apps/server/src/infra/config/config.ts), with the `config-*.ts` files beside it,
 is the list; a missing or invalid one stops the start with `CONFIG_INVALID`. It also refuses to start on a
 database whose migrations are missing or changed; `node src/main.ts migrate` applies them.
 
@@ -58,7 +58,7 @@ starts the Hub's two listeners in process on a real database and fakes the mail 
 Cloudflare, AWS, the Sankhya and Mercado Livre.
 
 The Studio needs `HUB_STUDIO=1`, `HUB_STUDIO_COMPANY` and a `HUB_PUBLIC_ORIGIN` on
-`http://localhost` ([`config-studio.ts`](../../apps/server/src/platform/config-studio.ts)).
+`http://localhost` ([`config-studio.ts`](../../apps/server/src/infra/config/studio.ts)).
 `pnpm run studio` also reads `HUB_PORT` and a `studio-presets.json` kept outside Git.
 
 ## Where it lives
@@ -66,7 +66,7 @@ The Studio needs `HUB_STUDIO=1`, `HUB_STUDIO_COMPANY` and a `HUB_PUBLIC_ORIGIN` 
 | What | Where |
 | --- | --- |
 | The scripts | [`package.json`](../../package.json) and each workspace's `package.json` |
-| The server's settings | [`apps/server/src/platform/config.ts`](../../apps/server/src/platform/config.ts) and the `config-*.ts` files beside it |
+| The server's settings | [`apps/server/src/infra/config/config.ts`](../../apps/server/src/infra/config/config.ts) and the `config-*.ts` files beside it |
 | The journeys | [`tests/e2e/`](../../tests/e2e/) |
 | The production server | [Set up the Hub server](../../docs/how-to/hub-server.md) |
 

@@ -5,7 +5,7 @@ import {
   ModelFallback,
   orderModelAccounts,
   setModelFallback,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Locator } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import type { Replies } from './layout-harness.ts'

@@ -1,4 +1,4 @@
-import type { ReachTarget } from '@conexus/hub-api'
+import type { ReachTarget } from '@conexus/contracts'
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { InfoIcon } from 'lucide-react'

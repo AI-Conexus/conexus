@@ -5,7 +5,7 @@ import type {
   LakeTableView,
   listConnections,
   TreatedTable,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import type { z } from 'zod'
 import { connectionsQuery } from '../../connectors/api/queries.ts'

@@ -5,8 +5,8 @@ import type {
   LakeTableName,
   MovedTableId,
   TableReader,
-} from '@conexus/hub-api'
-import { getLakeTable, getTableMoveReach } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { getLakeTable, getTableMoveReach } from '@conexus/contracts'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { FolderInputIcon, MoreHorizontalIcon } from 'lucide-react'

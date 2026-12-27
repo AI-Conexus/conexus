@@ -1,5 +1,5 @@
-import type { CompanyId, DataRun, DataRuns } from '@conexus/hub-api'
-import { countedAs, DAY_ZONE, getDataRunLog, listDataRuns } from '@conexus/hub-api'
+import type { CompanyId, DataRun, DataRuns } from '@conexus/contracts'
+import { countedAs, DAY_ZONE, getDataRunLog, listDataRuns } from '@conexus/contracts'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { WHILE_QUIET, WHILE_RUNNING } from '../../../platform/follow-run.ts'
 import { hubQuery } from '../../../platform/hub.ts'

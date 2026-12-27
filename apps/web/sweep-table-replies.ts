@@ -1,5 +1,5 @@
-import type { listNotifications } from '@conexus/hub-api'
-import { listTreatedTableRuns, readCompanyData } from '@conexus/hub-api'
+import type { listNotifications } from '@conexus/contracts'
+import { listTreatedTableRuns, readCompanyData } from '@conexus/contracts'
 import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
 

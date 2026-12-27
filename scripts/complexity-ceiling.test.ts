@@ -41,7 +41,7 @@ function listedBy(folder: string): string[] {
 }
 
 test('R1.a: the complexity exceptions only shrink: each listed file has one, the total holds', () => {
-  const listed = [...listedBy('.'), ...listedBy('apps/edge')]
+  const listed = [...listedBy('.'), ...listedBy('apps/app-dispatcher')]
   const run = spawnCommand(
     join(ROOT, 'node_modules/.bin/biome'),
     [

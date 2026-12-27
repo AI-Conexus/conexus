@@ -1,4 +1,4 @@
-import type { CompanyMay } from '@conexus/hub-api'
+import type { CompanyMay } from '@conexus/contracts'
 import type { LinkProps } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import { SearchIcon } from 'lucide-react'

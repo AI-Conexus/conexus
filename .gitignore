@@ -8,9 +8,9 @@ coverage/
 *.pem
 *.key
 secrets/
-/apps/server/src/hub/identity/invitation-render.mjs
-/apps/server/src/hub/notifications/notification-render.mjs
-/apps/server/src/hub/treatment/trino-parser.mjs
+/apps/server/src/platform/identity/invitation-render.mjs
+/apps/server/src/platform/notifications/notification-render.mjs
+/apps/server/src/modules/lakehouse/transformation/trino-parser.mjs
 .wrangler/
 # `wrangler types` writes it; the typecheck of the folder generates it first.
 worker-configuration.d.ts

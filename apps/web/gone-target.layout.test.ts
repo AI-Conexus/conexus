@@ -9,7 +9,7 @@ import {
   listTreatedTables,
   TreatedTables,
   TreatmentModel,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Locator, Page } from 'playwright-core'
 import type { Replies } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok, PHONE } from './layout-harness.ts'

@@ -4,9 +4,9 @@ description: How the Hub makes sure the parameter that carries a company's crede
 packages:
   - "@conexus/server"
 code:
-  - apps/server/src/hub/copies/lake-sweep.ts
-  - apps/server/src/hub/copies/lake-leave.ts
-  - apps/server/src/hub/copies/lake-unmark.ts
+  - apps/server/src/modules/lakehouse/ingestion/lake-sweep.ts
+  - apps/server/src/modules/lakehouse/ingestion/lake-leave.ts
+  - apps/server/src/modules/lakehouse/ingestion/lake-unmark.ts
 ---
 
 # A round's parameter
@@ -24,7 +24,7 @@ AWS confirms the delete, so a delete AWS did not answer is tried again:
 | Before a disconnection, the last table unmarked or the lake's deletion | All of the copy's, for at most 5 seconds |
 
 An unmarked table is noted on its row (`copies.lake_table.unmarked_at`) in the save's commit, and
-dropped from AWS after it ([`lake-unmark.ts`](../../apps/server/src/hub/copies/lake-unmark.ts)). A
+dropped from AWS after it ([`lake-unmark.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-unmark.ts)). A
 drop AWS did not answer, or one a round holds back, is finished by the next save, the next round or
 the Hub's start. Meanwhile the table is not marked, and marking it again answers `COPY_MARK_AGAIN_RUN_OPEN` or
 drops it first, so it is read whole.
@@ -42,8 +42,8 @@ because that start may write the parameter again.
 
 | What | Code |
 | --- | --- |
-| The drain, the guard before a copy leaves and the start's pass | [`lake-sweep.ts`](../../apps/server/src/hub/copies/lake-sweep.ts) |
-| A disconnection and the lake's deletion | [`lake-leave.ts`](../../apps/server/src/hub/copies/lake-leave.ts) |
+| The drain, the guard before a copy leaves and the start's pass | [`lake-sweep.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-sweep.ts) |
+| A disconnection and the lake's deletion | [`lake-leave.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-leave.ts) |
 
 ## What exists today
 
@@ -53,8 +53,8 @@ AWS does not expire the parameter by itself.
 ## How to change it
 
 Test through the copy's routes with the AWS double
-([`lake-exit.test.ts`](../../apps/server/src/hub/copies/lake-exit.test.ts),
-[`lake-sweep.test.ts`](../../apps/server/src/hub/copies/lake-sweep.test.ts)).
+([`lake-exit.test.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-exit.test.ts),
+[`lake-sweep.test.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-sweep.test.ts)).
 
 ## Decisions and rules
 

@@ -1,5 +1,5 @@
-import type { CompanyId, DataReadFilters } from '@conexus/hub-api'
-import { DATA_READS_EXPORT_DAYS } from '@conexus/hub-api'
+import type { CompanyId, DataReadFilters } from '@conexus/contracts'
+import { DATA_READS_EXPORT_DAYS } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'

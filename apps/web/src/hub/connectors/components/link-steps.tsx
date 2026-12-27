@@ -3,7 +3,7 @@ import type {
   ConnectorEntry,
   LakeInterval,
   LakeTablesOfConnection,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { SeenNotice } from '../../../components/changed-notice.tsx'

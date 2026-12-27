@@ -2,7 +2,7 @@ import {
   listModelAccounts,
   listModelProviders,
   readObservationalMemoryModels,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
 

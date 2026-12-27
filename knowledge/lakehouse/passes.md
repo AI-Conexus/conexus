@@ -19,11 +19,11 @@ code:
   - packages/connectors/src/sankhya/copy-reads.ts
   - packages/connectors/src/sankhya/copy-where.ts
   - packages/connector-sdk/src/tables-operation.ts
-  - apps/extraction/src/conexus_extraction/update.py
-  - apps/extraction/src/conexus_extraction/target.py
-  - apps/server/src/hub/copies/lake-close.ts
-  - apps/server/src/hub/copies/lake-retry.ts
-  - apps/server/src/hub/copies/lake-spec.ts
+  - apps/extraction/src/conexus_extraction/copy/update.py
+  - apps/extraction/src/conexus_extraction/copy/target.py
+  - apps/server/src/modules/lakehouse/ingestion/lake-close.ts
+  - apps/server/src/modules/lakehouse/ingestion/lake-retry.ts
+  - apps/server/src/modules/lakehouse/ingestion/lake-spec.ts
 ---
 
 # What a pass keeps
@@ -33,7 +33,7 @@ code:
 A whole round reads every marked table the source [has](missing-tables.md) on the 2 vCPU machine: a person's "Ler tudo de novo", or the
 weekly one, each Sunday at 03 and the minute the copy was born, in São Paulo, unless the copy turns
 it off or is `MANUAL`. The Hub clears each table's saved place and only then gives the copy its next
-Sunday ([`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts)): a whole round that does not
+Sunday ([`lake-run.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-run.ts)): a whole round that does not
 get that far is tried again at the next regular time, and one that stops later is finished by the
 following rounds from where it stopped.
 
@@ -42,15 +42,15 @@ declared column descriptions and keeps discovered descriptions as supplied by th
 
 On a whole pass the [tap counts source rows](../../apps/extraction/tap/src/totals.ts) before and
 after paging, over what the pass reads. A table read whole every round counts only when the Hub requests it whole. The
-[updater counts lake rows](../../apps/extraction/src/conexus_extraction/update.py) after removing
+[updater counts lake rows](../../apps/extraction/src/conexus_extraction/copy/update.py) after removing
 rows that left. The three numbers close with the round, and the screen gets all three. Counts only warn; failed counts and operation
 tables give no totals.
 
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
-brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/update.py)
+brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/copy/update.py)
 keeps them and the round ends `COPY_SOURCE_EMPTIED`; the other tables are updated and published. A
 person with `manageCopies` then confirms that the table is empty, which starts one round that
-[reads that table whole](../../apps/server/src/hub/copies/lake-spec.ts) and may empty it
+[reads that table whole](../../apps/server/src/modules/lakehouse/ingestion/lake-spec.ts) and may empty it
 (`mayEmpty`): a read of only the recent months would leave the older ones. A
 window table read under a start date still keeps the months before that date.
 
@@ -62,7 +62,7 @@ connector's `KEYS` filter takes, and marks each list row. The updater then remov
 row whose key was found gone in the
 round that last brought the row or a later one. A list in error removes nothing. Marking a table
 marks its list and taking the table out takes the list out
-([`lake-lists.ts`](../../apps/server/src/hub/copies/lake-lists.ts)); the Hub adds a missing list when
+([`lake-lists.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-lists.ts)); the Hub adds a missing list when
 it starts.
 
 A short or empty page is not the end of a read by itself. For a source table, the
@@ -114,7 +114,7 @@ it. A first part with no start date takes the rows with an empty date too. The m
 rereads and the updater's scope under a start date never match an empty date, so such a row changes
 only in a whole read with no start date.
 
-The [writer](../../apps/extraction/src/conexus_extraction/target.py) compares each column with
+The [writer](../../apps/extraction/src/conexus_extraction/copy/target.py) compares each column with
 `raw`'s: a decimal with more digits and the same scale widens in place, one with fewer keeps the
 wider type, and any other change, a new scale included, is a type change. Outside a whole read of
 the table, a type change writes nothing to it and the round ends `COPY_COLUMN_TYPE_CHANGED`; the
@@ -123,10 +123,10 @@ column in `raw`, and the updater does so in `bronze` only when a pending round r
 
 A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED`,
 `COPY_SOURCE_EMPTIED` or `COPY_COLUMN_TYPE_CHANGED`, since the lake holds what the round read
-([`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts)).
+([`lake-close.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-close.ts)).
 
 A round that ends in a failure that may pass by itself (the source or AWS did not answer, the task
-was lost, the lake refused the write) is [tried again](../../apps/server/src/hub/copies/lake-retry.ts)
+was lost, the lake refused the write) is [tried again](../../apps/server/src/modules/lakehouse/ingestion/lake-retry.ts)
 by the clock, 3 minutes later and then 9 minutes after that. Each try is a new round with its own
 start order, because the updater applies an order once; the tap goes on from the saved places. No
 try follows a round a person asked to stop, one that carried a first load or a confirmed-empty

@@ -4,8 +4,8 @@ import type {
   Connection,
   LakeCatalogTable,
   TreatedTable,
-} from '@conexus/hub-api'
-import { LAKE_LAYERS } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { LAKE_LAYERS } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { ChevronRightIcon, GitPullRequestArrowIcon, TriangleAlertIcon } from 'lucide-react'

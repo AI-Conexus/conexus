@@ -1,4 +1,4 @@
-import type { CompanyId, DataRun } from '@conexus/hub-api'
+import type { CompanyId, DataRun } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'

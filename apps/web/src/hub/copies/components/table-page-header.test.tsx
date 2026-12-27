@@ -1,4 +1,4 @@
-import { listDataGrants, listTeams } from '@conexus/hub-api'
+import { listDataGrants, listTeams } from '@conexus/contracts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'

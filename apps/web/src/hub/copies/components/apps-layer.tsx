@@ -1,4 +1,4 @@
-import type { AppTables, CompanyId, ProjectSummary } from '@conexus/hub-api'
+import type { AppTables, CompanyId, ProjectSummary } from '@conexus/contracts'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query'
 import { Link, useParams, useRouter } from '@tanstack/react-router'

@@ -20,7 +20,7 @@ type Violation = { from: string; to: string; rule: { name: string } }
 function cruise(dir: string): Violation[] {
   cpSync(join(ROOT, 'tsconfig.base.json'), join(dir, 'tsconfig.base.json'))
   mkdirSync(join(dir, 'node_modules/@conexus'), { recursive: true })
-  symlinkSync(join(dir, 'packages/hub-api'), join(dir, 'node_modules/@conexus/hub-api'))
+  symlinkSync(join(dir, 'packages/contracts'), join(dir, 'node_modules/@conexus/contracts'))
   symlinkSync(join(dir, 'packages/client'), join(dir, 'node_modules/@conexus/client'))
   symlinkSync(join(dir, 'packages/connectors'), join(dir, 'node_modules/@conexus/connectors'))
   // `@mastra/core` is a real, resolving package, so its ee files are reached by their resolved path;
@@ -38,21 +38,22 @@ function cruise(dir: string): Violation[] {
 }
 
 const MASTRA_EE = {
-  'apps/server/src/harness/a/ee-agent-builder.ts': '@mastra/core/agent-builder/ee',
-  'apps/server/src/harness/a/ee-auth.ts': '@mastra/core/auth/ee',
-  'apps/server/src/harness/a/ee-editor.ts': '@mastra/editor',
+  'apps/server/src/modules/agents/model-accounts/ee-agent-builder.ts':
+    '@mastra/core/agent-builder/ee',
+  'apps/server/src/modules/agents/model-accounts/ee-auth.ts': '@mastra/core/auth/ee',
+  'apps/server/src/modules/agents/model-accounts/ee-editor.ts': '@mastra/editor',
 }
 const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/hub/a/ok.ts': '../b/public.ts',
   'apps/server/src/hub/a/ok.test.ts': './public.ts',
-  'apps/server/src/platform/health.test.ts': './health.ts',
+  'apps/server/src/infra/http/health.test.ts': './health.ts',
   'apps/server/src/main.test.ts': './main.ts',
-  'apps/server/src/platform/database.ts': 'pg',
-  'apps/server/src/platform/tracing-sdk.ts': '@opentelemetry/sdk-trace',
-  'apps/server/src/platform/trace.ts': '@opentelemetry/api',
-  'apps/server/src/platform/migrate.ts': 'drizzle-orm/node-postgres',
-  'apps/server/src/platform/database.test.ts': './test-database.ts',
-  'apps/server/src/hub/a/ok2.test.ts': '../../platform/test-database.ts',
+  'apps/server/src/infra/database/database.ts': 'pg',
+  'apps/server/src/infra/tracing/tracing-sdk.ts': '@opentelemetry/sdk-trace',
+  'apps/server/src/infra/tracing/trace.ts': '@opentelemetry/api',
+  'apps/server/src/infra/database/migrate.ts': 'drizzle-orm/node-postgres',
+  'apps/server/src/infra/database/database.test.ts': '../../testing/test-database.ts',
+  'apps/server/src/hub/a/ok2.test.ts': '../../testing/test-database.ts',
   'apps/web/src/components/ui/button.ts': '../../platform/hub.ts',
   'apps/web/src/components/ui/dialog.ts': '@base-ui/react/dialog',
   'apps/web/src/main.tsx': '@base-ui/react/csp-provider',
@@ -61,17 +62,17 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/web/src/hub/copies/utils/ok.ts': '../../connectors/api/queries.ts',
   // The one kind of file that stays at a subject's root.
   'apps/web/src/hub/status/test-hub.ts': '../../platform/hub.ts',
-  'apps/web/src/hub/a/api/queries.ts': '@conexus/hub-api',
+  'apps/web/src/hub/a/api/queries.ts': '@conexus/contracts',
   'apps/web/src/platform/hub.ts': '@conexus/client',
   'apps/web/src/routeTree.gen.ts': './platform/hub.ts',
-  'apps/server/src/harness/a/agent.ts': '@mastra/core/agent',
-  'apps/server/src/mastra/index.ts': '@mastra/core/mastra',
-  'apps/server/src/mastra/storage.test.ts': './index.ts',
+  'apps/server/src/modules/agents/model-accounts/agent.ts': '@mastra/core/agent',
+  'apps/server/src/modules/agents/mastra/index.ts': '@mastra/core/mastra',
+  'apps/server/src/modules/agents/mastra/storage.test.ts': './index.ts',
   'packages/agents/src/e2b/builder-template.ts': 'e2b',
   'packages/agents/src/e2b/machines.ts': '@mastra/e2b',
   'packages/agents/src/builder/ok.test.ts': '../e2b/builder-template.ts',
   'apps/web/src/hub/model-accounts/api/conversation.ts': '@mastra/client-js',
-  'apps/server/src/hub/connectors/executor.ts': '@conexus/connectors',
+  'apps/server/src/modules/connectors/executor.ts': '@conexus/connectors',
   'tests/e2e/live-hub.ts': '@conexus/connectors',
   'apps/extraction/tap/src/ok.ts': '@conexus/connectors',
   'apps/extraction/tap/src/ok.test.ts': '@conexus/connectors/testing',
@@ -87,14 +88,14 @@ const TEXT_FILES_AT_A_SUBJECT_ROOT = [
 const AGENT_REACHES_THE_HUB = 'packages/agents/src/builder/reaches-the-hub.ts'
 
 /** The one way an app's SDK reads the kit: its types, from the calls entry. */
-const TYPES_FROM_THE_KIT = 'packages/app/src/connectors.ts'
+const TYPES_FROM_THE_KIT = 'packages/app-sdk/src/connectors.ts'
 
 let violations: Violation[] = []
 before(() => {
   const files: Record<string, string> = {
-    'packages/hub-api/package.json':
-      '{"name":"@conexus/hub-api","type":"module","exports":{".":"./src/index.ts"}}',
-    'packages/hub-api/src/index.ts': PUBLIC,
+    'packages/contracts/package.json':
+      '{"name":"@conexus/contracts","type":"module","exports":{".":"./src/index.ts"}}',
+    'packages/contracts/src/index.ts': PUBLIC,
     'packages/connectors/package.json':
       '{"name":"@conexus/connectors","type":"module","exports":{".":"./src/index.ts","./calls":"./src/calls.ts","./testing":"./src/testing.ts"}}',
     'packages/connectors/src/index.ts': PUBLIC,
@@ -116,10 +117,9 @@ before(() => {
   }
   for (const file of [
     'apps/server/src/hub/b/public.ts',
-    'apps/server/src/platform/health.ts',
-    'apps/server/src/platform/hub.ts',
+    'apps/server/src/infra/http/health.ts',
     'apps/server/src/main.ts',
-    'apps/server/src/platform/test-database.ts',
+    'apps/server/src/testing/test-database.ts',
     'apps/server/src/hub/a/public.ts',
     'apps/web/src/hub/b/utils/inner.ts',
     'apps/web/src/hub/connectors/api/queries.ts',

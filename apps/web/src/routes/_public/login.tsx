@@ -1,4 +1,4 @@
-import { InvitationId } from '@conexus/hub-api'
+import { InvitationId } from '@conexus/contracts'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { receivedInvitationQuery, sessionQuery } from '../../hub/identity/api/queries.ts'

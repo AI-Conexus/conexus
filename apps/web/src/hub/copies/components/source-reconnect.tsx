@@ -1,4 +1,4 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/contracts'
 import { RemedyButton } from '../../connectors/components/remedy-button.tsx'
 import { remedyOf, standingOf } from '../../connectors/utils/connection-standing.ts'
 import type { Source } from '../api/sources.ts'

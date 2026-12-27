@@ -1,5 +1,5 @@
-import type { ConnectionId } from '@conexus/hub-api'
-import { listDataReads } from '@conexus/hub-api'
+import type { ConnectionId } from '@conexus/contracts'
+import { listDataReads } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, getRouteApi, notFound, useRouter } from '@tanstack/react-router'
 import { ScrollTextIcon } from 'lucide-react'

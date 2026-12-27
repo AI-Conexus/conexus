@@ -1,4 +1,4 @@
-import { listProjects } from '@conexus/hub-api'
+import { listProjects } from '@conexus/contracts'
 import type { Locator, Page } from 'playwright-core'
 import type { Replies, Reply } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'

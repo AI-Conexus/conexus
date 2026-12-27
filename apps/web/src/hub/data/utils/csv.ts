@@ -1,4 +1,4 @@
-import type { DataReadEntry } from '@conexus/hub-api'
+import type { DataReadEntry } from '@conexus/contracts'
 import { saveBlob } from '../../../platform/download.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import type { ReadNames } from './read-sentences.ts'

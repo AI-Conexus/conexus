@@ -1,4 +1,4 @@
-import type { Connection, LakeTablesOfConnection } from '@conexus/hub-api'
+import type { Connection, LakeTablesOfConnection } from '@conexus/contracts'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'

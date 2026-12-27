@@ -3,9 +3,9 @@
 // Hub logs it), and exactly one `msg`, a string that is a code (code C50, C54). Nothing else in the
 // line is checked.
 // Both entry points for a test's raw output call this: scripts/test-reporter.ts for an in-process
-// test, and `startHub` in apps/server/src/platform/test-database.ts for a spawned Hub's pipes.
+// test, and `startHub` in apps/server/src/testing/test-database.ts for a spawned Hub's pipes.
 // Every refusal is planted in scripts/log-line.test.ts; "linha crua" in
-// scripts/test-reporter.test.ts and apps/server/src/platform/test-database.test.ts prove both entry
+// scripts/test-reporter.test.ts and apps/server/src/testing/test-database.test.ts prove both entry
 // points call it. Its row in docs/reference/boundaries.md says when to revalidate it.
 
 import { z } from 'zod'

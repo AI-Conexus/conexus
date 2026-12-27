@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { ReadAnswer } from '@conexus/hub-api'
+import type { ReadAnswer } from '@conexus/contracts'
 import type { ToolsInput } from '@mastra/core/agent'
 import { Agent } from '@mastra/core/agent'
 import { Mastra } from '@mastra/core/mastra'

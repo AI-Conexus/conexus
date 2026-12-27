@@ -16,7 +16,7 @@ code:
 
 Each section's piece is in `packages/connector-sdk/src/`. Most pieces name their reference and say
 whether the situation is the same or how Conexus differs. The [kit](../../docs/glossary.md#kit) imports only `zod` and Node. In the
-server, only `apps/server/src/hub/connectors/` imports it; `.dependency-cruiser-connectors.cjs` also lets in
+server, only `apps/server/src/modules/connectors/` imports it; `.dependency-cruiser-connectors.cjs` also lets in
 the extraction's adapter, tests, the [app](../../docs/glossary.md#app) SDK's types (`calls.ts`) and the recorders, and
 `pnpm run deps` holds that wall
 ([0056](../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md)).
@@ -115,7 +115,7 @@ today an exclusive connector is not copied. No reference declares it: Nango seri
 (packages/shared/lib/services/connections/credentials/refresh.ts:445-457), and Airbyte stores the
 rotated refresh. A remendo with its `docs/reference/boundaries.md` entry. Today the Hub picks the
 process session or the database lease by the login's kind, not by the class. The lake copy reads the
-class (`unavailableFor`, `apps/server/src/hub/connectors/copy-source.ts`).
+class (`unavailableFor`, `apps/server/src/modules/connectors/copy-source.ts`).
 
 ### The session
 

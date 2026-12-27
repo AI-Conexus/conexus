@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { ListedFolder, listDataGrants, listLakeFolders } from '@conexus/hub-api'
+import { ListedFolder, listDataGrants, listLakeFolders } from '@conexus/contracts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { ACCESS_STATES } from './sweep-access-states.ts'

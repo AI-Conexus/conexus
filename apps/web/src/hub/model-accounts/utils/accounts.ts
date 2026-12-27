@@ -7,8 +7,8 @@ import type {
   Provider,
   ProviderId,
   StartSource,
-} from '@conexus/hub-api'
-import { providerOfModel, runningEffort } from '@conexus/hub-api'
+} from '@conexus/contracts'
+import { providerOfModel, runningEffort } from '@conexus/contracts'
 import { hourOf } from '../../../platform/dates.ts'
 import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'

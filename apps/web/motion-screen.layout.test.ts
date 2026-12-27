@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { createProject } from '@conexus/hub-api'
+import { createProject } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import type { Replies, Viewport } from './layout-harness.ts'

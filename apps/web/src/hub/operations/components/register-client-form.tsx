@@ -1,4 +1,4 @@
-import { registerClient } from '@conexus/hub-api'
+import { registerClient } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'

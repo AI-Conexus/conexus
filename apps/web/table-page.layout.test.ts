@@ -6,7 +6,7 @@ import {
   listLakeTableRuns,
   listLakeTables,
   readCompanyData,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { createHarness, DESKTOP, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'

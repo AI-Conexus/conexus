@@ -1,4 +1,4 @@
-import type { DataReadEntry } from '@conexus/hub-api'
+import type { DataReadEntry } from '@conexus/contracts'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'

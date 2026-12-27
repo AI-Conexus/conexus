@@ -1,4 +1,9 @@
-import { listLakeTables, listOwnQueries, listSavedQueries, readCompanyData } from '@conexus/hub-api'
+import {
+  listLakeTables,
+  listOwnQueries,
+  listSavedQueries,
+  readCompanyData,
+} from '@conexus/contracts'
 import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'

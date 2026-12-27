@@ -3,7 +3,7 @@
 The typed client of the Hub's operations.
 
 **Owner.** How a program outside the server calls the Hub: the address, the send, the reply parse
-and the failure. The operations themselves belong to `@conexus/hub-api`; this package keeps no
+and the failure. The operations themselves belong to `@conexus/contracts`; this package keeps no
 second copy of them (code C28).
 
 ## What it has

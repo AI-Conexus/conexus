@@ -1,4 +1,4 @@
-import type { CompanyNickname } from '@conexus/hub-api'
+import type { CompanyNickname } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { cn } from '../platform/cn.ts'

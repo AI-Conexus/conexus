@@ -1,6 +1,6 @@
 import { mediaTypeOf } from '@conexus/app-contract'
-import type { HostLabel, TestApp } from '@conexus/hub-api'
-import { testAppOf } from '@conexus/hub-api'
+import type { HostLabel, TestApp } from '@conexus/contracts'
+import { testAppOf } from '@conexus/contracts'
 import { RequestContext } from '@mastra/core/request-context'
 import { createTool } from '@mastra/core/tools'
 import type { WorkspaceFilesystem, WorkspaceSandbox } from '@mastra/core/workspace'

@@ -1,11 +1,11 @@
-import type { AppTableName, CompanyId, ProjectId } from '@conexus/hub-api'
+import type { AppTableName, CompanyId, ProjectId } from '@conexus/contracts'
 import {
   listAppRows,
   listAppTables,
   listAppVersions,
   listCompanyAppTables,
   publishAppVersion,
-} from '@conexus/hub-api'
+} from '@conexus/contracts'
 import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
 export function versionsQuery(companyId: CompanyId, projectId: ProjectId) {

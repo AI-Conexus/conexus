@@ -1,5 +1,5 @@
-import type { ModelRunView, RunView, TableRef, VersionView } from '@conexus/hub-api'
-import { TreatmentRunFailure } from '@conexus/hub-api'
+import type { ModelRunView, RunView, TableRef, VersionView } from '@conexus/contracts'
+import { TreatmentRunFailure } from '@conexus/contracts'
 import { clockOf, count, dayMonthAndHour } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sqlNameOf } from '../../../platform/lake-folders.ts'

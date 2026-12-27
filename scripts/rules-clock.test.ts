@@ -4,14 +4,14 @@ import { biomeLint, removePlanted } from './test-rules.ts'
 
 after(removePlanted)
 
-test('P0: o Biome recusa setTimeout e setInterval em harness/, aceita nos donos, nos testes e fora dele', () => {
+test('P0: o Biome recusa setTimeout e setInterval em modules/agents/, aceita nos donos, nos testes e fora dele', () => {
   const clock =
     'export function wait() {\n  setTimeout(() => {}, 1)\n  setInterval(() => {}, 1)\n}\n'
   const run = biomeLint({
-    'apps/server/src/harness/a/other.ts': clock,
-    'apps/server/src/harness/b/wait.ts': clock,
-    'apps/server/src/harness/model-accounts/subscription-store.ts': clock,
-    'apps/server/src/harness/a/other.test.ts': clock,
+    'apps/server/src/modules/agents/a/other.ts': clock,
+    'apps/server/src/modules/agents/b/wait.ts': clock,
+    'apps/server/src/modules/agents/model-accounts/subscription-store.ts': clock,
+    'apps/server/src/modules/agents/a/other.test.ts': clock,
     'apps/server/src/hub/a/timer.ts': clock,
   })
   const flagged = new Set(
@@ -21,17 +21,17 @@ test('P0: o Biome recusa setTimeout e setInterval em harness/, aceita nos donos,
   )
   assert.deepEqual(
     [...flagged].sort(),
-    ['apps/server/src/harness/a/other.ts', 'apps/server/src/harness/b/wait.ts'],
+    ['apps/server/src/modules/agents/a/other.ts', 'apps/server/src/modules/agents/b/wait.ts'],
     run.output,
   )
 })
 
-test('P0: o Biome recusa o relógio importado de node:timers em harness/, aceita nos testes e fora dele', () => {
+test('P0: o Biome recusa o relógio importado de node:timers em modules/agents/, aceita nos testes e fora dele', () => {
   const clock =
     "import { setTimeout } from 'node:timers/promises'\nimport { setInterval } from 'node:timers'\nexport async function wait() {\n  await setTimeout(1)\n  return setInterval\n}\n"
   const run = biomeLint({
-    'apps/server/src/harness/a/wait.ts': clock,
-    'apps/server/src/harness/a/wait.test.ts': clock,
+    'apps/server/src/modules/agents/a/wait.ts': clock,
+    'apps/server/src/modules/agents/a/wait.test.ts': clock,
     'apps/server/src/hub/a/timer.ts': clock,
   })
   const flagged = [
@@ -39,7 +39,7 @@ test('P0: o Biome recusa o relógio importado de node:timers em harness/, aceita
   ].map(([, file, line]) => `${file}:${line}`)
   assert.deepEqual(
     flagged.sort(),
-    ['apps/server/src/harness/a/wait.ts:1', 'apps/server/src/harness/a/wait.ts:2'],
+    ['apps/server/src/modules/agents/a/wait.ts:1', 'apps/server/src/modules/agents/a/wait.ts:2'],
     run.output,
   )
 })

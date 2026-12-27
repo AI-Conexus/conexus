@@ -16,7 +16,7 @@
   "dependencies": {
     "@conexus/app-authoring": "workspace:*",
     "@conexus/app-contract": "workspace:*",
-    "@conexus/hub-api": "workspace:*",
+    "@conexus/contracts": "workspace:*",
     "@mastra/e2b": "0.20.0",
     "e2b": "2.63.0",
     "zod": "4.6.5"

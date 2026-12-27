@@ -1,4 +1,4 @@
-import { PASSWORD_LENGTH } from '@conexus/hub-api'
+import { PASSWORD_LENGTH } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'

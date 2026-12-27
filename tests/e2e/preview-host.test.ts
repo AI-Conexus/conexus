@@ -10,12 +10,12 @@ import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { Manifest } from '@conexus/app-contract'
-import { ATTEMPT_KEY_HEADER } from '@conexus/hub-api'
+import { ATTEMPT_KEY_HEADER } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
-import type { Exports } from '../../apps/edge/src/dispatch.ts'
-import { serveDispatch } from '../../apps/edge/src/dispatch.ts'
-import { AppsDomain, PublicOrigin } from '../../apps/server/src/platform/config.ts'
+import type { Exports } from '../../apps/app-dispatcher/src/dispatch.ts'
+import { serveDispatch } from '../../apps/app-dispatcher/src/dispatch.ts'
+import { AppsDomain, PublicOrigin } from '../../apps/server/src/infra/config/config.ts'
 import {
   closeBrowser,
   liveHub,

@@ -142,7 +142,7 @@ approves. On `main`, its subject holds only its tables. Owner:
 
 ## Operation
 
-One route of the Hub's API, declared once with `defineOperation` in `@conexus/hub-api` and read by
+One route of the Hub's API, declared once with `defineOperation` in `@conexus/contracts` and read by
 both the screen and the server. Owner: [the Hub's API](../knowledge/platform/hub-api.md).
 
 ## Operator

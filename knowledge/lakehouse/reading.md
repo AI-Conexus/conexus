@@ -4,12 +4,12 @@ description: What the Hub's screens, a company's apps and the agents' contract r
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
+  - "@conexus/contracts"
 code:
-  - apps/server/src/hub/data/
-  - apps/server/src/hub/saved-queries/
-  - apps/server/src/platform/aws-athena.ts
-  - apps/server/src/platform/aws-reader.ts
+  - apps/server/src/modules/data/
+  - apps/server/src/modules/saved-queries/
+  - apps/server/src/infra/aws/aws-athena.ts
+  - apps/server/src/infra/aws/aws-reader.ts
   - apps/web/src/hub/data/
   - apps/web/src/hub/queries/
   - apps/web/src/platform/lake-read.ts
@@ -39,20 +39,20 @@ company's Neon project, and the app reads them there.
 
 `POST /api/companies/{companyId}/data/read` takes a `TABLE` (`<layer>.<name>`) or a `QUERY` (Trino
 SQL, where a name with no layer reads `bronze`). The route
-([`routes.ts`](../../apps/server/src/hub/data/routes.ts)) asks the agents' contract as the
+([`routes.ts`](../../apps/server/src/modules/data/routes.ts)) asks the agents' contract as the
 company's Assistant would. A read is held to 30 a minute per person and company.
 
 A read through the route waits 10 s for a table and 30 s for a query. The contract asked by an agent
-waits 5 s for a query ([`aws-session.ts`](../../apps/server/src/platform/aws-session.ts)).
+waits 5 s for a query ([`aws-session.ts`](../../apps/server/src/infra/aws/aws-session.ts)).
 
 A table is named by its layer and its name, and its [folder](folders.md) is the start of the name:
 `silver.vendas__pedidos`. The catalog lists the tables of the three layers that the person's reach
-covers ([`lake-view.ts`](../../apps/server/src/hub/data/lake-view.ts)); an owner or an administrator
+covers ([`lake-view.ts`](../../apps/server/src/modules/data/lake-view.ts)); an owner or an administrator
 reaches all. `label` names a table in Portuguese; `localizedLabel` adds English, outside `gold`.
 
 Each read enters the company's reader role with a session policy built from that reach, one Glue
 table pattern per layer, folder or table
-([`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts)). An owner or an administrator
+([`aws-reader.ts`](../../apps/server/src/infra/aws/aws-reader.ts)). An owner or an administrator
 enters with no policy. A reach whose policy passes 2,048 characters is narrowed to the table asked,
 or to what covers the tables the query names; the narrowing only removes, so a name the Hub misses
 in the SQL is refused.
@@ -69,15 +69,15 @@ in the SQL is refused.
 ### From the lake to Neon
 
 When a copy round starts, the Hub plans a publication
-([`publications.ts`](../../apps/server/src/hub/apps/publications.ts)): each copied table of the
+([`publications.ts`](../../apps/server/src/modules/apps/publications.ts)): each copied table of the
 round that an app's preview or published version names in its manifest's `data`, with the declared
 columns, the table's key and, if set, a window of months. After `bronze` is updated without
 failure, the task writes each table into the schema `dados_<projectId>`, one at a time
-([`publish.py`](../../apps/extraction/src/conexus_extraction/publish.py)). A table that fails does
+([`publish.py`](../../apps/extraction/src/conexus_extraction/copy/publish.py)). A table that fails does
 not stop the others; the round then closes with `COPY_PUBLISH_FAILED`, naming the first.
 
 An app's code runs as one login for whoever opens it. `reachesAppData`
-([`data-reach.ts`](../../apps/server/src/hub/apps/data-reach.ts)) passes who reads every table;
+([`data-reach.ts`](../../apps/server/src/modules/apps/data-reach.ts)) passes who reads every table;
 anyone else only if they may read each lake table the versions name and `dados_<projectId>` holds
 no table beyond the declared aliases. A send, a publish, the opening of the preview and every call of
 a preview or conference session ask it. The published app does not: whoever is admitted to it reads
@@ -85,8 +85,8 @@ what was published to it, and publishing checked the publisher.
 
 ### The agents' contract
 
-[`hub/data`](../../apps/server/src/hub/data/) binds the contract `CompanyData`
-([`company-data.ts`](../../packages/hub-api/src/company-data.ts)) to who asks and where:
+[`modules/data`](../../apps/server/src/modules/data/) binds the contract `CompanyData`
+([`company-data.ts`](../../packages/contracts/src/data/company-data.ts)) to who asks and where:
 
 - `catalog.ts` lists the systems the principal may use ([permissions](../access/permissions.md))
   and the lake tables the person reads, or `CATALOG_UNAVAILABLE`.
@@ -101,7 +101,7 @@ no tool yet.
 
 ### The roles
 
-[`may-use.ts`](../../apps/server/src/hub/identity/may-use.ts) gives a person who is owner or
+[`may-use.ts`](../../apps/server/src/platform/identity/may-use.ts) gives a person who is owner or
 administrator every table and operation, and another person what was granted
 ([permissions](../access/permissions.md)). An agent is also held to what its version declares, and
 a published version to the declaration alone.
@@ -115,9 +115,9 @@ the time, never a row. Row policy keeps it to the company.
 Rows an agent or the Builder reads from app data, and a contract read, a lake read included, leave
 their line before they return; without it they do not return. A live call that reaches the system is recorded by the
 connectors. The Builder's count-only check, a read stopped before the provider and some refusals
-leave none. The edge ([`db.ts`](../../apps/edge/src/db.ts)) tells the Hub of an app's `db.query` after the app has
+leave none. The edge ([`db.ts`](../../apps/app-dispatcher/src/db.ts)) tells the Hub of an app's `db.query` after the app has
 its answer, once more if the first may not have landed; the Hub writes it
-([`read-notice.ts`](../../apps/server/src/hub/apps/read-notice.ts)); a conference's query leaves no
+([`read-notice.ts`](../../apps/server/src/modules/apps/read-notice.ts)); a conference's query leaves no
 line.
 
 Owners and administrators see it in Configurações, **Registro de dados**: 50 reads a page, filtered
@@ -131,20 +131,20 @@ A source's page shows the same roles who read its data this week
 
 ### Saved queries
 
-Consultas keeps a query by name (`hub/saved-queries`); its owner may share it with the lake's readers.
+Consultas keeps a query by name (`modules/saved-queries`); its owner may share it with the lake's readers.
 
 
 ## Where it lives
 
 | Part | Where |
 | --- | --- |
-| Contract binding, lake read, record and their routes | [`hub/data`](../../apps/server/src/hub/data/) |
-| Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts) |
+| Contract binding, lake read, record and their routes | [`modules/data`](../../apps/server/src/modules/data/) |
+| Reader session and its policy; the Athena query | [`aws-reader.ts`](../../apps/server/src/infra/aws/aws-reader.ts), [`aws-athena.ts`](../../apps/server/src/infra/aws/aws-athena.ts) |
 | Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
 | Consultas | [`apps/web/src/hub/queries`](../../apps/web/src/hub/queries/), [`lake-read.ts`](../../apps/web/src/platform/lake-read.ts) |
-| App data: reads, reach, publication plan | [`hub/apps`](../../apps/server/src/hub/apps/) |
-| Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/hub/copies/lake-list.ts), [`lake-view.ts`](../../apps/server/src/hub/copies/lake-view.ts) |
-| A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/hub/copies/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts) |
+| App data: reads, reach, publication plan | [`modules/apps`](../../apps/server/src/modules/apps/) |
+| Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-list.ts), [`lake-view.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-view.ts) |
+| A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-close.ts) |
 
 ## What exists today
 
@@ -155,10 +155,10 @@ calls the contract.
 
 ## How to change it
 
-A new kind of read goes through `hub/data` or leaves its line with the same writer, `recordRead`.
-A new column of the record changes [`tables.ts`](../../apps/server/src/hub/data/tables.ts) with a
+A new kind of read goes through `modules/data` or leaves its line with the same writer, `recordRead`.
+A new column of the record changes [`tables.ts`](../../apps/server/src/modules/data/schema.ts) with a
 migration, with `record.ts`, `reads.ts` and the wire shape in
-[`data-reads.ts`](../../packages/hub-api/src/data-reads.ts).
+[`data-reads.ts`](../../packages/contracts/src/data/data-reads.ts).
 
 ## Decisions and rules
 

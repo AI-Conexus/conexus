@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { readCompanyData } from '@conexus/hub-api'
+import { readCompanyData } from '@conexus/contracts'
 import type { Locator } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import {

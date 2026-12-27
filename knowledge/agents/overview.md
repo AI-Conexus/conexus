@@ -5,7 +5,7 @@ packages:
   - "@conexus/server"
   - "@conexus/agents"
 code:
-  - apps/server/src/mastra/
+  - apps/server/src/modules/agents/mastra/
   - apps/server/src/conversations-of.ts
   - packages/agents/src/index.ts
 ---
@@ -20,7 +20,7 @@ puts it together and which parts Mastra gives and Conexus writes.
 ## How it works
 
 [`conversations-of.ts`](../../apps/server/src/conversations-of.ts) builds the instance through
-`createMastra` in [`mastra/index.ts`](../../apps/server/src/mastra/index.ts). It registers the
+`createMastra` in [`modules/agents/mastra/index.ts`](../../apps/server/src/modules/agents/mastra/index.ts). It registers the
 Builder's agent and controller, the [copy](../../docs/glossary.md#copy) workflow and the retention workflow, on one storage, one
 logger and one observability setup.
 
@@ -32,12 +32,12 @@ A `dist/` path below is inside the installed `@mastra/core`, unless it names ano
 | Part | Native to Mastra | Written by Conexus |
 | --- | --- | --- |
 | Instance | The `Mastra` class (`dist/docs/references/reference-core-mastra-class.md`) | The options passed to it |
-| Storage | `MastraCompositeStore` over `PostgresStore` (`dist/docs/references/reference-storage-composite.md`), with `ObservabilityStoragePostgresVNext` for traces (`@mastra/pg` `dist/storage/domains/observability/v-next/index.d.ts`) | The pool, the schema name and the retention ages ([`storage.ts`](../../apps/server/src/mastra/storage.ts)) |
-| Retention | `retention` and `storage.prune()` (`dist/docs/references/reference-storage-retention.md`) | The daily workflow that calls it ([`retention.ts`](../../apps/server/src/mastra/workflows/retention.ts)) |
+| Storage | `MastraCompositeStore` over `PostgresStore` (`dist/docs/references/reference-storage-composite.md`), with `ObservabilityStoragePostgresVNext` for traces (`@mastra/pg` `dist/storage/domains/observability/v-next/index.d.ts`) | The pool, the schema name and the retention ages ([`storage.ts`](../../apps/server/src/modules/agents/mastra/storage.ts)) |
+| Retention | `retention` and `storage.prune()` (`dist/docs/references/reference-storage-retention.md`) | The daily workflow that calls it ([`retention.ts`](../../apps/server/src/modules/agents/mastra/workflows/retention.ts)) |
 | Traces | `Observability` (`dist/docs/references/reference-observability-tracing-configuration.md`) with `MastraStorageExporter` (`@mastra/observability` `dist/docs/references/reference-observability-tracing-exporters-mastra-storage-exporter.md`) | The span types left out and the list length kept |
-| Logger | The `MastraLogger` base class (`dist/logger/logger.d.ts`) | `HubLogger` ([`logger.ts`](../../apps/server/src/mastra/logger.ts)) |
+| Logger | The `MastraLogger` base class (`dist/logger/logger.d.ts`) | `HubLogger` ([`logger.ts`](../../apps/server/src/modules/agents/mastra/logger.ts)) |
 | Schedules | A workflow's `schedule` field and `mastra.schedules` (`dist/docs/references/docs-workflows-scheduled-workflows.md`) | The daily prune's row and cron |
-| Studio | `MastraServer` from `@mastra/fastify` (`dist/docs/references/docs-server-custom-adapters.md`) and `server.auth` (`dist/docs/references/docs-studio-auth.md`) | Where it mounts, its auth and its CORS ([`studio.ts`](../../apps/server/src/mastra/studio.ts)) |
+| Studio | `MastraServer` from `@mastra/fastify` (`dist/docs/references/docs-server-custom-adapters.md`) and `server.auth` (`dist/docs/references/docs-studio-auth.md`) | Where it mounts, its auth and its CORS ([`studio.ts`](../../apps/server/src/modules/agents/mastra/studio.ts)) |
 | Conversations | The `AgentController`, threads and memory (`dist/docs/references/reference-agent-controller-agent-controller-class.md`) | Whose each conversation is, and how one is erased |
 
 ### Storage
@@ -86,7 +86,7 @@ On a signal, `settle` stops the copy clock and the scheduler, and waits for the 
 ### Models
 
 The Builder asks for models through three functions the server supplies in
-[`models.ts`](../../apps/server/src/mastra/models.ts):
+[`models.ts`](../../apps/server/src/modules/agents/mastra/models.ts):
 
 - `defaultFor`: the model a new conversation starts on.
 - `resolve`: the accounts that serve a model, one entry each, tried in order.
@@ -99,14 +99,14 @@ to the model-accounts [subject](../../docs/glossary.md#subject).
 ### Conversations
 
 Mastra keeps a conversation's messages and state. The [Hub](../../docs/glossary.md#hub)'s database has a table for whose each
-conversation is ([`hub/conversations`](../../apps/server/src/hub/conversations/)), but nothing in the
+conversation is ([`modules/agents/conversations`](../../apps/server/src/modules/agents/conversations/)), but nothing in the
 running server opens a conversation through it, so a Studio conversation has no row there. The server builds the
 memory key as `company:<id>:project:<id>:person:<id>`, without the [project](../../docs/glossary.md#project) part for a conversation
 of no Projeto.
 
 Removing a person, a Projeto or a company erases the conversations recorded in that table, and
 not a Studio conversation.
-[`conversation-threads.ts`](../../apps/server/src/mastra/conversation-threads.ts) deletes the
+[`conversation-threads.ts`](../../apps/server/src/modules/agents/mastra/conversation-threads.ts) deletes the
 controller's session, the thread's task and goal state, its suspended runs, its background tasks,
 the thread and its observational memory. The Hub deletes its own row last.
 
@@ -126,17 +126,17 @@ the `resourceId` there, and the isolation between companies on those routes is n
 
 [`index.ts`](../../packages/agents/src/index.ts) exports `createBuilder`, `BUILDER_ID`,
 `e2bMachines`, `HARNESS_APP_ID_KEY` and two types, `BuilderDeps` and `HarnessModels`. The server
-imports that entry only in [`mastra/`](../../apps/server/src/mastra/); its settings also import
+imports that entry only in [`mastra/`](../../apps/server/src/modules/agents/mastra/); its settings also import
 `MachineTemplate`, the machine template's schema and type, from `@conexus/agents/e2b`.
 
 ## Where it lives
 
 | What | Code |
 | --- | --- |
-| The instance, storage, logger, models, Studio and the retention workflow | [`apps/server/src/mastra/`](../../apps/server/src/mastra/) |
+| The instance, storage, logger, models, Studio and the retention workflow | [`apps/server/src/modules/agents/mastra/`](../../apps/server/src/modules/agents/mastra/) |
 | The wiring and lifecycle | [`conversations-of.ts`](../../apps/server/src/conversations-of.ts) |
-| Whose conversation it is | [`hub/conversations`](../../apps/server/src/hub/conversations/) |
-| The copy clock | [`lake-clock.ts`](../../apps/server/src/hub/copies/lake-clock.ts) |
+| Whose conversation it is | [`modules/agents/conversations`](../../apps/server/src/modules/agents/conversations/) |
+| The copy clock | [`lake-clock.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-clock.ts) |
 | The agent's package | [`packages/agents/`](../../packages/agents/) |
 
 ## What exists today

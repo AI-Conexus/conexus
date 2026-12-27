@@ -1,5 +1,5 @@
-import type { Member } from '@conexus/hub-api'
-import { MEMBER_PROFILE_MAX } from '@conexus/hub-api'
+import type { Member } from '@conexus/contracts'
+import { MEMBER_PROFILE_MAX } from '@conexus/contracts'
 import { z } from 'zod'
 import { i18n } from '../../../platform/i18n.ts'
 

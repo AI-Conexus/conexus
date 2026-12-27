@@ -1,5 +1,5 @@
-import type { TestEnd, TestLevel, TestView, TreatedTable, TreatTest } from '@conexus/hub-api'
-import { TREATMENT_TESTS_MAX } from '@conexus/hub-api'
+import type { TestEnd, TestLevel, TestView, TreatedTable, TreatTest } from '@conexus/contracts'
+import { TREATMENT_TESTS_MAX } from '@conexus/contracts'
 import { clockOf, count } from '../../../platform/dates.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'

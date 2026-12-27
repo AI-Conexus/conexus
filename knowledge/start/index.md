@@ -4,25 +4,25 @@ description: What Conexus is and its architecture on one page, with the one serv
 packages:
   - "@conexus/server"
   - "@conexus/web"
-  - "@conexus/hub-api"
-  - "@conexus/edge"
+  - "@conexus/contracts"
+  - "@conexus/app-dispatcher"
   - "@conexus/agents"
 code:
   - apps/server/src/main.ts
   - apps/server/src/conversations-of.ts
-  - apps/server/src/mastra/index.ts
-  - apps/server/src/platform/http.ts
-  - apps/server/src/platform/database.ts
-  - apps/server/src/platform/config.ts
-  - apps/server/src/platform/neon.ts
-  - apps/server/src/platform/company-postgres.ts
-  - apps/server/src/platform/cloudflare.ts
-  - apps/server/src/hub/notifications/routes.ts
-  - apps/server/src/hub/identity/member-doors.ts
+  - apps/server/src/modules/agents/mastra/index.ts
+  - apps/server/src/infra/http/http.ts
+  - apps/server/src/infra/database/database.ts
+  - apps/server/src/infra/config/config.ts
+  - apps/server/src/infra/neon/neon.ts
+  - apps/server/src/modules/apps/postgres/company-postgres.ts
+  - apps/server/src/infra/cloudflare/cloudflare.ts
+  - apps/server/src/platform/notifications/routes.ts
+  - apps/server/src/platform/identity/member-doors.ts
   - apps/web/src/hub/notifications/api/queries.ts
-  - packages/hub-api/src/operation.ts
+  - packages/contracts/src/core/operation.ts
   - infra/compose.yaml
-  - apps/edge/wrangler.jsonc
+  - apps/app-dispatcher/wrangler.jsonc
 ---
 
 # Conexus from the inside
@@ -71,7 +71,7 @@ two Fastify listeners:
 | `createEdgeHub` | `HUB_EDGE_PORT` | Only the routes the apps' dispatcher calls (security S48) |
 
 The program refuses to start when the two ports are equal
-([`config.ts`](../../apps/server/src/platform/config.ts)). `main.ts` also runs three commands
+([`config.ts`](../../apps/server/src/infra/config/config.ts)). `main.ts` also runs three commands
 instead of the server: `migrate`, `reseal` and `first-person`. When a release's image carries the
 `conexus.migrate` label, the deploy runs `migrate` in its own container before the Hub
 ([`deploy.sh`](../../infra/deploy.sh), [`compose.yaml`](../../infra/compose.yaml)).
@@ -79,7 +79,7 @@ instead of the server: `migrate`, `reseal` and `first-person`. When a release's 
 ## The path of a request
 
 A screen never builds a URL by hand. Each operation of the Hub's API is an `Operation` declared
-once in [`@conexus/hub-api`](../../packages/hub-api/src/operation.ts), and both sides read that one
+once in [`@conexus/contracts`](../../packages/contracts/src/core/operation.ts), and both sides read that one
 declaration; sign-in (`/api/auth/*`), opening an app, the pages and Mastra's routes are the
 exceptions. Here is the bell's list of notifications, from the screen to the row:
 
@@ -112,10 +112,10 @@ export function notificationsQuery(companyId: CompanyId) {
 ```
 
 On the server, `serve` registers the same operation in Fastify
-([`http.ts`](../../apps/server/src/platform/http.ts)). It parses the parts with the operation's
+([`http.ts`](../../apps/server/src/infra/http/http.ts)). It parses the parts with the operation's
 schemas and checks the reply before it is sent:
 
-```ts title="apps/server/src/hub/notifications/routes.ts"
+```ts title="apps/server/src/platform/notifications/routes.ts"
 serve(app, listNotifications, async (input) => {
   const { person } = input
   const { companyId } = input.params
@@ -133,14 +133,14 @@ A member's operation may also declare `access`, and then `serveMember` registers
 ## A company's data is read in a scope
 
 A member's request goes through identity's doors, in
-[`member-doors.ts`](../../apps/server/src/hub/identity/member-doors.ts): identity admits the person
+[`member-doors.ts`](../../apps/server/src/platform/identity/member-doors.ts): identity admits the person
 and opens the transaction with a `Scope` from
-[`database.ts`](../../apps/server/src/platform/database.ts). The server's own work on a company calls
+[`database.ts`](../../apps/server/src/infra/database/database.ts). The server's own work on a company calls
 the database with a `Scope` too. The
 scope's kind (`COMPANY`, `INVITATION` or `OPERATOR`) picks a Postgres role, and its ids become
 transaction settings:
 
-```ts title="apps/server/src/platform/database.ts"
+```ts title="apps/server/src/infra/database/database.ts"
 await tx.execute(sql.raw(`set local role ${SCOPE_ROLES[scope.kind]}`))
 await tx.execute(sql`select set_config(${SETTINGS.companyId}, ${companyId}, true),
   set_config(${SETTINGS.personId}, ${scope.personId ?? ''}, true),
@@ -153,7 +153,7 @@ fails by the database error's SQLSTATE, as any query of it would.
 
 ## The Hub, Mastra and the Builder
 
-The subjects under `apps/server/src/hub/` never import the Builder.
+The subjects under `apps/server/src/platform/` and `apps/server/src/modules/` never import the Builder.
 [`main.ts`](../../apps/server/src/main.ts) wires the subjects,
 [`central-of.ts`](../../apps/server/src/central-of.ts) builds the lakes with the Central, and
 [`conversations-of.ts`](../../apps/server/src/conversations-of.ts) builds the conversations and the
@@ -172,23 +172,23 @@ Builder's machines and then calls `mastra.shutdown()`.
 | Part | Runs on | Code |
 | --- | --- | --- |
 | Server program and its screens | One container on the server, behind a `cloudflared` tunnel | [`apps/server`](../../apps/server/), [`apps/web`](../../apps/web/), [`compose.yaml`](../../infra/compose.yaml) |
-| Dispatcher and outbound wall | Cloudflare Workers; the dispatcher reaches the edge port through a Workers VPC binding named `HUB` | [`apps/edge`](../../apps/edge/), [`wrangler.jsonc`](../../apps/edge/wrangler.jsonc) |
-| Generated apps | One Worker per version, in a Workers for Platforms namespace | [`platform/cloudflare.ts`](../../apps/server/src/platform/cloudflare.ts) |
-| Hub and Mastra databases | Postgres, each reached by its own URL and login | [`platform/database.ts`](../../apps/server/src/platform/database.ts), [`platform/config.ts`](../../apps/server/src/platform/config.ts) |
-| Each company's app data | One Neon project per company | [`platform/neon.ts`](../../apps/server/src/platform/neon.ts), [`platform/company-postgres.ts`](../../apps/server/src/platform/company-postgres.ts) |
+| Dispatcher and outbound wall | Cloudflare Workers; the dispatcher reaches the edge port through a Workers VPC binding named `HUB` | [`apps/app-dispatcher`](../../apps/app-dispatcher/), [`wrangler.jsonc`](../../apps/app-dispatcher/wrangler.jsonc) |
+| Generated apps | One Worker per version, in a Workers for Platforms namespace | [`infra/cloudflare/cloudflare.ts`](../../apps/server/src/infra/cloudflare/cloudflare.ts) |
+| Hub and Mastra databases | Postgres, each reached by its own URL and login | [`infra/database/database.ts`](../../apps/server/src/infra/database/database.ts), [`infra/config/config.ts`](../../apps/server/src/infra/config/config.ts) |
+| Each company's app data | One Neon project per company | [`infra/neon/neon.ts`](../../apps/server/src/infra/neon/neon.ts), [`modules/apps/postgres/company-postgres.ts`](../../apps/server/src/modules/apps/postgres/company-postgres.ts) |
 | Build machines | E2B | [`packages/agents/src/e2b`](../../packages/agents/src/e2b/) |
 | Copy tasks and the lake | AWS | [`apps/extraction`](../../apps/extraction/), [`infra/aws`](../../infra/aws/) |
 
 ## What exists today
 
-Sixteen Hub subjects live under [`apps/server/src/hub`](../../apps/server/src/hub/). Fifteen
+Sixteen Hub subjects live under [`apps/server/src/platform`](../../apps/server/src/platform/) and [`apps/server/src/modules`](../../apps/server/src/modules/). Fifteen
 expose a `public.ts`; `ontology` holds only its tables and their versions so far. Only the Mastra Studio opens the Builder today
 (`studioLabelOf` in `main.ts`).
 
 ## How to change it
 
 A new subject follows [add a subject](../../docs/how-to/add-a-subject.md) and enters `subjectsOf`
-and `hubRoutes`. A new route is a new `defineOperation` in `@conexus/hub-api` plus a `serve` or `serveMember` call.
+and `hubRoutes`. A new route is a new `defineOperation` in `@conexus/contracts` plus a `serve` or `serveMember` call.
 
 To ask the documentation, download `https://dev.conexus.fun/llms-full.txt` signed in with the
 AI-Conexus login and attach it to Claude, or open Claude Code in the repository.

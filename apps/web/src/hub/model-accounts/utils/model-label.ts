@@ -1,4 +1,4 @@
-import type { ModelId } from '@conexus/hub-api'
+import type { ModelId } from '@conexus/contracts'
 
 /** Words a person reads in capitals, not in the first letter alone. */
 const ACRONYMS: ReadonlySet<string> = new Set(['gpt', 'glm', 'oss'])

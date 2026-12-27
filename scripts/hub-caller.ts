@@ -1,5 +1,5 @@
 // The calls of one person to the Hub, with their own cookies. Step 1819.
-import { ATTEMPT_KEY_HEADER } from '@conexus/hub-api'
+import { ATTEMPT_KEY_HEADER } from '@conexus/contracts'
 import type { APIRequestContext } from 'playwright-core'
 import { z } from 'zod'
 

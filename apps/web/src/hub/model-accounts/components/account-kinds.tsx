@@ -1,4 +1,4 @@
-import { SignInKind, setAccountKinds } from '@conexus/hub-api'
+import { SignInKind, setAccountKinds } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useId } from 'react'

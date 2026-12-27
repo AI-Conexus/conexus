@@ -1,4 +1,4 @@
-import { TEST_LONGEST_MS, TestResult } from '@conexus/hub-api'
+import { TEST_LONGEST_MS, TestResult } from '@conexus/contracts'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'

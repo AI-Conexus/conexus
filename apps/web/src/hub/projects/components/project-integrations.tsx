@@ -1,4 +1,4 @@
-import type { CompanyId, ProjectConnections, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, ProjectConnections, ProjectId } from '@conexus/contracts'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'

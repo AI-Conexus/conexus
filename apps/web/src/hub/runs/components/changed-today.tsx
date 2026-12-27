@@ -1,5 +1,5 @@
-import type { CompanyId, CompanyNickname, DataRun, TreatedTable } from '@conexus/hub-api'
-import { countedAs } from '@conexus/hub-api'
+import type { CompanyId, CompanyNickname, DataRun, TreatedTable } from '@conexus/contracts'
+import { countedAs } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
