@@ -1,6 +1,6 @@
 {
   "files": [
-    "apps/server/src/harness/model-accounts/openai/sign-in-refusals.test.ts",
+    "apps/server/src/modules/agents/model-accounts/openai/sign-in-refusals.test.ts",
     "apps/server/src/modules/access/conformance.test.ts",
     "apps/server/src/modules/access/data-grants-concurrent.test.ts",
     "apps/server/src/modules/access/data-grants-place.test.ts",
@@ -175,15 +175,15 @@
       "name": "o muro"
     },
     {
-      "file": "apps/server/src/harness/model-accounts/claude/claude.test.ts",
+      "file": "apps/server/src/modules/agents/model-accounts/claude/claude.test.ts",
       "name": "troca recusada: 422 e nada gravado, e a entrada acaba; fornecedor fora: 502; tarde ou de outro: 410"
     },
     {
-      "file": "apps/server/src/harness/model-accounts/model-accounts-order.test.ts",
+      "file": "apps/server/src/modules/agents/model-accounts/model-accounts-order.test.ts",
       "name": "ordenar uma fila com todos os seus ids grava; velha, incompleta ou de outro fornecedor dá 409"
     },
     {
-      "file": "apps/server/src/harness/model-accounts/openai/sign-in.test.ts",
+      "file": "apps/server/src/modules/agents/model-accounts/openai/sign-in.test.ts",
       "name": "a entrada de outra empresa: a espera diz que venceu, sem chamar a OpenAI"
     },
     {
@@ -591,7 +591,7 @@
       "name": "empresa marcada"
     },
     {
-      "file": "apps/server/src/hub/conversations/conversations.test.ts",
+      "file": "apps/server/src/modules/agents/conversations/conversations.test.ts",
       "name": "a pessoa só alcança as conversas dela"
     },
     {
@@ -947,27 +947,27 @@
       "name": "parar é de quem gerencia cópias: membro, desenvolvedor, estranho e ligação desconhecida recebem 404 sem tocar a rodada; o administrador para"
     },
     {
-      "file": "apps/server/src/harness/network/network-store.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-store.test.ts",
       "name": "as políticas de linha: outra empresa não lê, outra pessoa não lê a conversa"
     },
     {
-      "file": "apps/server/src/harness/network/network-store.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-store.test.ts",
       "name": "liberar pede o papel de agora: o desenvolvedor só na conversa"
     },
     {
-      "file": "apps/server/src/harness/network/network-store.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-store.test.ts",
       "name": "o papel é segurado até gravar: rebaixado durante a liberação, nada se grava"
     },
     {
-      "file": "apps/server/src/harness/network/network-routes.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-routes.test.ts",
       "name": "só o dono liga a internet toda"
     },
     {
-      "file": "apps/server/src/harness/network/network-routes.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-routes.test.ts",
       "name": "só o dono desliga"
     },
     {
-      "file": "apps/server/src/harness/network/network-routes.test.ts",
+      "file": "apps/server/src/modules/agents/network/network-routes.test.ts",
       "name": "o dono rebaixado durante o pedido não liga a internet toda"
     },
     {

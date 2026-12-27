@@ -38,9 +38,10 @@ function cruise(dir: string): Violation[] {
 }
 
 const MASTRA_EE = {
-  'apps/server/src/harness/a/ee-agent-builder.ts': '@mastra/core/agent-builder/ee',
-  'apps/server/src/harness/a/ee-auth.ts': '@mastra/core/auth/ee',
-  'apps/server/src/harness/a/ee-editor.ts': '@mastra/editor',
+  'apps/server/src/modules/agents/model-accounts/ee-agent-builder.ts':
+    '@mastra/core/agent-builder/ee',
+  'apps/server/src/modules/agents/model-accounts/ee-auth.ts': '@mastra/core/auth/ee',
+  'apps/server/src/modules/agents/model-accounts/ee-editor.ts': '@mastra/editor',
 }
 const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/hub/a/ok.ts': '../b/public.ts',
@@ -64,9 +65,9 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/web/src/hub/a/api/queries.ts': '@conexus/contracts',
   'apps/web/src/platform/hub.ts': '@conexus/client',
   'apps/web/src/routeTree.gen.ts': './platform/hub.ts',
-  'apps/server/src/harness/a/agent.ts': '@mastra/core/agent',
-  'apps/server/src/mastra/index.ts': '@mastra/core/mastra',
-  'apps/server/src/mastra/storage.test.ts': './index.ts',
+  'apps/server/src/modules/agents/model-accounts/agent.ts': '@mastra/core/agent',
+  'apps/server/src/modules/agents/mastra/index.ts': '@mastra/core/mastra',
+  'apps/server/src/modules/agents/mastra/storage.test.ts': './index.ts',
   'packages/agents/src/e2b/builder-template.ts': 'e2b',
   'packages/agents/src/e2b/machines.ts': '@mastra/e2b',
   'packages/agents/src/builder/ok.test.ts': '../e2b/builder-template.ts',

@@ -21,7 +21,10 @@ import { parseArgs } from 'node:util'
 import { ProviderId } from '@conexus/contracts'
 import { APICallError } from 'ai'
 import { z } from 'zod'
-import { codexModel, subscriptionModel } from '../apps/server/src/harness/model-accounts/public.ts'
+import {
+  codexModel,
+  subscriptionModel,
+} from '../apps/server/src/modules/agents/model-accounts/index.ts'
 import type { Recording } from '../apps/server/src/testing/test-recordings.ts'
 import { LEAK, RECORDINGS } from '../apps/server/src/testing/test-recordings.ts'
 import { ModelsArgs, recordModels } from './record-models.ts'

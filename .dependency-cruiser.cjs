@@ -1,20 +1,22 @@
 // The import law of code C3 to C8, data D19, testing T5 and web W1, W4 to W7, W13. Every rule below names
 // the guide rule it enforces; scripts/rules.test.ts plants one bad file per rule.
-// A subject is one folder of hub/ or harness/ on the server, and one folder of hub/ on the web. The server's
+// A subject is one folder of hub/, platform/ or modules/ on the server, and one folder of hub/ on the web. The server's
 // subjects have a door; the web's are walled by .dependency-cruiser-web-subjects.cjs (W4). Revalidate by 2027-04-13.
 const SERVER = '^apps/server/src'
 const WEB = '^apps/web/src'
 // The restructure lands block by block: until its last one, each pattern takes the old folder and the new.
-const SUBJECTS = `${SERVER}/(hub|harness|platform|modules)`
+const SUBJECTS = `${SERVER}/(hub|platform|modules)`
 // One folder per subject. Two areas hold more than one: the lakehouse's and the agents'.
 const SUBJECT = '((?:lakehouse|agents)/[^/]+|[^/]+)'
 const INFRA = `${SERVER}/infra`
 // The door of a subject is the public.ts at its root, or a public-<name>.tsx there (Node strips no types from .tsx, so public.ts cannot re-export one); a file deeper in is the inside (C4).
 const PUBLIC_DOOR =
-  '(^|/)(hub|harness|platform|modules)/((lakehouse|agents)/)?[^/]+/(public\\.ts|index\\.ts|public-[a-z]+\\.tsx)$|^apps/server/src/mastra/index\\.ts$'
+  '(^|/)(hub|platform|modules)/((lakehouse|agents)/)?[^/]+/(public\\.ts|index\\.ts|public-[a-z]+\\.tsx)$'
 // The door of a subject's tables: only a tables.ts (a foreign key) imports it (C8).
 const TABLE_DOOR =
-  '(^|/)(hub|harness|platform|modules)/((lakehouse|agents)/)?[^/]+/public-(tables|schema)\\.ts$'
+  '(^|/)(hub|platform|modules)/((lakehouse|agents)/)?[^/]+/public-(tables|schema)\\.ts$'
+// The Postgres schema the agents' subjects share, the one file of an area outside a subject.
+const AGENTS_SCHEMA = `${SERVER}/modules/agents/schema\\.ts$`
 // The helpers a test shares are the files named test-*.ts, in any folder of the server (T5).
 const TEST_HELPER = `${SERVER}/.*/test-[^/]+\\.ts$`
 const BASE_UI = '(^|node_modules/)@base-ui/'
@@ -50,9 +52,9 @@ module.exports = {
   forbidden: [
     {
       name: 'no-loose-file-in-a-subject',
-      comment: 'C6: a file in hub/ or harness/ belongs to a subject folder.',
+      comment: 'C6: a file in hub/, platform/ or modules/ belongs to a subject folder.',
       severity: 'error',
-      from: { path: `${SUBJECTS}/((lakehouse|agents)/)?[^/]+\\.tsx?$` },
+      from: { path: `${SUBJECTS}/((lakehouse|agents)/)?[^/]+\\.tsx?$`, pathNot: AGENTS_SCHEMA },
       to: {},
     },
     {
@@ -66,7 +68,7 @@ module.exports = {
       },
       to: {
         path: `${SUBJECTS}/`,
-        pathNot: [`${SERVER}/$1/$2/`, PUBLIC_DOOR, TABLE_DOOR],
+        pathNot: [`${SERVER}/$1/$2/`, PUBLIC_DOOR, TABLE_DOOR, AGENTS_SCHEMA],
       },
     },
     ...WEB_SUBJECTS,
@@ -154,11 +156,12 @@ module.exports = {
       to: { path: TABLE_DOOR },
     },
     {
-      name: 'hub-does-not-import-harness',
-      comment: 'C4: the Hub does not import harness/; main.ts hands it over.',
+      name: 'subject-does-not-import-the-agents-settings',
+      comment:
+        'C4: no subject outside modules/agents/ imports model-accounts/ or network/; main.ts hands them over.',
       severity: 'error',
       from: { path: `${SERVER}/(hub|platform|modules)/(?!agents/)` },
-      to: { path: `${SERVER}/(harness|modules/agents/(model-accounts|network))/` },
+      to: { path: `${SERVER}/modules/agents/((model-accounts|network)/|schema\\.ts$)` },
     },
     {
       name: 'infra-does-not-import-subject',
@@ -247,26 +250,26 @@ module.exports = {
     ...MASTRA,
     ...GRAPH_WALLS,
     {
-      name: 'mastra-only-in-harness-and-its-folder',
+      name: 'mastra-only-in-its-folder-and-model-accounts',
       comment:
-        'Decision 0033 and 0088: @mastra/* is imported only inside harness/ and mastra/ on the server and inside hub/model-accounts/ on the web.',
+        'Decision 0033 and 0088: @mastra/* is imported only inside modules/agents/mastra/ and modules/agents/model-accounts/ on the server and inside hub/model-accounts/ on the web.',
       severity: 'error',
       from: {
         path: '^apps/(server|web)/src/',
         pathNot:
-          '^apps/(server/src/(harness|mastra|modules/agents/(mastra|model-accounts))|web/src/(hub|features)/model-accounts)/',
+          '^apps/(server/src/modules/agents/(mastra|model-accounts)|web/src/(hub|features)/model-accounts)/',
       },
       to: { path: '(^|node_modules/)@mastra/' },
     },
     {
       name: 'mastra-only-through-index',
       comment:
-        "C4: the server's mastra/ folder is reached only through its index.ts, the entry Mastra documents (founder, 2026-11-29). Its own files and the test helpers read the inside.",
+        "C4: the server's modules/agents/mastra/ folder is reached only through its index.ts, the entry Mastra documents (founder, 2026-11-29). Its own files and the test helpers read the inside.",
       severity: 'error',
-      from: { path: '^apps/', pathNot: [`${SERVER}/(modules/agents/)?mastra/`, TEST_HELPER] },
+      from: { path: '^apps/', pathNot: [`${SERVER}/modules/agents/mastra/`, TEST_HELPER] },
       to: {
-        path: `${SERVER}/(modules/agents/)?mastra/`,
-        pathNot: `${SERVER}/(modules/agents/)?mastra/index\\.ts$`,
+        path: `${SERVER}/modules/agents/mastra/`,
+        pathNot: `${SERVER}/modules/agents/mastra/index\\.ts$`,
       },
     },
     {

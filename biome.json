@@ -129,10 +129,10 @@
         "apps/extraction/tap/src/pass.ts",
         "apps/extraction/tap/src/source.ts",
         "apps/extraction/tap/src/tries.ts",
-        "apps/server/src/harness/model-accounts/subscription-store.ts",
+        "apps/server/src/modules/agents/model-accounts/subscription-store.ts",
         "apps/server/src/hub/connectors/test-app-calls.ts",
         "apps/server/src/hub/copies/lake-run-oauth.test.ts",
-        "apps/server/src/mastra/logger.ts",
+        "apps/server/src/modules/agents/mastra/logger.ts",
         "apps/server/src/infra/mail/mail.ts",
         "apps/server/src/testing/test-anthropic-body.ts",
         "apps/server/src/testing/test-anthropic.ts",
@@ -235,8 +235,8 @@
     },
     {
       "includes": [
-        "apps/server/src/harness/**",
-        "!apps/server/src/harness/model-accounts/subscription-store.ts",
+        "apps/server/src/modules/agents/**",
+        "!apps/server/src/modules/agents/model-accounts/subscription-store.ts",
         "!**/*.test.ts",
         "!**/test-*.ts"
       ],
@@ -250,8 +250,8 @@
                   "vitest": "Only screen files use Vitest (decision 0034).",
                   "msw": "Only screen files use MSW (decision 0034).",
                   "@testing-library/react": "Only screen files use Testing Library (decision 0034).",
-                  "node:timers": "harness/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts.",
-                  "node:timers/promises": "harness/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts."
+                  "node:timers": "modules/agents/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts.",
+                  "node:timers/promises": "modules/agents/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts."
                 },
                 "patterns": [
                   {
@@ -265,8 +265,8 @@
               "level": "error",
               "options": {
                 "deniedGlobals": {
-                  "setTimeout": "harness/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts.",
-                  "setInterval": "harness/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts."
+                  "setTimeout": "modules/agents/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts.",
+                  "setInterval": "modules/agents/ starts no timer of its own: the lake's copy clock is hub/copies/lake-clock.ts."
                 }
               }
             }

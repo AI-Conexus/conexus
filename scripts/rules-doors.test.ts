@@ -114,6 +114,6 @@ test('a lista de migração do contrato não cresce', () => {
 })
 
 test('um nome novo na lista falha', () => {
-  const added = '^apps/server/src/harness/tools/app-data/check\\.ts$'
+  const added = '^apps/server/src/modules/agents/tools/app-data/check\\.ts$'
   assert.deepEqual(grown([...MIGRATION_TODAY, added]), [added])
 })

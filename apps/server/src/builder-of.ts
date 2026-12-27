@@ -5,8 +5,8 @@ import { testAppSender } from './infra/cloudflare/publish-test-app.ts'
 import type { Config } from './infra/config/config.ts'
 import type { Database } from './infra/database/database.ts'
 import type { FailureLog } from './infra/failure.ts'
-import type { BuilderDeps } from './mastra/index.ts'
-import { e2bMachines, hubModels } from './mastra/index.ts'
+import type { BuilderDeps } from './modules/agents/mastra/index.ts'
+import { e2bMachines, hubModels } from './modules/agents/mastra/index.ts'
 
 /** Only the Studio opens the Builder today, and it works on its configured company's Projetos. */
 function studioLabelOf(config: Config, database: Database): BuilderDeps['testAppLabelOf'] {

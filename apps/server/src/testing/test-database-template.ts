@@ -13,7 +13,7 @@ import {
 } from '../infra/database/database.ts'
 import { migrate } from '../infra/database/migrate.ts'
 import { mastraUrlOf, QUIET } from '../infra/database/test-mastra-database.ts'
-import { createMastraStorage } from '../mastra/storage.ts'
+import { createMastraStorage } from '../modules/agents/mastra/storage.ts'
 
 const MASTRA_PG_VERSION = z
   .object({ version: z.string() })

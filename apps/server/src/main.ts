@@ -7,8 +7,6 @@ import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
 import { dataLakeOf } from './data-lake-of.ts'
 import { createEdgeHub } from './edge-hub.ts'
-import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
-import { createNetwork } from './harness/network/public.ts'
 import type { Apps, CompanyPostgres, Ungranted } from './hub/apps/public.ts'
 import {
   appAccessOf,
@@ -57,9 +55,11 @@ import { watchMemory } from './infra/memory.ts'
 import type { NeonProjects } from './infra/neon/neon.ts'
 import { createNeonProjects } from './infra/neon/neon.ts'
 import { stopTracing } from './infra/tracing/tracing-sdk.ts'
-import type { BuilderDeps } from './mastra/index.ts'
-import { mountStudio } from './mastra/index.ts'
 import { accessOf } from './modules/access/index.ts'
+import type { BuilderDeps } from './modules/agents/mastra/index.ts'
+import { mountStudio } from './modules/agents/mastra/index.ts'
+import { createModelAccounts, signInFlows } from './modules/agents/model-accounts/index.ts'
+import { createNetwork } from './modules/agents/network/index.ts'
 import { createAudit } from './platform/audit/index.ts'
 import type { Identity } from './platform/identity/index.ts'
 import { createIdentity } from './platform/identity/index.ts'
@@ -144,7 +144,7 @@ type SubjectDeps = {
   pruneBudgetMs?: number
   /** The tests' deadline for one look at an app's database (`test-hub.ts`); the apps' call limit by default. */
   appDataDeadlineMs?: number
-  /** The tests' machines and models for the Builder (`mastra/conversations-close.test.ts`). */
+  /** The tests' machines and models for the Builder (`modules/agents/mastra/conversations-close.test.ts`). */
   builder?: Partial<BuilderDeps>
 }
 

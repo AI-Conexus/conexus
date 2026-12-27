@@ -10,7 +10,7 @@ import {
   GooglePage,
   listRequest,
   OpenAiList,
-} from '../apps/server/src/harness/model-accounts/public.ts'
+} from '../apps/server/src/modules/agents/model-accounts/index.ts'
 import type { Recording } from '../apps/server/src/testing/test-recordings.ts'
 import { LEAK, RECORDINGS } from '../apps/server/src/testing/test-recordings.ts'
 

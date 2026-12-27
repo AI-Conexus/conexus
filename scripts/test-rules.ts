@@ -71,10 +71,10 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../identity/api/queries.ts',
     { 'apps/web/src/hub/identity/api/queries.ts': PUBLIC },
   ],
-  'hub-does-not-import-harness': [
+  'subject-does-not-import-the-agents-settings': [
     'apps/server/src/hub/a/h.ts',
-    '../../harness/c/public.ts',
-    { 'apps/server/src/harness/c/public.ts': PUBLIC },
+    '../../modules/agents/network/index.ts',
+    { 'apps/server/src/modules/agents/network/index.ts': PUBLIC },
   ],
   'infra-does-not-import-subject': [
     'apps/server/src/infra/p.ts',
@@ -123,15 +123,15 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     {},
   ],
   // @mastra/core resolves (rules.test.ts links it), as a real import does: the cruise keeps Mastra's packages as leaves.
-  'mastra-only-in-harness-and-its-folder': [
+  'mastra-only-in-its-folder-and-model-accounts': [
     'apps/web/src/hub/a/agent.ts',
     '@mastra/core/agent',
     {},
   ],
   'mastra-only-through-index': [
     'apps/server/src/hub/a/m.ts',
-    '../../mastra/storage.ts',
-    { 'apps/server/src/mastra/storage.ts': PUBLIC },
+    '../../modules/agents/mastra/storage.ts',
+    { 'apps/server/src/modules/agents/mastra/storage.ts': PUBLIC },
   ],
   'agent-test-enters-through-its-folder': [
     'packages/agents/src/builder/x.test.ts',

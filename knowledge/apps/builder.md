@@ -11,7 +11,7 @@ code:
   - packages/app-authoring/skills/
   - packages/app-authoring/starter/
   - apps/server/src/conversations-of.ts
-  - apps/server/src/mastra/
+  - apps/server/src/modules/agents/mastra/
   - apps/server/src/infra/cloudflare/publish-test-app.ts
   - apps/server/src/infra/config/studio.ts
   - apps/app-test-dispatcher/
@@ -185,7 +185,7 @@ a publication: publishing a Projeto's app goes through the Hub's requests.
 The agent's model is chosen per conversation
 ([`model.ts`](../../packages/agents/src/builder/model.ts)). A new session gets the host's default
 through `defaultFor`; each call resolves the session's `modelId` with `resolve`. In the Hub both
-come from [`mastra/models.ts`](../../apps/server/src/mastra/models.ts), which tries the company's
+come from [`modules/agents/mastra/models.ts`](../../apps/server/src/modules/agents/mastra/models.ts), which tries the company's
 and the person's model accounts in order.
 
 Memory is Mastra's observational memory, per thread
@@ -193,13 +193,13 @@ Memory is Mastra's observational memory, per thread
 models: the conversation's model, the cheap model of the same provider, or a named one.
 
 Threads, memory and traces live in Mastra's own Postgres schema, through a login of its own
-([`mastra/storage.ts`](../../apps/server/src/mastra/storage.ts)). The Hub keeps only its own
+([`modules/agents/mastra/storage.ts`](../../apps/server/src/modules/agents/mastra/storage.ts)). The Hub keeps only its own
 conversation row, and deleting a conversation clears Mastra's session, thread and memory through
-[`conversation-threads.ts`](../../apps/server/src/mastra/conversation-threads.ts).
+[`conversation-threads.ts`](../../apps/server/src/modules/agents/mastra/conversation-threads.ts).
 
 ## The Studio
 
-`mountStudio` ([`mastra/studio.ts`](../../apps/server/src/mastra/studio.ts)) serves Mastra's
+`mountStudio` ([`modules/agents/mastra/studio.ts`](../../apps/server/src/modules/agents/mastra/studio.ts)) serves Mastra's
 routes from the Hub only when `HUB_STUDIO=1`, `HUB_STUDIO_COMPANY` names a company and the public
 origin is local ([`config-studio.ts`](../../apps/server/src/infra/config/studio.ts)). It signs in
 with the Hub's own Better Auth, with sign-up off, and maps each user to
@@ -214,7 +214,7 @@ flag lets unauthenticated requests through.
 | Modes | [`builder/modes/`](../../packages/agents/src/builder/modes/) |
 | Tools and `publish` | [`builder/tools/`](../../packages/agents/src/builder/tools/) |
 | Machines | [`builder/sandboxes.ts`](../../packages/agents/src/builder/sandboxes.ts), [`e2b/`](../../packages/agents/src/e2b/) |
-| The Hub's `Mastra`, models, storage, Studio | [`apps/server/src/mastra/`](../../apps/server/src/mastra/) |
+| The Hub's `Mastra`, models, storage, Studio | [`apps/server/src/modules/agents/mastra/`](../../apps/server/src/modules/agents/mastra/) |
 | Upload of the test app | [`infra/cloudflare/publish-test-app.ts`](../../apps/server/src/infra/cloudflare/publish-test-app.ts) |
 
 ## What exists today

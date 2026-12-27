@@ -10,7 +10,7 @@ packages:
 code:
   - apps/server/src/main.ts
   - apps/server/src/conversations-of.ts
-  - apps/server/src/mastra/index.ts
+  - apps/server/src/modules/agents/mastra/index.ts
   - apps/server/src/infra/http/http.ts
   - apps/server/src/infra/database/database.ts
   - apps/server/src/infra/config/config.ts

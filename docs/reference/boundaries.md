@@ -538,7 +538,7 @@ changes, reread the line it names.
   its `$context.adapter` being invariant there (`tsc` at `@mastra/core` 1.83 and
   `better-auth` 1.7.28).
 - **Hand-made piece.** `auth` in the object `createIdentity` returns, read only by the Mastra host,
-  never by a subject. `harness/routes/mastra-login.test.ts` builds the provider over it with one
+  never by a subject. `modules/agents/mastra/mastra-login.test.ts` builds the provider over it with one
   `@ts-expect-error` at that boundary, as `auth.ts` does for `getOrgAdapter`; it breaks the day the
   library's type fits, and then goes.
 - **Why.** [Code C75](../guides/code.md): the native provider reads the session the Hub already
@@ -1051,7 +1051,7 @@ changes, reread the line it names.
   not reachable here: Mastra's loop reads the provider's `stream.request` itself and takes no
   such option.
 - **Hand-made piece.** `bodylessMiddleware` in
-  `apps/server/src/harness/model-accounts/claude/models.ts`, a `wrapStream` that drops `request`
+  `apps/server/src/modules/agents/model-accounts/claude/models.ts`, a `wrapStream` that drops `request`
   from `doStream()`'s answer.
 - **Why.** The Hub's heap grew with the prompts of the last turn of every open conversation.
 - **Proof.** `prompt-cache.test.ts` "cada passo do modelo da conta volta sem o corpo do pedido…".
@@ -1062,7 +1062,7 @@ changes, reread the line it names.
 - **Library line.** The provider registry says of a model only `attachment`, `temperature`,
   `structuredOutput` and `reasoning` (`@mastra/core` 1.91.0 `dist/llm/model/capability-file.d.ts:1-8`),
   nothing of what the model outputs.
-- **Hand-made piece.** `NOT_CHAT` in `apps/server/src/harness/model-accounts/providers.ts` leaves out
+- **Hand-made piece.** `NOT_CHAT` in `apps/server/src/modules/agents/model-accounts/providers.ts` leaves out
   a model whose name says it draws, films, speaks, hears, embeds, ranks, guards, reads scans or talks
   live.
 - **Why.** The model picker would list models that cannot hold a conversation.
@@ -1351,7 +1351,7 @@ reference tool checks a read against its documentation.
   `dist/provider-registry.json`, and Mastra Code's `auth/storage.ts` (`@mastra/code-sdk` 1.18.0)
   keeps one person's credentials. Neither has a switch per company for a kind of sign-in, and the
   Codex CLI has no company at all.
-- **Hand-made piece.** `builder.company_account_kind` (`apps/server/src/harness/model-accounts/tables.ts`)
+- **Hand-made piece.** `builder.company_account_kind` (`apps/server/src/modules/agents/model-accounts/schema.ts`)
   and `openKindsOf` in `kinds.ts`, read by `checkOpen` in `sign-ins.ts` when a sign-in starts, when a
   pasted code completes it and on every device-code poll (`sign-in-poll.ts`). The API key is open to
   every company; `claude_subscription` and `openai_codex` start off.
@@ -1543,7 +1543,7 @@ reference tool checks a read against its documentation.
   `@mastra/code-sdk/src/auth/providers/openai-codex.ts` and
   `@mastra/code-sdk/src/providers/openai-codex.ts` (1.18.0), and the token
   budgets of `@mastra/code-sdk/src/providers/anthropic-thinking.ts` (1.14.0). Each file's header names its source.
-- **Hand-made piece.** 781 lines in five files of `apps/server/src/harness/model-accounts/`:
+- **Hand-made piece.** 781 lines in five files of `apps/server/src/modules/agents/model-accounts/`:
   `claude/sign-in.ts`, `claude/models.ts`, `openai/sign-in.ts`, `openai/models.ts` and
   `thinking.ts`. The package is not a dependency.
 - **Why.** Measured on 2026-12-07: `@mastra/code-sdk` 1.21.0 with `@mastra/core` 1.86.0 installs
