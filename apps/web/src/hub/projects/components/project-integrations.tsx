@@ -7,6 +7,7 @@ import { List, Row } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, NotFound, ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
@@ -117,9 +118,9 @@ function Connection(
         {remedy !== null && props.mayManage && (
           <Link
             from="/$company"
-            to="/$company/integrations/$connection"
+            to="/$company/data/sources/$connection"
             params={{ connection: line.slug }}
-            className="w-fit text-text-2 underline underline-offset-2"
+            className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
           >
             {remedy}
           </Link>
@@ -176,8 +177,9 @@ export function ProjectIntegrations(scope: Scope) {
           {mayManage && (
             <Link
               from="/$company"
-              to="/$company/integrations"
-              className="text-text-2 underline underline-offset-2"
+              to="/$company/data/sources"
+              search={{ view: 'connectors' }}
+              className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
             >
               {i18n.t('connectors:project.linkInCompany')}
             </Link>

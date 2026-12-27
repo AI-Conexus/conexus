@@ -2,7 +2,7 @@ import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
@@ -112,6 +112,8 @@ export function ChooseFilesButton(props: {
   entry: ConnectorEntry
   connection: Connection
   variant?: 'primary'
+  /** False for who may not: the button stays, disabled. */
+  allowed: boolean
 }) {
   const [asking, setAsking] = useState(false)
   const { filePick } = props.entry
@@ -119,7 +121,7 @@ export function ChooseFilesButton(props: {
   const label = textOf(filePick.choose)
   return (
     <>
-      <Button variant={props.variant} onClick={() => setAsking(true)}>
+      <Button variant={props.variant} disabled={!props.allowed} onClick={() => setAsking(true)}>
         {label}
       </Button>
       {asking && (
@@ -168,7 +170,7 @@ function LinkForm(props: {
     props.onClose()
     await navigate({
       from: '/$company',
-      to: '/$company/integrations/$connection',
+      to: '/$company/data/sources/$connection',
       params: { connection: target.slug },
       search: { testar: true },
     })
@@ -265,15 +267,28 @@ export function ReconnectButton(props: {
   companyId: CompanyId
   entry: ConnectorEntry
   connection: Connection
+  /** False for who may not: the button stays, disabled, and says who may. */
+  allowed: boolean
 }) {
   const { t } = useTranslation('connectors')
   const { companyId, entry, connection } = props
   const [asking, setAsking] = useState(false)
+  const refused = useId()
   return (
     <div className="flex flex-col items-start gap-sm">
-      <Button variant="primary" onClick={() => setAsking(true)}>
+      <Button
+        variant="primary"
+        disabled={!props.allowed}
+        aria-describedby={props.allowed ? undefined : refused}
+        onClick={() => setAsking(true)}
+      >
         {t('reconnect')}
       </Button>
+      {!props.allowed && (
+        <p id={refused} className="text-text-2">
+          {t('integrations.memberOnly')}
+        </p>
+      )}
       {asking && entry.auth === 'oauth2_code' && (
         <ReturnDialog
           companyId={companyId}

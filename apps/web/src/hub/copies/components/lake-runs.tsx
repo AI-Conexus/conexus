@@ -126,7 +126,7 @@ function RunRows(props: {
   const detail = run.outcome === 'RUNNING' ? null : run
   return (
     <>
-      <TableRow className="border-b-0">
+      <TableRow>
         <TableCell className="whitespace-normal px-sm">
           <span className="flex flex-col gap-xs">
             <span className="tabular-nums">{whenText(run.startedAt)}</span>

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { SquareIcon } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { LayerCard } from '../../../components/layer-card.tsx'
-import { LayerMark } from '../../../components/layer-glyph.tsx'
+import { LayerRing } from '../../../components/layer-glyph.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { failurePhrase } from '../../../platform/failure-sentence.ts'
@@ -103,7 +103,7 @@ export function LayerCountCard(props: {
       title={layerName(layer)}
       icon={
         <span className="flex text-text-2">
-          <LayerMark layer={layer} />
+          <LayerRing layer={layer} />
         </span>
       }
       count={

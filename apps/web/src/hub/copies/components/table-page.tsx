@@ -50,8 +50,10 @@ function TablePath(props: { companyId: CompanyId; view: TableView }) {
     view.layer === 'bronze' && system !== undefined && folders.status === 'ok'
       ? folders.faceOf(system).name
       : view.system
+  // Beside the tree button a phone keeps the way back and the path on one line, cut where it must be.
+  // The row takes a line of text's height there, so the rows of the table start higher.
   return (
-    <div className="flex items-center gap-sm">
+    <div className="flex items-center gap-sm max-md:-my-1.5">
       <TreeButton icon />
       <ObjectPath
         links={folderLinks({
@@ -60,6 +62,7 @@ function TablePath(props: { companyId: CompanyId; view: TableView }) {
           ...(source !== null && { source }),
         })}
         here={view.label ?? undefined}
+        oneLine
       />
     </div>
   )

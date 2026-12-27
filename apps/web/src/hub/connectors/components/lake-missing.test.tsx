@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { openIntegrations, toChoose, viewOf } from '../test-hub.tsx'
+import { openSources, toChoose, viewOf } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
 import type { Table } from '../utils/lake-pick.ts'
 import { copiedLake, readyLake, TABLES } from '../utils/test-lake-fixtures.ts'
@@ -131,7 +131,7 @@ function missingInPicker(missing: readonly string[], unanswered: readonly string
 const DICTIONARY_OUT = 'A lista de tabelas do sistema ainda não foi lida.'
 
 test('seletor: a tabela não marcada que falta mostra o selo no lugar do número de colunas, e pode ser marcada', async () => {
-  openIntegrations(server, viewOf({ lake: missingInPicker(['TGFCAB']) }))
+  openSources(server, viewOf({ lake: missingInPicker(['TGFCAB']) }))
   const dialog = await toChoose()
   const row = rowOf(dialog, 'Notas e pedidos')
   expect(row.getByText(BADGE)).toBeTruthy()
@@ -143,14 +143,14 @@ test('seletor: a tabela não marcada que falta mostra o selo no lugar do número
 
 test('seletor: nenhuma tabela respondida diz que o dicionário caiu', async () => {
   const lake = missingInPicker([], ['TGFCAB', 'TGFITE', 'TGFPAR', 'TGFNFE'])
-  openIntegrations(server, viewOf({ lake }))
+  openSources(server, viewOf({ lake }))
   await toChoose()
   expect(screen.getByText(DICTIONARY_OUT)).toBeTruthy()
 })
 
 test('seletor: nenhuma tabela encontrada, mas uma respondida como ausente, não diz que o dicionário caiu', async () => {
   const lake = missingInPicker(['TGFCAB'], ['TGFITE', 'TGFPAR', 'TGFNFE'])
-  openIntegrations(server, viewOf({ lake }))
+  openSources(server, viewOf({ lake }))
   await toChoose()
   expect(screen.queryByText(DICTIONARY_OUT)).toBeNull()
 })

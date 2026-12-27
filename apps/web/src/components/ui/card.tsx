@@ -7,6 +7,7 @@ export function Card({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="card"
+      data-raised=""
       className={cn(
         'flex min-w-0 flex-col items-start gap-sm rounded-card border border-transparent bg-raised shadow-1 p-md text-text',
         className,

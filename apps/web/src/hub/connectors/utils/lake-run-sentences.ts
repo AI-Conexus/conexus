@@ -27,6 +27,13 @@ export function intervalText(interval: LakeInterval): string {
   return interval === 'MANUAL' ? i18n.t('connectors:interval.manual') : INTERVAL_HOURS[interval]
 }
 
+/** How often the copy runs: "a cada 15 min", or the word for a copy only a person starts. */
+export function everyText(interval: LakeInterval): string {
+  return interval === 'MANUAL'
+    ? intervalText(interval)
+    : i18n.t('copies:sources.facts.every', { interval: intervalText(interval) })
+}
+
 /** The choices of the interval select, "Só manual" last. */
 export function intervalItems() {
   return LAKE_INTERVALS.map((value) => ({ value, label: intervalText(value) }))

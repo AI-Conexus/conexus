@@ -1,4 +1,4 @@
-import { ConnectionList, ProjectSummary } from '@conexus/hub-api'
+import { ProjectSummary } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import type { BoundFunctions, queries } from '@testing-library/react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -226,38 +226,16 @@ test('dentro de um Projeto Apps segue atual, a lista é a do Projeto e Todos os 
   expect((await sidebar()).panel).toBeNull()
 })
 
-test('o lugar atual é um só: em Integrações, Ajustes é o atual do trilho e o painel de Configurações marca Integrações (critério 12)', async () => {
-  server.use(
-    http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
-      HttpResponse.json(
-        ConnectionList.parse({
-          connectors: [],
-          connections: [],
-          mayManage: false,
-        }),
-      ),
-    ),
-  )
-  open(`${HOME}/integrations`)
-  const { rail, panel } = await sidebar()
-  expect(linkNames(rail)).not.toContain('Integrações')
-  expect(currentPlaces(rail)).toEqual(['Ajustes'])
-  const integrations = await panel?.findByRole('link', { name: 'Integrações' })
-  expect(integrations?.getAttribute('aria-current')).toBe('page')
-  expect(panel?.getByRole('heading', { name: 'Configurações' })).toBeTruthy()
-  expect(await screen.findByRole('heading', { name: 'Integrações' })).toBeTruthy()
-})
-
-test('na página de uma ligação, o painel de Configurações segue marcando Integrações (critério 12)', async () => {
+test('na página de uma ligação, o atual do trilho é Dados e o painel marca Fontes (critério 12)', async () => {
   const store = connectionOf({ connector: 'mercado-livre', name: 'Loja A' })
   server.use(
     ...connectionsHub(viewOf({ connections: [store], connectors: [MERCADO_LIVRE] })).handlers,
   )
   open(pageOf(store))
   const { rail, panel } = await sidebar()
-  expect(currentPlaces(rail)).toEqual(['Ajustes'])
-  const integrations = await panel?.findByRole('link', { name: 'Integrações' })
-  expect(integrations?.getAttribute('aria-current')).toBe('page')
+  expect(currentPlaces(rail)).toEqual(['Dados'])
+  const sources = await panel?.findByRole('link', { name: 'Fontes' })
+  expect(sources?.getAttribute('aria-current')).toBe('page')
 })
 
 test('fora do Projeto a barra começa aberta (critério 4)', async () => {

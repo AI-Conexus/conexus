@@ -27,7 +27,7 @@ function SidebarMenuAction({
         type: 'button',
         ...ACTION_MARK,
         className: cn(
-          'absolute top-0 right-0 flex h-row w-8 items-center justify-center rounded-control text-text-2 transition-colors duration-row hover:bg-surface-4 hover:text-text pointer-coarse:h-11 pointer-coarse:w-11 group-data-[collapsible=icon]:hidden [&_svg]:size-4 [&_svg]:shrink-0',
+          'absolute top-0 right-0 flex h-row-dense w-8 items-center justify-center rounded-control text-text-2 transition-colors duration-row hover:bg-surface-4 hover:text-text pointer-coarse:h-11 pointer-coarse:w-11 group-data-[collapsible=icon]:hidden [&_svg]:size-4 [&_svg]:shrink-0',
           className,
         ),
       },
@@ -95,6 +95,7 @@ export function SidebarMenuSubButton({
       {
         className: cn(
           menuButton({ room }),
+          'h-row-dense',
           '[&:has(+[data-sidebar=menu-action])]:pr-8 pointer-coarse:[&:has(+[data-sidebar=menu-action])]:pr-11',
           className,
         ),

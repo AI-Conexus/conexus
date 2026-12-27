@@ -31,6 +31,8 @@ export const CATALOG = [
 ].map((one) =>
   ConnectorEntry.parse({
     ...one,
+    tables: [],
+    available: true,
     lakeUnavailable: one.lake,
     version: '1.0.0',
     summary: { 'pt-BR': 'Resumo.', en: 'Summary.' },

@@ -53,7 +53,7 @@ export function noticedConnectionPath(
   company: CompanyNickname,
   connection: Pick<NoticedConnection, 'slug'>,
 ): string {
-  return `/${company}/integrations/${connection.slug}`
+  return `/${company}/data/sources/${connection.slug}`
 }
 
 /** Where a treated table opens in Dados, by its layer and its name under the company's nickname (code C26). */
