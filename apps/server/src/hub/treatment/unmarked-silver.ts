@@ -1,7 +1,8 @@
 /**
  * A table can be unmarked, or its connection disconnected, while a run is writing it: the run's swap
  * then creates it again, with no row in the Hub. So the run's close first drops each `silver` table
- * it chose that no mark holds. The task has stopped by then, so nothing writes it after.
+ * it chose that no mark holds, with what a swap stopped half way leaves beside it. The task has
+ * stopped by then, so nothing writes it after.
  */
 import type { CompanyId, TreatmentRunId } from '@conexus/hub-api'
 import { and, eq, isNull } from 'drizzle-orm'
@@ -12,6 +13,9 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { awsDown, companyScope, lakeOf, markedRowsOf } from '../copies/public.ts'
 import { treatmentRun } from './tables.ts'
 import { ModelName, modelTableOf } from './treat-task.ts'
+
+/** The table, the new one a swap built (`0n_`) and the old one it renamed aside (`0v_`): `swap.py`. */
+const SWAP_PREFIXES = ['', '0n_', '0v_'] as const
 
 type Deps = Readonly<{ database: Database; tables: LakeTables; log: FailureLog }>
 
@@ -33,7 +37,8 @@ export async function dropUnmarkedSilver(deps: Deps, companyId: CompanyId, run: 
   })
   if (found === null || found.lake === null) return
   const { where, lakeId } = found.lake
-  for (const { name } of found.gone) {
+  const names = found.gone.flatMap(({ name }) => SWAP_PREFIXES.map((prefix) => `${prefix}${name}`))
+  for (const name of names) {
     const answer = await deps.tables.drop(where, lakeId, { namespace: 'silver', name })
     if (answer.kind !== 'DONE') awsDown(deps.log, { companyId }, 'DeleteTable', answer)
   }
