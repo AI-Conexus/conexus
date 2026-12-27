@@ -1,8 +1,8 @@
 import { listProjects } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { projectsQuery } from '../../../../hub/projects/api/queries.ts'
-import { Projects } from '../../../../hub/projects/components/projects.tsx'
+import { projectsQuery } from '../../../../features/projects/api/queries.ts'
+import { Projects } from '../../../../features/projects/components/projects.tsx'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 import { i18n } from '../../../../platform/i18n.ts'
 

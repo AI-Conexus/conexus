@@ -8,8 +8,11 @@ import {
 } from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
-import { connectionOf as fixtureOf, SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
-import { readyLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
+import {
+  connectionOf as fixtureOf,
+  SANKHYA,
+} from './src/features/connectors/utils/test-fixtures.ts'
+import { readyLake } from './src/features/connectors/utils/test-lake-fixtures.ts'
 
 let made = 0
 

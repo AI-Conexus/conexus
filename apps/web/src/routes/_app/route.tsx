@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
-import { sessionQuery } from '../../hub/identity/api/queries.ts'
+import { sessionQuery } from '../../features/identity/api/queries.ts'
 
 // The session's entry for every page that needs one (web W15); each floor draws its own frame.
 export const Route = createFileRoute('/_app')({

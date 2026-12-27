@@ -100,7 +100,7 @@ export function filesOf(shard: string): string[] {
 }
 
 /**
- * The seconds of each file in the "Test files" tables of logs (`| 12.3 | src/hub/a.test.ts |`): the
+ * The seconds of each file in the "Test files" tables of logs (`| 12.3 | src/features/a.test.ts |`): the
  * median of its rows, so that one slow runner does not set a file's weight.
  */
 export function secondsIn(logs: string[]): Record<string, number> {

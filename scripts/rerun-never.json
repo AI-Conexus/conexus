@@ -56,26 +56,26 @@
     "apps/server/src/infra/crypto/secret.test.ts",
     "apps/web/access.layout.test.ts",
     "apps/web/app-access-gone.layout.test.ts",
-    "apps/web/src/hub/treatment/components/move-table-refusals.test.tsx",
+    "apps/web/src/features/transformation/components/move-table-refusals.test.tsx",
     "apps/web/treatment-refusal.layout.test.ts",
-    "apps/web/src/hub/access/components/access-places.test.tsx",
-    "apps/web/src/hub/access/components/access.test.tsx",
-    "apps/web/src/hub/access/components/choices.test.tsx",
-    "apps/web/src/hub/access/components/conflict.test.tsx",
-    "apps/web/src/hub/access/components/give-access.test.tsx",
+    "apps/web/src/features/access/components/access-places.test.tsx",
+    "apps/web/src/features/access/components/access.test.tsx",
+    "apps/web/src/features/access/components/choices.test.tsx",
+    "apps/web/src/features/access/components/conflict.test.tsx",
+    "apps/web/src/features/access/components/give-access.test.tsx",
     "apps/web/refusal-view.layout.test.ts",
     "apps/web/gone-target.layout.test.ts",
-    "apps/web/src/hub/model-accounts/components/rename-refusal.test.tsx",
+    "apps/web/src/features/model-accounts/components/rename-refusal.test.tsx",
     "packages/contracts/src/access/lake-marks.test.ts",
-    "apps/web/src/hub/access/utils/reach.test.ts",
-    "apps/web/src/hub/apps/components/app-refused.test.tsx",
-    "apps/web/src/hub/connectors/components/lake-copied-changed.test.tsx",
+    "apps/web/src/features/access/utils/reach.test.ts",
+    "apps/web/src/features/apps/components/app-refused.test.tsx",
+    "apps/web/src/features/connectors/components/lake-copied-changed.test.tsx",
     "apps/web/src/platform/use-edit.test.tsx",
-    "apps/web/src/hub/copies/components/data-access.test.tsx",
-    "apps/web/src/hub/projects/components/access-conflict.test.tsx",
-    "apps/web/src/hub/treatment/components/new-treatment-conflict.test.tsx",
-    "apps/web/src/hub/projects/components/access.test.tsx",
-    "apps/web/src/hub/projects/components/project-integrations-revoke.test.tsx",
+    "apps/web/src/features/catalog/components/data-access.test.tsx",
+    "apps/web/src/features/projects/components/access-conflict.test.tsx",
+    "apps/web/src/features/transformation/components/new-treatment-conflict.test.tsx",
+    "apps/web/src/features/projects/components/access.test.tsx",
+    "apps/web/src/features/projects/components/project-integrations-revoke.test.tsx",
     "scripts/workflows-server.test.ts",
     "tests/e2e/refusals.test.ts",
     "tests/e2e/test-company.test.ts",
@@ -731,43 +731,43 @@
       "name": "find devolve só o final exato"
     },
     {
-      "file": "apps/web/src/hub/connectors/components/integrations-states.test.tsx",
+      "file": "apps/web/src/features/connectors/components/integrations-states.test.tsx",
       "name": "a página de uma ligação que não existe \\(desligada ou de outra empresa\\): a frase e a volta à lista"
     },
     {
-      "file": "apps/web/src/hub/connectors/components/integrations-states.test.tsx",
+      "file": "apps/web/src/features/connectors/components/integrations-states.test.tsx",
       "name": "uma ligação desligada por outra pessoa: o Testar leva à página relida, com a frase e a volta à lista"
     },
     {
-      "file": "apps/web/src/hub/connectors/components/connectors-catalog.test.tsx",
+      "file": "apps/web/src/features/connectors/components/connectors-catalog.test.tsx",
       "name": "um nome já usado por outra pessoa: a lista é lida de novo atrás da janela"
     },
     {
-      "file": "apps/web/src/hub/connectors/components/sign-in-return.test.tsx",
+      "file": "apps/web/src/features/connectors/components/sign-in-return.test.tsx",
       "name": "NOT_FOUND \\(outra empresa\\): \"Esse endereço não é de uma ligação\\.\""
     },
     {
-      "file": "apps/web/src/hub/identity/components/company-switcher.test.tsx",
+      "file": "apps/web/src/features/identity/components/company-switcher.test.tsx",
       "name": "escolher a outra empresa na troca a faz a última lembrada \\(critério 6\\)"
     },
     {
-      "file": "apps/web/src/hub/identity/components/member-profile.test.tsx",
+      "file": "apps/web/src/features/identity/components/member-profile.test.tsx",
       "name": "Pessoas, o administrador grava os de outro: a janela traz o que está escrito e o PUT leva o membro"
     },
     {
-      "file": "apps/web/src/hub/identity/utils/preparation.test.tsx",
+      "file": "apps/web/src/features/identity/utils/preparation.test.tsx",
       "name": "com outra pessoa na empresa, mas sem conta, falta só a conta"
     },
     {
-      "file": "apps/web/src/hub/identity/utils/preparation.test.tsx",
+      "file": "apps/web/src/features/identity/utils/preparation.test.tsx",
       "name": "outra pessoa na empresa conta como equipe, e com a conta o cartão some"
     },
     {
-      "file": "apps/web/src/hub/identity/utils/preparation.test.tsx",
+      "file": "apps/web/src/features/identity/utils/preparation.test.tsx",
       "name": "preparationOf: cada passo vem de um fato, e a equipe é outra pessoa ou convite pendente"
     },
     {
-      "file": "apps/web/src/hub/identity/components/sign-in-form.test.tsx",
+      "file": "apps/web/src/features/identity/components/sign-in-form.test.tsx",
       "name": "entrar a caminho de outra página leva o foco ao título dela, não ao corpo \\(#32-4\\)"
     },
     {
@@ -927,11 +927,11 @@
       "name": "o roteiro de tirar uma pessoa: o último dono não sai, tirar, a Central convida e rebaixa, sair, esqueci a senha e a senha vazada"
     },
     {
-      "file": "apps/web/src/hub/connectors/components/link-window-send.test.tsx",
+      "file": "apps/web/src/features/connectors/components/link-window-send.test.tsx",
       "name": "enviar link: marca o que a outra pessoa preenche e o resto vai do que foi digitado; o endereço sai uma vez com Copiar e a hora"
     },
     {
-      "file": "apps/web/src/hub/connectors/components/link-window.test.tsx",
+      "file": "apps/web/src/features/connectors/components/link-window.test.tsx",
       "name": "acesso: um nome já usado por outra pessoa lê a lista de novo atrás da janela"
     },
     {
@@ -939,7 +939,7 @@
       "name": "as rodadas de uma tabela: nenhuma rodada de outra ligação nem anterior à cópia aparece, qualquer que seja o resultado"
     },
     {
-      "file": "apps/web/src/hub/connectors/components/lake-tabs.test.tsx",
+      "file": "apps/web/src/features/connectors/components/lake-tabs.test.tsx",
       "name": "uma ligação de outro sistema não tem abas nem a seção"
     },
     {
@@ -971,15 +971,15 @@
       "name": "o dono rebaixado durante o pedido não liga a internet toda"
     },
     {
-      "file": "apps/web/src/hub/apps/components/preview/preview.test.tsx",
+      "file": "apps/web/src/features/apps/components/preview/preview.test.tsx",
       "name": "entrada: uma mensagem de outra origem, de outra janela ou que não é a entrada é ignorada"
     },
     {
-      "file": "apps/web/src/hub/treatment/components/move-table-moved.test.tsx",
+      "file": "apps/web/src/features/transformation/components/move-table-moved.test.tsx",
       "name": "a tabela que outra pessoa já moveu, "
     },
     {
-      "file": "apps/web/src/hub/treatment/components/move-table-moved.test.tsx",
+      "file": "apps/web/src/features/transformation/components/move-table-moved.test.tsx",
       "name": "a página que já releu a mudança de outra pessoa mantém a janela, que a diz"
     },
     {

@@ -7,7 +7,7 @@ packages:
   - "@conexus/contracts"
 code:
   - apps/server/src/platform/identity/
-  - apps/web/src/hub/identity/
+  - apps/web/src/features/identity/
   - apps/server/src/infra/http/access.ts
 ---
 
@@ -110,7 +110,7 @@ of its own to those two and does not test that race.
 
 ### The screens
 
-[`apps/web/src/hub/identity`](../../apps/web/src/hub/identity/) has sign-in, password recovery,
+[`apps/web/src/features/identity`](../../apps/web/src/features/identity/) has sign-in, password recovery,
 invitation, the people and groups screens and the owner's welcome steps. A member takes a person
 out and leaves through Better Auth's client; a role change and the Central's removal call the Hub's
 routes. Buttons follow fields the Hub sends,
@@ -124,7 +124,7 @@ such as a member's `mayRemove` ([permissions](permissions.md)).
 | Who may do what | `admission.ts`, `actions.ts`, `roles.ts` in the same folder; saved queries (`readSavedQueries`, `keepSavedQueries`) are every member's, and a query marked shared reaches only the members who read some lake table |
 | Browser boundary | [`infra/http/access.ts`](../../apps/server/src/infra/http/access.ts) |
 | Tables | [`tables.ts`](../../apps/server/src/platform/identity/schema.ts) |
-| Screens | [`apps/web/src/hub/identity`](../../apps/web/src/hub/identity/) |
+| Screens | [`apps/web/src/features/identity`](../../apps/web/src/features/identity/) |
 
 ## What exists today
 

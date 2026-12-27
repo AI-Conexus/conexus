@@ -57,12 +57,12 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/web/src/components/ui/button.ts': '../../platform/hub.ts',
   'apps/web/src/components/ui/dialog.ts': '@base-ui/react/dialog',
   'apps/web/src/main.tsx': '@base-ui/react/csp-provider',
-  'apps/web/src/routes/ok.ts': '../hub/b/utils/inner.ts',
+  'apps/web/src/routes/ok.ts': '../features/b/utils/inner.ts',
   // A pair of the allowed list of web subjects.
-  'apps/web/src/hub/copies/utils/ok.ts': '../../connectors/api/queries.ts',
+  'apps/web/src/features/catalog/utils/ok.ts': '../../connectors/api/queries.ts',
   // The one kind of file that stays at a subject's root.
-  'apps/web/src/hub/status/test-hub.ts': '../../platform/hub.ts',
-  'apps/web/src/hub/a/api/queries.ts': '@conexus/contracts',
+  'apps/web/src/features/status/test-hub.ts': '../../platform/hub.ts',
+  'apps/web/src/features/a/api/queries.ts': '@conexus/contracts',
   'apps/web/src/platform/hub.ts': '@conexus/client',
   'apps/web/src/routeTree.gen.ts': './platform/hub.ts',
   'apps/server/src/modules/agents/model-accounts/agent.ts': '@mastra/core/agent',
@@ -71,7 +71,7 @@ const GOOD_IMPORTS: Record<string, string> = {
   'packages/agents/src/e2b/builder-template.ts': 'e2b',
   'packages/agents/src/e2b/machines.ts': '@mastra/e2b',
   'packages/agents/src/builder/ok.test.ts': '../e2b/builder-template.ts',
-  'apps/web/src/hub/model-accounts/api/conversation.ts': '@mastra/client-js',
+  'apps/web/src/features/model-accounts/api/conversation.ts': '@mastra/client-js',
   'apps/server/src/modules/connectors/executor.ts': '@conexus/connectors',
   'tests/e2e/live-hub.ts': '@conexus/connectors',
   'apps/extraction/tap/src/ok.ts': '@conexus/connectors',
@@ -81,8 +81,8 @@ const GOOD_IMPORTS: Record<string, string> = {
 
 /** A screen's text lives in the catalogs: no text file comes back to a subject's root. */
 const TEXT_FILES_AT_A_SUBJECT_ROOT = [
-  'apps/web/src/hub/status/text.ts',
-  'apps/web/src/hub/status/lake-text.ts',
+  'apps/web/src/features/status/text.ts',
+  'apps/web/src/features/status/lake-text.ts',
 ]
 
 const AGENT_REACHES_THE_HUB = 'packages/agents/src/builder/reaches-the-hub.ts'
@@ -121,8 +121,8 @@ before(() => {
     'apps/server/src/main.ts',
     'apps/server/src/testing/test-database.ts',
     'apps/server/src/hub/a/public.ts',
-    'apps/web/src/hub/b/utils/inner.ts',
-    'apps/web/src/hub/connectors/api/queries.ts',
+    'apps/web/src/features/b/utils/inner.ts',
+    'apps/web/src/features/connectors/api/queries.ts',
   ]) {
     files[file] ??= PUBLIC
   }
@@ -253,7 +253,7 @@ const BIOME_BAD: Record<string, [string, string, string]> = {
     'style',
   ],
   noRestrictedGlobals: [
-    'apps/web/src/hub/a/q.ts',
+    'apps/web/src/features/a/q.ts',
     "export const v = fetch('/api/health')\n",
     'style',
   ],

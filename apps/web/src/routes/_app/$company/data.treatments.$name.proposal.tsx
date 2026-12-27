@@ -1,6 +1,6 @@
 import { LakeTableName } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
-import { ProposalPage } from '../../../hub/treatment/components/proposal-page.tsx'
+import { ProposalPage } from '../../../features/transformation/components/proposal-page.tsx'
 import { idOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 

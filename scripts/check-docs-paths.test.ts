@@ -111,10 +111,10 @@ test('recusa path-missing: uma pasta que nenhum arquivo tem, com ou sem barra fi
 test('recusa path-missing: no documento de um pacote, a pasta de outro pacote não responde', () => {
   refused(
     {
-      'apps/server/AGENTS.md': 'See `hub/model-accounts/`.\n',
-      'apps/web/src/hub/model-accounts/a.ts': '',
+      'apps/server/AGENTS.md': 'See `features/model-accounts/`.\n',
+      'apps/web/src/features/model-accounts/a.ts': '',
     },
-    'hub/model-accounts/',
+    'features/model-accounts/',
     'apps/server/AGENTS.md',
   )
 })

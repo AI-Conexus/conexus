@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Building2Icon } from 'lucide-react'
-import { CompanyGeneral } from '../../../../hub/identity/components/company-general.tsx'
+import { CompanyGeneral } from '../../../../features/identity/components/company-general.tsx'
 import { i18n } from '../../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/settings/general')({

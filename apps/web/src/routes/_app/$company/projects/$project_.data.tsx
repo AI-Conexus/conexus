@@ -1,8 +1,8 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { RouteReadFailure } from '../../../../components/states.tsx'
-import { appTablesQuery } from '../../../../hub/apps/api/queries.ts'
-import { DataPage } from '../../../../hub/apps/components/data.tsx'
-import { projectEntry } from '../../../../hub/projects/utils/params.ts'
+import { appTablesQuery } from '../../../../features/apps/api/queries.ts'
+import { DataPage } from '../../../../features/apps/components/data.tsx'
+import { projectEntry } from '../../../../features/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 import { i18n } from '../../../../platform/i18n.ts'
 

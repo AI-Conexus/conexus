@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { CatalogHome } from '../../../hub/copies/components/catalog-home.tsx'
-import { LayerPage } from '../../../hub/copies/components/layer-page.tsx'
-import { useMay } from '../../../hub/copies/utils/member.ts'
+import { CatalogHome } from '../../../features/catalog/components/catalog-home.tsx'
+import { LayerPage } from '../../../features/catalog/components/layer-page.tsx'
+import { useMay } from '../../../features/catalog/utils/member.ts'
 import { DataSearch } from '../../../platform/data-search.ts'
 import { i18n } from '../../../platform/i18n.ts'
 

@@ -26,29 +26,32 @@ import {
   sectionOf,
   sectionsFor,
 } from '../../../config/places.ts'
-import { DataPanel } from '../../../hub/copies/components/data-panel.tsx'
-import { CatalogTree } from '../../../hub/copies/components/data-tree.tsx'
-import { companyQuery } from '../../../hub/identity/api/queries.ts'
-import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
-import { CompanySwitcher } from '../../../hub/identity/components/company-switcher.tsx'
-import { useCompanies } from '../../../hub/identity/hooks/use-companies.ts'
-import { useSettingsSections } from '../../../hub/identity/hooks/use-settings-sections.ts'
+import { DataPanel } from '../../../features/catalog/components/data-panel.tsx'
+import { CatalogTree } from '../../../features/catalog/components/data-tree.tsx'
+import { companyQuery } from '../../../features/identity/api/queries.ts'
+import { AccountMenu } from '../../../features/identity/components/account-menu.tsx'
+import { CompanySwitcher } from '../../../features/identity/components/company-switcher.tsx'
+import { useCompanies } from '../../../features/identity/hooks/use-companies.ts'
+import { useSettingsSections } from '../../../features/identity/hooks/use-settings-sections.ts'
 import {
   enterHouse,
   houseParams,
   rememberCompany,
-} from '../../../hub/identity/utils/enter-company.ts'
+} from '../../../features/identity/utils/enter-company.ts'
 import {
   NotificationBell,
   unreadNote,
   useUnread,
-} from '../../../hub/notifications/components/bell.tsx'
-import { projectsQuery } from '../../../hub/projects/api/queries.ts'
-import { ProjectRailHead, ProjectRailNav } from '../../../hub/projects/components/project-rail.tsx'
-import { useRecentProjects } from '../../../hub/projects/components/recent-projects.tsx'
-import { RecentProjectsList } from '../../../hub/projects/components/recent-projects-list.tsx'
-import { useOpenProject } from '../../../hub/projects/hooks/use-open-project.ts'
-import { QueriesPanel } from '../../../hub/queries/components/queries-panel.tsx'
+} from '../../../features/notifications/components/bell.tsx'
+import { projectsQuery } from '../../../features/projects/api/queries.ts'
+import {
+  ProjectRailHead,
+  ProjectRailNav,
+} from '../../../features/projects/components/project-rail.tsx'
+import { useRecentProjects } from '../../../features/projects/components/recent-projects.tsx'
+import { RecentProjectsList } from '../../../features/projects/components/recent-projects-list.tsx'
+import { useOpenProject } from '../../../features/projects/hooks/use-open-project.ts'
+import { QueriesPanel } from '../../../features/saved-queries/components/queries-panel.tsx'
 
 export const Route = createFileRoute('/_app/$company')({
   params: houseParams,

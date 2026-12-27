@@ -228,7 +228,7 @@ function undocumented(root: string, pages: readonly Page[]): string[] {
   function covered(folder: string): boolean {
     return code.some((path) => covers(path, folder) || covers(folder, path))
   }
-  const webSubjects = found(root, 'apps/web/src/{hub,features}/*/**/*.{ts,tsx}').map((file) =>
+  const webSubjects = found(root, 'apps/web/src/features/*/**/*.{ts,tsx}').map((file) =>
     file.split('/').slice(0, 5).join('/'),
   )
   const folders = [

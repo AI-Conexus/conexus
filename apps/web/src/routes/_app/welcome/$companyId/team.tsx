@@ -1,6 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { everyMemberQuery, libraryInvitationsQuery } from '../../../../hub/identity/api/queries.ts'
-import { WelcomeTeam } from '../../../../hub/identity/components/welcome-team.tsx'
+import {
+  everyMemberQuery,
+  libraryInvitationsQuery,
+} from '../../../../features/identity/api/queries.ts'
+import { WelcomeTeam } from '../../../../features/identity/components/welcome-team.tsx'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 import { i18n } from '../../../../platform/i18n.ts'
 

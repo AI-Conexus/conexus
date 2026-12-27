@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { DataHome } from '../../../hub/copies/components/data-home.tsx'
+import { DataHome } from '../../../features/catalog/components/data-home.tsx'
 import { i18n } from '../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/data/')({

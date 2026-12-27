@@ -1,8 +1,8 @@
 import { listClients } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { clientsQuery } from '../../../../hub/operations/api/queries.ts'
-import { Clients } from '../../../../hub/operations/components/clients.tsx'
+import { clientsQuery } from '../../../../features/operations/api/queries.ts'
+import { Clients } from '../../../../features/operations/components/clients.tsx'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 import { i18n } from '../../../../platform/i18n.ts'
 

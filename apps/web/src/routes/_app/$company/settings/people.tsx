@@ -7,8 +7,8 @@ import {
   companyQuery,
   libraryInvitationsQuery,
   membersQuery,
-} from '../../../../hub/identity/api/queries.ts'
-import { People } from '../../../../hub/identity/components/people.tsx'
+} from '../../../../features/identity/api/queries.ts'
+import { People } from '../../../../features/identity/components/people.tsx'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 import { i18n } from '../../../../platform/i18n.ts'
 

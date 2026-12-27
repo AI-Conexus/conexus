@@ -1,6 +1,6 @@
 // The import law of code C3 to C8, data D19, testing T5 and web W1, W4 to W7, W13. Every rule below names
 // the guide rule it enforces; scripts/rules.test.ts plants one bad file per rule.
-// A subject is one folder of hub/, platform/ or modules/ on the server, and one folder of hub/ on the web. The server's
+// A subject is one folder of hub/, platform/ or modules/ on the server, and one folder of features/ on the web. The server's
 // subjects have a door; the web's are walled by .dependency-cruiser-web-subjects.cjs (W4). Revalidate by 2027-04-13.
 const SERVER = '^apps/server/src'
 const WEB = '^apps/web/src'
@@ -251,12 +251,12 @@ module.exports = {
     {
       name: 'mastra-only-in-its-folder-and-model-accounts',
       comment:
-        'Decision 0033 and 0088: @mastra/* is imported only inside modules/agents/mastra/ and modules/agents/model-accounts/ on the server and inside hub/model-accounts/ on the web.',
+        'Decision 0033 and 0088: @mastra/* is imported only inside modules/agents/mastra/ and modules/agents/model-accounts/ on the server and inside features/model-accounts/ on the web.',
       severity: 'error',
       from: {
         path: '^apps/(server|web)/src/',
         pathNot:
-          '^apps/(server/src/modules/agents/(mastra|model-accounts)|web/src/(hub|features)/model-accounts)/',
+          '^apps/(server/src/modules/agents/(mastra|model-accounts)|web/src/features/model-accounts)/',
       },
       to: { path: '(^|node_modules/)@mastra/' },
     },
@@ -274,10 +274,10 @@ module.exports = {
     {
       name: 'web-tree-shape',
       comment:
-        'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, hub, components, platform, brand, config, locales.',
+        'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, features, components, platform, brand, config, locales.',
       severity: 'error',
       from: {
-        path: `${WEB}/(?!(main\\.tsx|routeTree\\.gen\\.ts|routes/|hub/|features/|components/|platform/|lib/|brand/|config/|locales/))`,
+        path: `${WEB}/(?!(main\\.tsx|routeTree\\.gen\\.ts|routes/|features/|components/|platform/|lib/|brand/|config/|locales/))`,
       },
       to: {},
     },
@@ -287,7 +287,7 @@ module.exports = {
         "W1: a file at the root of a web subject is a test-* helper; the rest goes in the subject's api/, components/, hooks/ or utils/. A screen's text lives in the catalogs of locales/.",
       severity: 'error',
       from: {
-        path: `${WEB}/(hub|features)/[^/]+/[^/]+$`,
+        path: `${WEB}/features/[^/]+/[^/]+$`,
         pathNot: '/test-[^/]+\\.tsx?$',
       },
       to: {},
@@ -298,7 +298,7 @@ module.exports = {
         'W5, W13: components/, platform/, brand/ and config/ import no subject and no route.',
       severity: 'error',
       from: { path: `${WEB}/(components|platform|lib|brand|config)/` },
-      to: { path: `${WEB}/(hub|features|routes)/` },
+      to: { path: `${WEB}/(features|routes)/` },
     },
   ],
   options: {

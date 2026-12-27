@@ -116,7 +116,7 @@ const GOOD: Record<string, string> = {
     '}',
     '',
   ].join('\n'),
-  'apps/web/src/hub/ok3.ts': 'export function f(companyId: string) {\n  return companyId\n}\n',
+  'apps/web/src/features/ok3.ts': 'export function f(companyId: string) {\n  return companyId\n}\n',
   'apps/server/src/infra/neon/neon.ts':
     "export const COMPANY_DATABASE = 'neondb'\nexport const OWNER_ROLE = 'neondb_owner'\n",
   [`${SERVER}/ok7.test.ts`]: "export const db = 'neondb'\nexport const owner = 'neondb_owner'\n",

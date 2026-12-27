@@ -101,7 +101,7 @@ test('um assunto sem página entra na lista e sai quando a página o cobre', () 
     'apps/server/package.json': JSON.stringify({ name: '@conexus/server' }),
     'apps/server/src/modules/lakehouse/provisioning/index.ts': '',
     'apps/server/src/modules/data/index.ts': '',
-    'apps/web/src/hub/data/api/queries.ts': '',
+    'apps/web/src/features/data/api/queries.ts': '',
     'packages/kit/package.json': JSON.stringify({ name: '@conexus/kit' }),
     'site/published.json': '[]',
   }
@@ -113,10 +113,10 @@ test('um assunto sem página entra na lista e sai quando a página o cobre', () 
   }
   assert.equal(
     missing(tree),
-    '\n- apps/server/src/modules/data\n- apps/server/src/modules/lakehouse/provisioning\n- apps/web/src/hub/data\n- @conexus/kit\n- @conexus/server\n',
+    '\n- apps/server/src/modules/data\n- apps/server/src/modules/lakehouse/provisioning\n- apps/web/src/features/data\n- @conexus/kit\n- @conexus/server\n',
   )
   const covering = page({
-    code: 'code: [apps/server/src/modules/lakehouse/provisioning/index.ts, apps/web/src/hub, packages/kit/]',
+    code: 'code: [apps/server/src/modules/lakehouse/provisioning/index.ts, apps/web/src/features, packages/kit/]',
   })
   assert.equal(missing({ ...tree, [PAGE]: covering }), '\n- apps/server/src/modules/data\n')
 })

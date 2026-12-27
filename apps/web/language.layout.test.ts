@@ -15,7 +15,7 @@ import {
 } from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { createHarness, DESKTOP, ok, sessionReply } from './layout-harness.ts'
-import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
+import { copiedLake } from './src/features/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { connectionOf, connectionPage, connectionsPage } from './sweep-connections.ts'

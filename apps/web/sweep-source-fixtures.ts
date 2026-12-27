@@ -9,8 +9,8 @@ import {
   listSourceReaders,
 } from '@conexus/contracts'
 import { ok } from './layout-harness.ts'
-import { SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
-import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
+import { SANKHYA } from './src/features/connectors/utils/test-fixtures.ts'
+import { copiedLake } from './src/features/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { connectionOf } from './sweep-connections.ts'
 

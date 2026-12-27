@@ -67,9 +67,9 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/server/src/hub/b/inner.ts': PUBLIC },
   ],
   'web-subject-imports-only-allowed-subjects': [
-    'apps/web/src/hub/status/x.ts',
+    'apps/web/src/features/status/x.ts',
     '../identity/api/queries.ts',
-    { 'apps/web/src/hub/identity/api/queries.ts': PUBLIC },
+    { 'apps/web/src/features/identity/api/queries.ts': PUBLIC },
   ],
   'subject-does-not-import-the-agents-settings': [
     'apps/server/src/hub/a/h.ts',
@@ -87,7 +87,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/server/src/hub/a/public.ts': PUBLIC },
   ],
   'program-imports-program-by-name': [
-    'apps/web/src/hub/a/w.ts',
+    'apps/web/src/features/a/w.ts',
     '../../../../../packages/contracts/src/index.ts',
     { 'packages/contracts/src/index.ts': PUBLIC },
   ],
@@ -124,7 +124,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   // @mastra/core resolves (rules.test.ts links it), as a real import does: the cruise keeps Mastra's packages as leaves.
   'mastra-only-in-its-folder-and-model-accounts': [
-    'apps/web/src/hub/a/agent.ts',
+    'apps/web/src/features/a/agent.ts',
     '@mastra/core/agent',
     {},
   ],
@@ -156,7 +156,11 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     ),
   ],
   'connectors-kit-stands-alone': ['packages/connectors/src/x.ts', 'pg', {}],
-  'connectors-kit-only-in-the-executor': ['apps/web/src/hub/a/kit.ts', '@conexus/connectors', {}],
+  'connectors-kit-only-in-the-executor': [
+    'apps/web/src/features/a/kit.ts',
+    '@conexus/connectors',
+    {},
+  ],
   // Criterion 20 of the first-copy card: a connector's file and a connector's name, planted in the adapter.
   'adapter-reads-only-the-kit-index': [
     'apps/extraction/tap/src/read.ts',
@@ -188,7 +192,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     },
   ],
   'web-calls-the-client-only-from-hub': [
-    'apps/web/src/hub/a/calls.ts',
+    'apps/web/src/features/a/calls.ts',
     '@conexus/client',
     {
       'packages/client/package.json':
@@ -202,20 +206,20 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/web/src/platform/hub.ts': PUBLIC },
   ],
   'base-ui-only-in-components-ui': [
-    'apps/web/src/hub/copies/components/x.tsx',
+    'apps/web/src/features/catalog/components/x.tsx',
     '@base-ui/react/dialog',
     {},
   ],
   'web-subject-shape': [
-    'apps/web/src/hub/status/loose.ts',
+    'apps/web/src/features/status/loose.ts',
     '../../platform/hub.ts',
     { 'apps/web/src/platform/hub.ts': PUBLIC },
   ],
   // The newest support folder, config/ (W36): the places import no subject.
   'web-support-does-not-import-subject': [
     'apps/web/src/config/x.ts',
-    '../hub/identity/inner.ts',
-    { 'apps/web/src/hub/identity/inner.ts': PUBLIC },
+    '../features/identity/inner.ts',
+    { 'apps/web/src/features/identity/inner.ts': PUBLIC },
   ],
   'access-reaches-no-owner': [
     'apps/server/src/modules/access/x.ts',

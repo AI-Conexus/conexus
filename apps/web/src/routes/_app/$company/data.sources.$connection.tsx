@@ -1,17 +1,17 @@
 import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { useLakeTables } from '../../../hub/connectors/api/lake-queries.ts'
-import { connectionQuery, connectionsQuery } from '../../../hub/connectors/api/queries.ts'
+import { summaryOfLake, useLastCopies } from '../../../features/catalog/api/sources.ts'
+import { connectionFailure } from '../../../features/catalog/components/connection-failure.tsx'
+import { SourceCopies } from '../../../features/catalog/components/source-copies.tsx'
+import { useLakeTables } from '../../../features/connectors/api/lake-queries.ts'
+import { connectionQuery, connectionsQuery } from '../../../features/connectors/api/queries.ts'
 import {
   ConnectionPage,
   ConnectionReadFailure,
-} from '../../../hub/connectors/components/connection-page.tsx'
-import { connectionEntry } from '../../../hub/connectors/utils/params.ts'
-import { summaryOfLake, useLastCopies } from '../../../hub/copies/api/sources.ts'
-import { connectionFailure } from '../../../hub/copies/components/connection-failure.tsx'
-import { SourceCopies } from '../../../hub/copies/components/source-copies.tsx'
-import { SourceReaders } from '../../../hub/data/components/source-readers.tsx'
+} from '../../../features/connectors/components/connection-page.tsx'
+import { connectionEntry } from '../../../features/connectors/utils/params.ts'
+import { SourceReaders } from '../../../features/data/components/source-readers.tsx'
 import { readOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 

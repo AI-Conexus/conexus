@@ -33,7 +33,7 @@ its route file reads parameters through `getRouteApi` ([web W8](../../docs/guide
 A company's screens sit under `_app/$company/`, whose word is the company's nickname. Its
 `beforeLoad` reads the company by the nickname once and puts its id in the route's context, where
 the screens read it; a Projeto's `$project` (its address name) and a connection's `$connection` (its
-slug) resolve the same way, in `hub/projects/utils/params.ts` and `hub/connectors/utils/params.ts`.
+slug) resolve the same way, in `features/projects/utils/params.ts` and `features/connectors/utils/params.ts`.
 A link inside the company leaves the company out and the router keeps the page's own. Every address
 by id, `/companies/<id>/...`, opens through `_app/companies/$companyId.tsx`, which goes on to the
 nickname's; a Projeto's or a connection's id goes on to its name. The first entry, before the
@@ -59,7 +59,7 @@ The server keeps no list of these addresses. A `GET` or `HEAD` with no route, ou
 | Folder | What it holds |
 | --- | --- |
 | `routes/` | Who enters, what loads, which screen opens |
-| `hub/<subject>/` | One folder per subject: screens and `queries.ts`, imported file by file |
+| `features/<subject>/` | One folder per subject: screens and `queries.ts`, imported file by file |
 | `components/` | Pieces with no subject: shadcn primitives in `ui/`, frames in `layouts/`, composed pieces beside them |
 | `platform/` | The call to the [Hub](../../docs/glossary.md#hub), the cache, the attempt key, dates, theme |
 | `brand/` | Tokens, fonts, mark |

@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { NotFound, RouteReadFailure } from '../../../components/states.tsx'
-import { connectionsQuery } from '../../../hub/connectors/api/queries.ts'
-import { ConnectorPage } from '../../../hub/connectors/components/connector-page.tsx'
-import { useLastCopies } from '../../../hub/copies/api/sources.ts'
+import { useLastCopies } from '../../../features/catalog/api/sources.ts'
+import { connectionsQuery } from '../../../features/connectors/api/queries.ts'
+import { ConnectorPage } from '../../../features/connectors/components/connector-page.tsx'
 import { readOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 

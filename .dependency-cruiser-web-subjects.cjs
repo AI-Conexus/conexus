@@ -4,21 +4,21 @@
 const ALLOWED = {
   access: ['connectors', 'identity'],
   apps: ['projects'],
+  // catalog -> access: the table page's Permissions tab reads who-reads.tsx (#2192, card #2182).
+  // catalog -> runs: the Visão geral, the Catálogo and the panel say the day's runs (card #2183).
+  catalog: ['access', 'apps', 'connectors', 'projects', 'runs', 'transformation'],
   connectors: ['identity'],
-  // copies -> access: the table page's Permissions tab reads who-reads.tsx (#2192, card #2182).
-  // copies -> runs: the Visão geral, the Catálogo and the panel say the day's runs (card #2183).
-  copies: ['access', 'apps', 'connectors', 'projects', 'runs', 'treatment'],
-  data: ['copies'],
+  data: ['catalog'],
   'model-accounts': ['identity'],
   network: ['identity'],
   'observational-memory': ['model-accounts'],
   operations: ['identity'],
   projects: ['apps', 'connectors', 'identity'],
-  // runs -> connectors and treatment: a run's plate, failure sentence and Religar (card #2183).
-  runs: ['connectors', 'treatment'],
+  // runs -> connectors and transformation: a run's plate, failure sentence and Religar (card #2183).
+  runs: ['connectors', 'transformation'],
 }
 
-const SUBJECTS = '^apps/web/src/hub'
+const SUBJECTS = '^apps/web/src/features'
 const TESTS = ['\\.test\\.tsx?$', '/test-[^/]+\\.tsx?$']
 
 function rule(from, allowed) {

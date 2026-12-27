@@ -39,7 +39,7 @@ write those.
    dependency-cruiser refuses a wiring that goes around the doors.
 9. **The agents' part.** `apps/server/src/modules/agents/mastra/` and `apps/server/src/modules/agents/model-accounts/`, the only places `@mastra/*` may be
    imported. The Builder is `packages/agents/src/builder/`; a subject that reaches another agent waits for its card.
-10. **The screens.** `apps/web/src/hub/<subject>/`, with `api/`, `components/`, `hooks/` and `utils/`
+10. **The screens.** `apps/web/src/features/<subject>/`, with `api/`, `components/`, `hooks/` and `utils/`
     as it needs them and no `public.ts` (web W1, W4), its routes in `apps/web/src/routes/`, its lines in
     [the screens list](../reference/screens.md) and its layout tests. `web-tree-shape` refuses a folder
     in the wrong place, and `conexus-qa` walks the screens.

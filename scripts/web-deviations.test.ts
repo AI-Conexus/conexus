@@ -46,7 +46,7 @@ function outsidePieces(file: string): boolean {
   return !file.startsWith(`${PIECES}/`)
 }
 function inSubject(file: string): boolean {
-  return file.startsWith('hub/')
+  return file.startsWith('features/')
 }
 
 type Tree = { files: string[]; read: (file: string) => string }
@@ -84,13 +84,13 @@ const DEVIATIONS: Deviation[] = [
   },
   {
     item: '2',
-    counts: 'lake-* and data-tree* files outside hub/lake/',
+    counts: 'lake-* and data-tree* files outside features/lake/',
     ceiling: 18,
     find: ({ files }) =>
       files.filter(
         (file) =>
-          file.startsWith('hub/') &&
-          !file.startsWith('hub/lake/') &&
+          file.startsWith('features/') &&
+          !file.startsWith('features/lake/') &&
           !isTest(file) &&
           /^(lake-|data-tree)/.test(name(file)),
       ),
@@ -101,7 +101,7 @@ const DEVIATIONS: Deviation[] = [
     ceiling: 0,
     find: ({ files }) => {
       const atRoot = Map.groupBy(
-        files.filter((file) => /^hub\/[^/]+\/[^/]+$/.test(file)),
+        files.filter((file) => /^features\/[^/]+\/[^/]+$/.test(file)),
         (file) => file.slice(0, file.lastIndexOf('/')),
       )
       return [...atRoot].filter(([, held]) => held.length >= 25).map(([subject]) => subject)
@@ -138,13 +138,13 @@ const DEVIATIONS: Deviation[] = [
   },
   {
     item: '10',
-    counts: 'layer lists under hub/ that do not import layer-list.tsx',
+    counts: 'layer lists under features/ that do not import layer-list.tsx',
     ceiling: 0,
     find: (tree) =>
       tree.files
         .filter(isScreen)
         .filter(
-          (file) => file.startsWith('hub/') && /^(.*layer.*|lake-list)\.tsx$/.test(name(file)),
+          (file) => file.startsWith('features/') && /^(.*layer.*|lake-list)\.tsx$/.test(name(file)),
         )
         .filter((file) => !tree.read(file).includes('/layer-list.tsx')),
   },
@@ -269,30 +269,30 @@ const PHRASE_READ = importingFailures('FAILURES', 'FAILURES.NOT_FOUND.phrase')
 
 test('cada desvio é contado, e teste, ajudante de teste e vitrine ficam de fora', () => {
   const crowded = Object.fromEntries(
-    Array.from({ length: 25 }, (_, index) => [`hub/crowded/f${index}.ts`, '']),
+    Array.from({ length: 25 }, (_, index) => [`features/crowded/f${index}.ts`, '']),
   )
   const planted = treeAt(
     plant({
       ...crowded,
-      'hub/a/lake-layer.tsx': HAND_MADE,
-      'hub/a/lake-layer.test.tsx': HAND_MADE,
-      'hub/a/test-screen.tsx': HAND_MADE,
+      'features/a/lake-layer.tsx': HAND_MADE,
+      'features/a/lake-layer.test.tsx': HAND_MADE,
+      'features/a/test-screen.tsx': HAND_MADE,
       'components/showcase/entry.tsx': HAND_MADE,
       'components/ui/piece.tsx': HAND_MADE,
       'ui/old.ts': '',
-      'hub/a/text.ts': '',
-      'hub/a/accented.tsx': ACCENTED,
-      'hub/a/accented.test.tsx': ACCENTED,
-      'hub/a/test-accented.tsx': ACCENTED,
+      'features/a/text.ts': '',
+      'features/a/accented.tsx': ACCENTED,
+      'features/a/accented.test.tsx': ACCENTED,
+      'features/a/test-accented.tsx': ACCENTED,
       'components/showcase/accented.tsx': ACCENTED,
       'locales/accented.ts': ACCENTED,
-      'hub/a/phrase.ts': PHRASE_READ,
-      'hub/a/action.ts': importingFailures('FAILURES as rows', 'rows.NOT_FOUND.action'),
-      'hub/a/call.ts': importingFailures('phraseOf', "phraseOf('NOT_FOUND')"),
-      'hub/a/kind.ts': importingFailures('FAILURES', 'FAILURES.NOT_FOUND.actionKind'),
-      'hub/a/other.ts': 'export const a = (form: { action: string }) => form.action\n',
-      'hub/a/own.ts': PHRASE_READ.replace('@conexus/contracts', './rows.ts'),
-      'hub/a/phrase.test.ts': PHRASE_READ,
+      'features/a/phrase.ts': PHRASE_READ,
+      'features/a/action.ts': importingFailures('FAILURES as rows', 'rows.NOT_FOUND.action'),
+      'features/a/call.ts': importingFailures('phraseOf', "phraseOf('NOT_FOUND')"),
+      'features/a/kind.ts': importingFailures('FAILURES', 'FAILURES.NOT_FOUND.actionKind'),
+      'features/a/other.ts': 'export const a = (form: { action: string }) => form.action\n',
+      'features/a/own.ts': PHRASE_READ.replace('@conexus/contracts', './rows.ts'),
+      'features/a/phrase.test.ts': PHRASE_READ,
       'platform/fixtures.ts': PHRASE_READ,
     }),
   )

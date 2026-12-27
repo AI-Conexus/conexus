@@ -1,6 +1,6 @@
 import { LakeTableName } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
-import { TreatmentPage } from '../../../hub/treatment/components/treatment-page.tsx'
+import { TreatmentPage } from '../../../features/transformation/components/treatment-page.tsx'
 import { idOrNotFound } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { TableSearch } from '../../../platform/table-search.ts'

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { SlidersHorizontalIcon } from 'lucide-react'
-import { accountsQuery, providersQuery } from '../../../../hub/model-accounts/api/queries.ts'
-import { MyDefaults } from '../../../../hub/model-accounts/components/my-defaults.tsx'
+import { accountsQuery, providersQuery } from '../../../../features/model-accounts/api/queries.ts'
+import { MyDefaults } from '../../../../features/model-accounts/components/my-defaults.tsx'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 import { i18n } from '../../../../platform/i18n.ts'
 

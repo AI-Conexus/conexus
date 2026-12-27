@@ -16,7 +16,7 @@ function refusedLines(path: string, body: string[]) {
 }
 
 test('R9.c: Biome refuses reading a CSS class in a web test', () => {
-  const lines = refusedLines('apps/web/src/hub/a/a.test.tsx', [
+  const lines = refusedLines('apps/web/src/features/a/a.test.tsx', [
     "expect(button.className).toContain('lit')",
     "expect(frame?.className).not.toContain('w-phone')",
     "expect(label.classList.contains('truncate')).toBe(true)",
@@ -27,7 +27,7 @@ test('R9.c: Biome refuses reading a CSS class in a web test', () => {
 })
 
 test('R9.c: a component that is not a test keeps its className', () => {
-  const path = 'apps/web/src/hub/a/a.tsx'
+  const path = 'apps/web/src/features/a/a.tsx'
   assert.deepEqual(refusedLines(path, ['export const c = props.className']), [])
 })
 

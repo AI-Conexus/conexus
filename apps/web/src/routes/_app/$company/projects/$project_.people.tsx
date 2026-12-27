@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { projectQuery } from '../../../../hub/projects/api/queries.ts'
-import { PeopleInProject } from '../../../../hub/projects/components/project-people.tsx'
-import { projectEntry } from '../../../../hub/projects/utils/params.ts'
+import { projectQuery } from '../../../../features/projects/api/queries.ts'
+import { PeopleInProject } from '../../../../features/projects/components/project-people.tsx'
+import { projectEntry } from '../../../../features/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 import { i18n } from '../../../../platform/i18n.ts'
 
