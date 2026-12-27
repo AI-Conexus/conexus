@@ -1,4 +1,4 @@
-"""Records the Athena answers the update step reads (`src/conexus_extraction/update.py`).
+"""Records the Athena answers the update step reads (`src/conexus_extraction/copy/update.py`).
 
     AWS_PROFILE=conexus-lab AWS_REGION=us-east-2 uv run --with "botocore[crt]" \
         python tests/record_athena.py <lake id of the laboratory>

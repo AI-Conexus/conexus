@@ -41,7 +41,7 @@ Cloudflare bridge into the company's network, on `conexus.fun` in the current ac
 
 - `apps/server/src/infra/cloudflare/cloudflare-bridges.ts`: makes and removes a bridge.
 - `apps/server/src/modules/connectors/database-reach.ts`: what the Hub keeps of each connection's reach.
-- `apps/extraction/src/conexus_extraction/reach.py`: how the task opens the path.
+- `apps/extraction/src/conexus_extraction/copy/reach.py`: how the task opens the path.
 
 Enterprise VPNs, SSH and agents inside the company are not built.
 

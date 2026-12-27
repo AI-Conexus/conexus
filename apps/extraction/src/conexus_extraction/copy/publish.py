@@ -32,7 +32,7 @@ from pyiceberg.types import (
 )
 
 from conexus_extraction.contract import Failed, Interrupted, PublishPlan, PublishTable
-from conexus_extraction.target import CURRENT
+from conexus_extraction.lake.layers import CURRENT
 
 Log = Callable[..., None]
 

@@ -73,7 +73,7 @@ When a copy round starts, the Hub plans a publication
 round that an app's preview or published version names in its manifest's `data`, with the declared
 columns, the table's key and, if set, a window of months. After `bronze` is updated without
 failure, the task writes each table into the schema `dados_<projectId>`, one at a time
-([`publish.py`](../../apps/extraction/src/conexus_extraction/publish.py)). A table that fails does
+([`publish.py`](../../apps/extraction/src/conexus_extraction/copy/publish.py)). A table that fails does
 not stop the others; the round then closes with `COPY_PUBLISH_FAILED`, naming the first.
 
 An app's code runs as one login for whoever opens it. `reachesAppData`

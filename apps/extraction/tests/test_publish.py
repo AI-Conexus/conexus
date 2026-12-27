@@ -16,10 +16,10 @@ from pyiceberg.exceptions import ServerError
 from pyiceberg.table import Table
 from pyiceberg.types import DecimalType
 
-from conexus_extraction import publish as publishing
 from conexus_extraction.contract import Failed, Interrupted, PublishPlan, PublishTable
-from conexus_extraction.publish import publish
-from conexus_extraction.target import CURRENT
+from conexus_extraction.copy import publish as publishing
+from conexus_extraction.copy.publish import publish
+from conexus_extraction.lake.layers import CURRENT
 from tests.conftest import SCHEMA, Company
 
 AT = datetime(2026, 11, 30, 3, 0, tzinfo=UTC)

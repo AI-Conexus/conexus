@@ -1232,7 +1232,7 @@ reference tool checks a read against its documentation.
   in its bookmark the first and last month it reread, with its version, and the target writes that
   on the raw table (`conexus.janela_relida`). After the `MERGE` statements,
   `Updater._delete_older_in_reread`
-  (`apps/extraction/src/conexus_extraction/update.py`) deletes, in those months, the current rows
+  (`apps/extraction/src/conexus_extraction/copy/update.py`) deletes, in those months, the current rows
   of an older version, even when the pass brought no row: a row or a whole month the source dropped
   from the re-read leaves the lake. A month after the current one is not reread and stays. A whole
   pass deletes the current rows of an older version, in a window table only in the months since the
@@ -1266,7 +1266,7 @@ reference tool checks a read against its documentation.
   cases from about 230 to 337 columns and runs one case with 450 (`EST/achados-auditoria:49`,
   `:321`). Here `boto3` 1.44.6 sends each statement to Athena and `pyiceberg` 0.12.0 adds a new
   column to the current table.
-- **Hand-made piece.** `Updater._merges` in `apps/extraction/src/conexus_extraction/update.py`:
+- **Hand-made piece.** `Updater._merges` in `apps/extraction/src/conexus_extraction/copy/update.py`:
   two `MERGE` statements over the rows the pass added to the raw table, one case each. The first
   updates the rows that match, the second inserts what does not match. No connector marks a row
   deleted (`_sdc_deleted_at`): Airbyte and dlt have a delete case only when the source brings the

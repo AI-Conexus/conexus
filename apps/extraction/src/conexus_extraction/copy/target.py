@@ -36,9 +36,8 @@ from singer_sdk import BatchSink, Target
 from singer_sdk import typing as th
 
 from conexus_extraction.contract import ChangedColumn, ColumnKind
+from conexus_extraction.lake.layers import CURRENT, RAW
 
-RAW = "raw"
-CURRENT = "bronze"
 # Each row says which round brought it and its place among that task's rows (0079, L2 and L5).
 ROUND = "_conexus_rodada"
 ARRIVAL = "_conexus_ordem"

@@ -24,8 +24,8 @@ from conexus_extraction.contract import (
     Unique,
     checked_treat,
 )
-from conexus_extraction.swap import FAILURES, Swap, SwapFailed, candidate
-from conexus_extraction.update import Athena, UpdateFailed, size_of
+from conexus_extraction.lake.athena import Athena, UpdateFailed, size_of
+from conexus_extraction.treat.swap import FAILURES, Swap, SwapFailed, candidate
 
 if t.TYPE_CHECKING:
     from dbt.artifacts.schemas.run import RunResult

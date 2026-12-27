@@ -1,45 +1,27 @@
 from __future__ import annotations
 
 import json
-import re
-import time
 import typing as t
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
-from botocore.exceptions import BotoCoreError, ClientError
 from pyiceberg.catalog import Catalog
 
 from conexus_extraction.contract import ChangedColumn, Totals
-from conexus_extraction.target import (
+from conexus_extraction.copy.target import (
     ARRIVAL,
-    CURRENT,
-    RAW,
     ROUND,
     ROUND_PREFIX,
     changed_columns,
     replace_columns,
 )
+from conexus_extraction.lake.athena import Athena, Log, UpdateFailed, quoted, size_of
+from conexus_extraction.lake.layers import CURRENT, RAW
 
 # The tap's column on a removal list: the source no longer had the row's key when asked.
 ABSENT = "_conexus_ausente"
 
 APPLIED = "conexus.rodada.aplicada"
 VERSION = "_sdc_table_version"
-POLL_SECONDS = 0.2
-FINISHED = {"SUCCEEDED", "FAILED", "CANCELLED"}
-# The error's name, which opens Athena's sentence: `TABLE_NOT_FOUND: line 1:15: ...`.
-NAMED = re.compile(r"[A-Z][A-Z0-9_]+(?=:)")
-# The errors whose sentence speaks only of names, the one the log and the person read. Another may
-# quote a cell (S41): Athena keeps it, under the query's id.
-NAMES_ONLY = {"TABLE_NOT_FOUND", "SCHEMA_NOT_FOUND", "COLUMN_NOT_FOUND"}
-# The catalog's path before a name, and the AWS account's number that path carries.
-CATALOG_PATH = re.compile(r'"[^"]*(?:catalog|\d{12})[^"]*"\.')
-ACCOUNT = re.compile(r"\d{12}")
-# A `MERGE`'s one case, and the table a statement writes.
-CASE = re.compile(r"\bTHEN (UPDATE|INSERT|DELETE)\b")
-WRITTEN = re.compile(r'^(?:MERGE INTO|DELETE FROM|INSERT INTO) "(raw|bronze)"')
-
-Log = Callable[..., None]
 
 
 class Mode(t.TypedDict, total=False):
@@ -88,22 +70,6 @@ class Leaving(t.NamedTuple):
     asked_for: str = ""
 
 
-class UpdateFailed(Exception):
-    """`code` is Athena's error type and `cause` its error's name; `said` is what else the log
-    keeps of a statement Athena refused. Of any other failure, `cause` is the exception's name."""
-
-    def __init__(
-        self,
-        code: int | None,
-        cause: str | None = None,
-        said: Mapping[str, str | bool] | None = None,
-    ) -> None:
-        super().__init__(code, cause)
-        self.code = code
-        self.cause = cause
-        self.said = dict(said or {})
-
-
 class ColumnTypeChanged(Exception):
     """`raw` holds a column with a new type and no pending round reads the table whole, so `bronze`
     keeps the old one rather than empty it without the rows that refill it."""
@@ -113,114 +79,18 @@ class ColumnTypeChanged(Exception):
         self.column = column
 
 
-class Athena:
-    """The company's workgroup: one statement at a time, to its end."""
-
-    def __init__(
-        self,
-        client: t.Any,
-        workgroup: str,
-        catalog: str,
-        sleep: Callable[[float], None] = time.sleep,
-    ) -> None:
-        self._client = client
-        self._workgroup = workgroup
-        self._catalog = catalog
-        self._sleep = sleep
-        # What the statements run through here have read and taken, as Athena said of each.
-        self.scanned_bytes = 0
-        self.engine_ms = 0
-
-    def run(self, sql: str, database: str = CURRENT) -> str:
-        query: str = self._client.start_query_execution(
-            QueryString=sql,
-            WorkGroup=self._workgroup,
-            QueryExecutionContext={"Catalog": self._catalog, "Database": database},
-        )["QueryExecutionId"]
-        self._finished(query, sql)
-        return query
-
-    def text(self, sql: str) -> str | None:
-        """The one cell of a query that selects one; null when it is null."""
-        rows = self._client.get_query_results(QueryExecutionId=self.run(sql))["ResultSet"]["Rows"]
-        cell: str | None = rows[1]["Data"][0].get("VarCharValue")
-        return cell
-
-    def number(self, sql: str) -> int:
-        cell = self.text(sql)
-        return 0 if cell is None else int(cell)
-
-    def _finished(self, query: str, sql: str) -> None:
-        while True:
-            execution = self._client.get_query_execution(QueryExecutionId=query)["QueryExecution"]
-            status = execution["Status"]
-            if status["State"] in FINISHED:
-                statistics = execution.get("Statistics", {})
-                self.scanned_bytes += statistics.get("DataScannedInBytes", 0)
-                self.engine_ms += statistics.get("EngineExecutionTimeInMillis", 0)
-                break
-            self._sleep(POLL_SECONDS)
-        if status["State"] != "SUCCEEDED":
-            raise _refused(query, sql, status)
-
-
-def _refused(query: str, sql: str, status: Mapping[str, t.Any]) -> UpdateFailed:
-    error = status.get("AthenaError", {})
-    sentence: str = status.get("StateChangeReason", "")
-    named = NAMED.match(sentence)
-    name = named[0] if named else None
-    case, written = CASE.search(sql), WRITTEN.match(sql)
-    words = [sql.split(maxsplit=1)[0]]
-    if words == ["MERGE"] and case:
-        words.append(case[1])
-    if written:
-        words.append(written[1])
-    said: dict[str, str | bool] = {
-        "statement": ".".join(words),
-        "query": query,
-        "retryable": error.get("Retryable", False),
-    }
-    if name in NAMES_ONLY:
-        reason = sentence.removeprefix(f"{name}:").strip()
-        said["message"] = ACCOUNT.sub("<account>", CATALOG_PATH.sub("", reason))[:1000]
-    return UpdateFailed(error.get("ErrorType"), name, said)
-
-
-def _name(name: str) -> str:
-    return '"' + name.replace('"', '""') + '"'
-
-
-def size_of(athena: Athena, area: str, table: str, log: Log) -> int | None:
-    """The data files' bytes of the table's newest version, from its Iceberg summary; None, logged,
-    when unread. The aggregate answers one row, null for a table with no version; `element_at`
-    answers null for a missing key where a subscript fails the query."""
-    query = (
-        "SELECT max_by(element_at(summary, 'total-files-size'), committed_at) "
-        f"FROM {_name(area)}.{_name(table + '$snapshots')}"
-    )
-    try:
-        cell = athena.text(query)
-    except (UpdateFailed, BotoCoreError, ClientError) as error:
-        log("LAKE_SIZE_UNREAD", area=area, table=table, error=type(error).__name__)
-        return None
-    if cell is None:
-        log("LAKE_SIZE_UNREAD", area=area, table=table, error="NO_TOTAL")
-        return None
-    return int(cell)
-
-
 def _month_of(column: str) -> str:
-    return f"substr(CAST({_name(column)} AS varchar), 1, 7)"
+    return f"substr(CAST({quoted(column)} AS varchar), 1, 7)"
 
 
 def _latest_of_round(table: str, key: Sequence[str], mode: Mode, order: int) -> str:
-    keys = ", ".join(_name(column) for column in key)
+    keys = ", ".join(quoted(column) for column in key)
     changed = (
-        f"{_name(mode['column'].lower())} DESC NULLS LAST, " if mode["kind"] == "CHANGED" else ""
+        f"{quoted(mode['column'].lower())} DESC NULLS LAST, " if mode["kind"] == "CHANGED" else ""
     )
     return (
         f"(SELECT * FROM (SELECT b.*, row_number() OVER (PARTITION BY {keys} "
-        f"ORDER BY {changed}{ARRIVAL} DESC) AS rn FROM {_name(RAW)}.{_name(table)} b "
+        f"ORDER BY {changed}{ARRIVAL} DESC) AS rn FROM {quoted(RAW)}.{quoted(table)} b "
         f"WHERE {ROUND} = {order}) WHERE rn = 1)"
     )
 
@@ -229,12 +99,12 @@ def _merges(
     table: str, key: Sequence[str], columns: Sequence[str], mode: Mode, order: int
 ) -> list[str]:
     """One case per statement: Athena fails a `MERGE` of two cases on a wide table."""
-    on = " AND ".join(f"a.{_name(column)} = s.{_name(column)}" for column in key)
+    on = " AND ".join(f"a.{quoted(column)} = s.{quoted(column)}" for column in key)
     source = _latest_of_round(table, key, mode, order)
-    head = f"MERGE INTO {_name(CURRENT)}.{_name(table)} a USING {source} s ON ({on}) "
-    sets = ", ".join(f"{_name(c)} = s.{_name(c)}" for c in columns if c not in key)
-    names = ", ".join(_name(column) for column in columns)
-    values = ", ".join(f"s.{_name(column)}" for column in columns)
+    head = f"MERGE INTO {quoted(CURRENT)}.{quoted(table)} a USING {source} s ON ({on}) "
+    sets = ", ".join(f"{quoted(c)} = s.{quoted(c)}" for c in columns if c not in key)
+    names = ", ".join(quoted(column) for column in columns)
+    values = ", ".join(f"s.{quoted(column)}" for column in columns)
     return [
         f"{head}WHEN MATCHED THEN UPDATE SET {sets}",
         f"{head}WHEN NOT MATCHED THEN INSERT ({names}) VALUES ({values})",
@@ -245,14 +115,15 @@ def _removes(table: str, key: Sequence[str], removal: Removal) -> str:
     """A row leaves when the source was asked for its key and no longer had it, in the round that
     last brought the row or a later one: a row a later round brings is the key used again. One
     source row per key, or Athena refuses a target row two match."""
-    listed = ", ".join(_name(column) for column in removal.key)
+    listed = ", ".join(quoted(column) for column in removal.key)
     on = " AND ".join(
-        f"a.{_name(own)} = e.{_name(theirs)}" for own, theirs in zip(key, removal.key, strict=True)
+        f"a.{quoted(own)} = e.{quoted(theirs)}"
+        for own, theirs in zip(key, removal.key, strict=True)
     )
     return (
-        f"MERGE INTO {_name(CURRENT)}.{_name(table)} a USING "
+        f"MERGE INTO {quoted(CURRENT)}.{quoted(table)} a USING "
         f'(SELECT {listed}, max({ROUND}) AS "_conexus_saiu" '
-        f"FROM {_name(CURRENT)}.{_name(removal.removed_by)} WHERE {ABSENT} GROUP BY {listed}) e "
+        f"FROM {quoted(CURRENT)}.{quoted(removal.removed_by)} WHERE {ABSENT} GROUP BY {listed}) e "
         f'ON ({on}) WHEN MATCHED AND a.{ROUND} <= e."_conexus_saiu" THEN DELETE'
     )
 
@@ -268,7 +139,7 @@ def _leaving(mode: Mode, record: Record, since: str | None) -> Leaving | None:
         column = mode["column"].lower()
         if mode["kind"] == "WINDOW":
             return Leaving(complete, f" AND {_month_of(column)} >= '{since[:7]}'")
-        return Leaving(complete, asked_for=f" AND CAST({_name(column)} AS varchar) >= '{since}'")
+        return Leaving(complete, asked_for=f" AND CAST({quoted(column)} AS varchar) >= '{since}'")
     if mode["kind"] != "WINDOW" or reread is None:
         return None
     month = _month_of(mode["column"].lower())
@@ -372,7 +243,7 @@ class Updater:
         )
 
     def _rows(self, table: str) -> int:
-        return self._athena.number(f"SELECT count(*) FROM {_name(CURRENT)}.{_name(table)}")
+        return self._athena.number(f"SELECT count(*) FROM {quoted(CURRENT)}.{quoted(table)}")
 
     def _totals(self, table: str, version: int, source: dict[str, int] | None) -> Totals | None:
         """The lake's rows of the whole pass, not all of them: a table by month with a start date
@@ -381,7 +252,7 @@ class Updater:
         if source is None or source["version"] != version:
             return None
         lake = self._athena.number(
-            f"SELECT count_if({VERSION} >= {version}) FROM {_name(CURRENT)}.{_name(table)}"
+            f"SELECT count_if({VERSION} >= {version}) FROM {quoted(CURRENT)}.{quoted(table)}"
         )
         return {"before": source["before"], "after": source["after"], "lake": lake}
 
@@ -426,7 +297,7 @@ class Updater:
             kept = silent and self._would_only_remove(table, leaving)
             if not kept:
                 self._athena.run(
-                    f"DELETE FROM {_name(CURRENT)}.{_name(table)} "
+                    f"DELETE FROM {quoted(CURRENT)}.{quoted(table)} "
                     f"WHERE {VERSION} < {leaving.version}{leaving.scope}"
                 )
         return kept
@@ -441,13 +312,13 @@ class Updater:
             return False
         if not may_empty and record.get("read", 0) == 0 and self._rows(table) > 0:
             return True
-        names = ", ".join(_name(column) for column in columns)
+        names = ", ".join(quoted(column) for column in columns)
         # Delete first: a task that falls between the two finds the round not applied, and again
         # deletes and inserts, so the rows never double.
-        self._athena.run(f"DELETE FROM {_name(CURRENT)}.{_name(table)} WHERE true")
+        self._athena.run(f"DELETE FROM {quoted(CURRENT)}.{quoted(table)} WHERE true")
         self._athena.run(
-            f"INSERT INTO {_name(CURRENT)}.{_name(table)} ({names}) "
-            f"SELECT {names} FROM {_name(RAW)}.{_name(table)} WHERE {ROUND} = {order}"
+            f"INSERT INTO {quoted(CURRENT)}.{quoted(table)} ({names}) "
+            f"SELECT {names} FROM {quoted(RAW)}.{quoted(table)} WHERE {ROUND} = {order}"
         )
         return False
 
@@ -458,7 +329,7 @@ class Updater:
         return (
             self._athena.number(
                 f"SELECT CASE WHEN count_if({VERSION} >= {leaving.version}) = 0 "
-                f"THEN count_if({older}) ELSE 0 END FROM {_name(CURRENT)}.{_name(table)}"
+                f"THEN count_if({older}) ELSE 0 END FROM {quoted(CURRENT)}.{quoted(table)}"
             )
             > 0
         )
@@ -466,6 +337,6 @@ class Updater:
     def _leave_raw(self, table: str, order: int, history: bool) -> None:
         # The record goes last: while it stands, the next task deletes the rows again.
         if not history:
-            self._athena.run(f"DELETE FROM {_name(RAW)}.{_name(table)} WHERE {ROUND} <= {order}")
+            self._athena.run(f"DELETE FROM {quoted(RAW)}.{quoted(table)} WHERE {ROUND} <= {order}")
         with self._catalog.load_table((RAW, table)).transaction() as transaction:
             transaction.remove_properties(f"{ROUND_PREFIX}{order}")

@@ -674,7 +674,7 @@ def loopback_reach(monkeypatch: pytest.MonkeyPatch, postgres_tls: Postgres) -> P
     """The seam of the test of a direct connection: the address guard accepts `127.0.0.1`, the only
     address the one server has, and the rest goes through the production guard; the port is the
     server's. The round, the checked address and the TLS mode are the production ones."""
-    from conexus_extraction import reach
+    from conexus_extraction.copy import reach
 
     guard = reach.is_public_address
     monkeypatch.setattr(reach, "is_public_address", lambda ip: ip == "127.0.0.1" or guard(ip))

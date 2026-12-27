@@ -56,7 +56,7 @@ A treatment run that closes tells who may approve treatments (owner and administ
 change: a model that holds when its last built-or-held run had not, and a model that builds after a
 hold. A skipped or failed run changes nothing. A model holds when a blocking test of its own fails,
 or when a table of the same run that a blocking relationship of it checks against does not swap
-([`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py)). The close commits first, then `notify.treatmentChanged`
+([`treat.py`](../../apps/extraction/src/conexus_extraction/treat/treat.py)). The close commits first, then `notify.treatmentChanged`
 writes one row per person and model and sends one e-mail for each new row, with the table's name, the
 hour and the link, and nothing of the data. The link is `/<nickname>/data/<layer>/<table>`, the company's
 `/<nickname>` for a table that left, and `/companies/<id>` while the owner has chosen no nickname. A row or e-mail that fails is printed

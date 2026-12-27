@@ -19,8 +19,8 @@ code:
   - packages/connectors/src/sankhya/copy-reads.ts
   - packages/connectors/src/sankhya/copy-where.ts
   - packages/connector-sdk/src/tables-operation.ts
-  - apps/extraction/src/conexus_extraction/update.py
-  - apps/extraction/src/conexus_extraction/target.py
+  - apps/extraction/src/conexus_extraction/copy/update.py
+  - apps/extraction/src/conexus_extraction/copy/target.py
   - apps/server/src/modules/lakehouse/ingestion/lake-close.ts
   - apps/server/src/modules/lakehouse/ingestion/lake-retry.ts
   - apps/server/src/modules/lakehouse/ingestion/lake-spec.ts
@@ -42,12 +42,12 @@ declared column descriptions and keeps discovered descriptions as supplied by th
 
 On a whole pass the [tap counts source rows](../../apps/extraction/tap/src/totals.ts) before and
 after paging, over what the pass reads. A table read whole every round counts only when the Hub requests it whole. The
-[updater counts lake rows](../../apps/extraction/src/conexus_extraction/update.py) after removing
+[updater counts lake rows](../../apps/extraction/src/conexus_extraction/copy/update.py) after removing
 rows that left. The three numbers close with the round, and the screen gets all three. Counts only warn; failed counts and operation
 tables give no totals.
 
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
-brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/update.py)
+brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/copy/update.py)
 keeps them and the round ends `COPY_SOURCE_EMPTIED`; the other tables are updated and published. A
 person with `manageCopies` then confirms that the table is empty, which starts one round that
 [reads that table whole](../../apps/server/src/modules/lakehouse/ingestion/lake-spec.ts) and may empty it
@@ -114,7 +114,7 @@ it. A first part with no start date takes the rows with an empty date too. The m
 rereads and the updater's scope under a start date never match an empty date, so such a row changes
 only in a whole read with no start date.
 
-The [writer](../../apps/extraction/src/conexus_extraction/target.py) compares each column with
+The [writer](../../apps/extraction/src/conexus_extraction/copy/target.py) compares each column with
 `raw`'s: a decimal with more digits and the same scale widens in place, one with fewer keeps the
 wider type, and any other change, a new scale included, is a type change. Outside a whole read of
 the table, a type change writes nothing to it and the round ends `COPY_COLUMN_TYPE_CHANGED`; the

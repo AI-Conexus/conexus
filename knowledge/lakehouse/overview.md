@@ -61,11 +61,11 @@ flowchart LR
 | Round | One `lake_run` row per run, at most one open per connection; the Hub starts the task and keeps its ARN | [`lake-run.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-run.ts), [`modules/lakehouse/orchestration`](../../apps/server/src/modules/lakehouse/orchestration/) |
 | Task | The `conexus-copia` task family; its image's entrypoint `conexus-copy` reads its parameter, runs Meltano, refreshes `bronze`, writes a result | [`entry.py`](../../apps/extraction/src/conexus_extraction/entry.py), [`Dockerfile`](../../apps/extraction/Dockerfile) |
 | Tap | A Singer tap in TypeScript over `@conexus/connectors` | [`apps/extraction/tap`](../../apps/extraction/tap/) |
-| Target | A Singer target on singer-sdk that appends to `raw` through PyIceberg and the `S3 Tables` REST catalog | [`target.py`](../../apps/extraction/src/conexus_extraction/target.py) |
-| Updater | Brings `bronze` up to `raw`, round by round, with Athena `MERGE` | [`update.py`](../../apps/extraction/src/conexus_extraction/update.py) |
+| Target | A Singer target on singer-sdk that appends to `raw` through PyIceberg and the `S3 Tables` REST catalog | [`target.py`](../../apps/extraction/src/conexus_extraction/copy/target.py) |
+| Updater | Brings `bronze` up to `raw`, round by round, with Athena `MERGE` | [`update.py`](../../apps/extraction/src/conexus_extraction/copy/update.py) |
 | End of a task | An EventBridge rule sends each `STOPPED` task to an SQS queue; the Hub reads it only while a round is open | [`infra/aws/lib/copy.ts`](../../infra/aws/lib/copy.ts), [`lake-queue.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-queue.ts) |
 | Sweep | Closes a round whose task was lost or ran past 48 hours | [`lake-sweep.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-sweep.ts) |
-| Treatment | SQL models proposed and approved in the Hub, built by a dbt-athena task and [swapped in after their tests](swap.md) | [`modules/lakehouse/transformation`](../../apps/server/src/modules/lakehouse/transformation/), [`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py) |
+| Treatment | SQL models proposed and approved in the Hub, built by a dbt-athena task and [swapped in after their tests](swap.md) | [`modules/lakehouse/transformation`](../../apps/server/src/modules/lakehouse/transformation/), [`treat.py`](../../apps/extraction/src/conexus_extraction/treat/treat.py) |
 
 The task image pins Python 3.13, Node 24, Meltano 4.4.1, singer-sdk 0.54.9, PyIceberg 0.12.0
 and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml), [`Dockerfile`](../../apps/extraction/Dockerfile)).

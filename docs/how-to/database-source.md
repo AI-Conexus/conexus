@@ -29,7 +29,7 @@ Ask the company for a read-only user. Through the internet, also TLS and a publi
   (`apps/server/src/infra/cloudflare/cloudflare-bridges.ts`). It keeps their ids in
   `connectors.database_reach` (`apps/server/src/modules/connectors/database-reach.ts`) and the service
   token sealed with the login. The task runs `cloudflared access tcp`
-  (`apps/extraction/src/conexus_extraction/reach.py`).
+  (`apps/extraction/src/conexus_extraction/copy/reach.py`).
 - A bridge that is off or a connection that drops is retried; a first load is not.
 - Deleting the connection or the company removes the bridge. A record naming a resource that is not
   that bridge's deletes nothing.

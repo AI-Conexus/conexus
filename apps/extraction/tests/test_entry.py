@@ -18,9 +18,9 @@ import pytest
 from pyiceberg.types import DecimalType
 
 from conexus_extraction.contract import Machine, PublishPlan, Spec
+from conexus_extraction.copy.update import Updater
 from conexus_extraction.entry import Round
 from conexus_extraction.machine import Meter
-from conexus_extraction.update import Updater
 from tests.conftest import COMPANY, SCHEMA, STATE, TAP_DOUBLE, Company, Metadata, Task, fargate
 
 NOTAS = ("TGFCAB", "sankhya__notas")

@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from conexus_extraction.update import Athena, UpdateFailed
+from conexus_extraction.lake.athena import Athena, UpdateFailed
 
 # A lake table's name starts with a letter (`LAKE_TABLE_NAME_PATTERN`), so none takes these.
 CANDIDATE = "0n_"
