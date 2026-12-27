@@ -87,7 +87,7 @@ const OPENS: Record<string, string> = {
   home: HOME,
   data: `${HOME}/data`,
   apps: `${HOME}/projects`,
-  settings: `${HOME}/integrations`,
+  settings: `${HOME}/settings`,
 }
 
 function hrefOf(place: LivePlace) {
@@ -122,15 +122,14 @@ test('um lugar novo em PLACES aparece no painel da sua seção, e a busca o acha
   }
   // The one filter every reader goes through (`placesFor`) sees the list with the new place.
   vi.spyOn(PLACES, 'filter').mockImplementation((keep) => [...PLACES, network].filter(keep))
-  expect((await seen(`${HOME}/integrations`)).hrefs).toContain(hrefOf(network))
+  expect((await seen(`${HOME}/settings`)).hrefs).toContain(hrefOf(network))
   expect(await goTo(HOME, 'Recentes')).toEqual([hrefOf(network)])
 })
 
 test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo prefixo (critério 12)', () => {
   expect(sectionOf('/empresa-a')).toBe('home')
   expect(sectionOf('/empresa-a/')).toBe('home')
-  expect(sectionOf('/empresa-a/integrations')).toBe('settings')
-  expect(sectionOf('/empresa-a/integrations/c')).toBe('settings')
+  expect(sectionOf('/empresa-a/data/connectors/sankhya')).toBe('data')
   expect(sectionOf('/empresa-a/data/bronze/notas')).toBe('data')
   expect(sectionOf('/empresa-a/projects/p/about')).toBe('apps')
   expect(sectionOf('/empresa-a/settings/people')).toBe('settings')
@@ -140,7 +139,8 @@ test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo pref
   expect(sectionOf('/operations/clients')).toBeUndefined()
   expect(sectionOf('/login')).toBeUndefined()
   expect(placeOf('/empresa-a')?.id).toBe('home')
-  expect(placeOf('/empresa-a/integrations/c')?.id).toBe('integrations')
+  expect(placeOf('/empresa-a/data/sources/c')?.id).toBe('sources')
+  expect(placeOf('/empresa-a/data/connectors/sankhya')?.id).toBe('sources')
   expect(placeOf('/empresa-a/settings/people')?.id).toBe('settings')
   expect(placeOf('/empresa-a/data')?.id).toBe('data')
   expect(placeOf('/empresa-a/data/catalog')?.id).toBe('catalog')

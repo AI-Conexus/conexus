@@ -245,14 +245,18 @@ export function connectionsHub(
   return { sent, handlers: [...reads(view), ...writes(view, sent, answers, result)] }
 }
 
-export const PAGE = `/${COMPANY.nickname}/integrations`
+/** Fontes, on its "Conectores" view. */
+export const PAGE = `/${COMPANY.nickname}/data/sources?view=connectors`
+/** The connection's page in Dados > Fontes. */
 export function pageOf(connection: Connection) {
-  return `${PAGE}/${connection.slug}`
-}
-/** The connection's page in Dados > Fontes, with its tables and last copies. */
-export function sourceOf(connection: Connection) {
   return `/${COMPANY.nickname}/data/sources/${connection.slug}`
 }
+/** The Sankhya's page in the catalog, where a company that has a connection links another account. */
+export async function linkAnother() {
+  await history?.push(`/${COMPANY.nickname}/data/connectors/sankhya`)
+  fireEvent.click(await screen.findByRole('button', { name: 'Ligar outra conta' }))
+}
+
 export const SECRETS = {
   'Client ID': 'id-plantado-1',
   'Client Secret': 'segredo-plantado-2',
@@ -263,15 +267,18 @@ export function viewOf(fields: Partial<View> = {}): View {
   return { connections: [], mayManage: true, ...fields }
 }
 
+let history: ReturnType<typeof createMemoryHistory> | undefined
+
 /** Shows the app at `path`. */
 export function mount(path: string) {
-  const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
+  history = createMemoryHistory({ initialEntries: [path] })
+  const conexus = createConexus(history)
   render(<Conexus conexus={conexus} />)
   return conexus.router
 }
 
 /** Opens `path` (the list unless told) on the Hub of `view`; returns the writes it received. */
-export function openIntegrations(
+export function openSources(
   server: ReturnType<typeof hubServer>,
   view: View = viewOf(),
   answers: Answers = {},

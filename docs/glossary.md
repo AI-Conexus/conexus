@@ -71,7 +71,7 @@ The one definition of a system, such as an ERP or a CRM, in the [kit](#kit). The
 and the copies to the [lake](#lake) both use it. Owner:
 [connectors](../knowledge/connectors/overview.md).
 
-On screen: "Integrações", the place where a company links its systems.
+On screen: "Fontes", in Dados, the place where a company links its systems.
 
 ## Copy
 
