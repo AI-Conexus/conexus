@@ -76,12 +76,15 @@ test.each([
     const open = await page.findByRole('link', { name: 'Abrir o tratamento' })
     expect(open.getAttribute('href')).toBe(one.opens)
     expect(open.nextElementSibling?.textContent).toBe('Consultar')
-    // The state line starts with the layer's circle and name.
+    // The state line: the layer's circle and name, then the state's dot and word.
     const state = page.getByText(
       (_, node) =>
-        node?.tagName === 'P' && node.textContent?.startsWith(`${one.layer} · `) === true,
+        node?.tagName === 'P' && node.textContent?.startsWith(`${one.layer}Em dia`) === true,
     )
     expect(state.querySelector('svg')).toBeTruthy()
+    const dot = state.querySelector('[data-slot="state-dot"]')
+    expect(dot?.getAttribute('data-tone')).toBe('success')
+    expect(dot?.nextSibling?.textContent).toMatch(/^Em dia/)
     expect(await generatedBy(page)).toBe(one.said)
   },
 )

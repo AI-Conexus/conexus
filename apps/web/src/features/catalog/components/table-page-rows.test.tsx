@@ -74,7 +74,8 @@ test('uma tabela do Bronze nunca copiada diz Ainda sem cópia na grade, sem ler 
   openData(server, { tables: [lakeTable({ lastRun: null })] }, BRONZE)
   const reads = notWritten()
   const page = await main()
-  expect(await page.findByText('Ainda sem cópia')).toBeTruthy()
+  // The state line says it, and so does the grid.
+  expect(await page.findAllByText('Ainda sem cópia')).toHaveLength(2)
   expect(page.queryByText(NOT_IN_LAKE)).toBeNull()
   expect(page.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
   expect(reads.count).toBe(0)
@@ -84,7 +85,8 @@ test('uma tabela da Prata nunca tratada diz Ainda não tratada na grade, sem ler
   openTreatment(server, { path: SILVER, view: { list: listOf({ tables: [notas()] }) } })
   const reads = notWritten()
   const page = await main()
-  expect(await page.findByText('Ainda não tratada')).toBeTruthy()
+  // The state line says it, and so does the grid.
+  expect(await page.findAllByText('Ainda não tratada')).toHaveLength(2)
   expect(page.queryByText(NOT_IN_LAKE)).toBeNull()
   expect(page.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
   expect(reads.count).toBe(0)

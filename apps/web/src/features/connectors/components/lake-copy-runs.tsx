@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '../../../components/ui/table.tsx'
+import { cn } from '../../../lib/cn.ts'
 import { clockOf, count, dayMonthAndHour, lengthText } from '../../../lib/dates.ts'
 import { sentenceOf } from '../../../lib/hub.ts'
 import { textOf } from '../../../lib/i18n.ts'
@@ -95,7 +96,7 @@ function TableLine(props: {
     <TableRow>
       <TableCell className="whitespace-normal px-sm">
         <span className="flex flex-col gap-xs">
-          <span>{textOf(table.label)}</span>
+          <span className="wrap-anywhere">{textOf(table.label)}</span>
           {phone && (
             <span className="text-text-2 tabular-nums">{phoneCountsText(length, table.read)}</span>
           )}
@@ -122,7 +123,7 @@ function TableLine(props: {
   )
 }
 
-const TABLE_WIDTHS = [undefined, 'w-16', 'w-16', 'w-28', 'w-24', 'w-44'] as const
+const TABLE_WIDTHS = [undefined, 'w-16', 'w-16', 'w-24', 'w-20', 'w-40'] as const
 
 type Said = { readAt: number; system: string; weekly: boolean }
 
@@ -152,7 +153,8 @@ function RoundTables(props: Said & { round: LakeCopyRun }) {
             aria-label={t('runs.tablesOf', {
               startedAt: dayMonthAndHour(run.startedAt),
             })}
-            className="table-fixed"
+            // Never narrower than the fixed columns and a name: below that it scrolls sideways.
+            className={cn('table-fixed', !phone && 'min-w-148')}
           >
             <colgroup>
               {shown.map((column) => (

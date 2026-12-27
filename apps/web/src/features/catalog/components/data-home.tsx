@@ -12,6 +12,7 @@ import { ChevronRightIcon, GitPullRequestArrowIcon, TriangleAlertIcon } from 'lu
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LayerFlow } from '../../../components/layer-flow.tsx'
+import { LayerRing } from '../../../components/layer-glyph.tsx'
 import { OverviewPage } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
@@ -56,8 +57,9 @@ function Proposal(props: { company: CompanyNickname; model: GoldModel }) {
         <GitPullRequestArrowIcon aria-hidden="true" />
       </RowPlate>
       <span className="flex min-w-0 flex-1 basis-32 flex-col">
-        <span className="wrap-anywhere font-mono text-fact leading-5">
-          {sqlNameOf('gold', model.name)}
+        <span className="flex items-center gap-xs font-mono text-fact leading-5">
+          <LayerRing layer="gold" />
+          <span className="min-w-0 wrap-anywhere">{sqlNameOf('gold', model.name)}</span>
         </span>
         <span className="text-label text-text-2">
           {i18n.t('copies:overview.proposal', {

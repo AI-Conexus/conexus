@@ -2,8 +2,10 @@ import type { LakeTableName, VersionView } from '@conexus/contracts'
 import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon, CircleAlertIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { LayerRing } from '../../../components/layer-glyph.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { dayMonthAndHour } from '../../../lib/dates.ts'
+import { sqlNameOf } from '../../../lib/lake-folders.ts'
 
 /** A proposal waiting for the yes, as one band that opens it: the table, the version, who and when. */
 export function ProposalBand(props: {
@@ -21,7 +23,10 @@ export function ProposalBand(props: {
     >
       <CircleAlertIcon aria-hidden="true" className="size-5 shrink-0 text-warning-text" />
       <span className="flex min-w-0 flex-1 basis-32 flex-col wrap-anywhere">
-        <span className="font-mono text-fact font-semibold">{name}</span>
+        <span className="flex items-center gap-xs font-mono text-fact font-semibold">
+          <LayerRing layer="gold" />
+          <span className="min-w-0 wrap-anywhere">{sqlNameOf('gold', name)}</span>
+        </span>
         <span className="text-label text-text-2">
           {t('page.proposalBy', {
             number: proposal.number,

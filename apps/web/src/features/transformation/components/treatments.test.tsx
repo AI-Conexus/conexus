@@ -49,6 +49,9 @@ test('Tratamentos mostra a proposta à espera, as duas listas e as colunas aprov
   const band = within(page.getByRole('region', { name: 'Espera aprovação' }))
   expect(band.queryByRole('heading')).toBeNull()
   const proposal = band.getByRole('link', { name: /venda/ })
+  // The band names the table as the capture does: the Ouro circle, then `gold.<name>`.
+  const named = within(proposal).getByText('gold.venda')
+  expect(named.previousElementSibling?.getAttribute('data-layer')).toBe('gold')
   expect(proposal.getAttribute('href')).toBe(`${PAGE}/venda/proposal`)
   expect(band.getByText(/v2/)).toBeTruthy()
   expect(band.getByText(/Bia/)).toBeTruthy()
