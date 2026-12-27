@@ -10,7 +10,7 @@ import { lakeOf } from './lake-close.ts'
 import { lakeTable } from './tables.ts'
 
 type AheadDeps = Readonly<{
-  source: Pick<CopySource, 'storedColumns'>
+  source: Pick<CopySource, 'storedCounts'>
   stacks: Pick<LakeStacks, 'status'>
   treatable: ReadonlySet<string>
 }>
@@ -25,8 +25,8 @@ type Of = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
 export type Ahead = Readonly<{
   dropping: boolean
   stack: Readonly<{ name: StackName; status: ReturnType<LakeStacks['status']> }> | null
-  /** The source's kept columns, read once for the whole save. */
-  columns: () => ReturnType<CopySource['storedColumns']>
+  /** The source's kept column counts, read once for the whole save. */
+  columns: () => ReturnType<CopySource['storedCounts']>
 }>
 
 async function lookedAhead(tx: CommandTx, at: Of, sent: Edit<LakeCopyState>['sent']) {
@@ -53,12 +53,12 @@ function aheadOf(
     const name = StackName.parse(stackName(lake.lakeId))
     stack = { name, status: deps.stacks.status(lake.where, name) }
   }
-  let columns: ReturnType<CopySource['storedColumns']> | undefined
+  let columns: ReturnType<CopySource['storedCounts']> | undefined
   return {
     dropping,
     stack,
     columns: () => {
-      columns ??= deps.source.storedColumns(at)
+      columns ??= deps.source.storedCounts(at)
       return columns
     },
   }

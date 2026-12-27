@@ -20,7 +20,7 @@ import { and, eq } from 'drizzle-orm'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { OAuthConnector } from './apps.ts'
-import type { CopyColumns, CopyRefused } from './copy-columns.ts'
+import type { CopyColumn, CopyColumns, CopyRefused, DictionaryRead } from './copy-columns.ts'
 import { refusedBy } from './copy-columns.ts'
 import type { CopyAsk } from './copy-dictionary.ts'
 import { copiedIn, tablesOf } from './copy-dictionary.ts'
@@ -34,7 +34,13 @@ import {
 import { isRefused, replacedKeyWorks, taskRefusedIn } from './copy-source-key.ts'
 import type { ColumnDescription, CopyTable } from './copy-table.ts'
 import { columnDescriptionOf } from './copy-table.ts'
-import { dictionaryReadings, readSource, storedDictionary } from './dictionary.ts'
+import {
+  columnsHeld,
+  dictionaryReadings,
+  readSource,
+  storedCounts,
+  storedDictionary,
+} from './dictionary.ts'
 import { discoveredLabels } from './discovered.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
@@ -45,8 +51,8 @@ import { connection } from './tables.ts'
 import { openedIn } from './testing.ts'
 import { renewedKey } from './tokens.ts'
 
-type StoredColumns = Readonly<{
-  read: CopyColumns
+type StoredColumns<Columns = readonly CopyColumn[]> = Readonly<{
+  read: DictionaryRead<Columns>
   kit: Readonly<{ readAt: string | null; reading: boolean }> | null
 }>
 
@@ -115,6 +121,8 @@ export type CopySource = {
    * reading is running; null for a database, whose list is its discovery's.
    */
   storedColumns(at: Where): Promise<StoredColumns>
+  /** `storedColumns` for a screen that shows how many: the kit's kept dictionary only counts them. */
+  storedCounts(at: Where): Promise<StoredColumns<number | readonly CopyColumn[]>>
   /** Starts a reading of the source and returns at once; one a connection at a time. */
   refresh(at: Where): void
   /** Resolves when no reading asked by `refresh` runs: a test's wait. */
@@ -340,12 +348,8 @@ export function createCopySource(deps: Deps): CopySource {
       if (await isRefused(deps, at)) return { kind: 'LOGIN_REFUSED', system: null }
       return readColumns(at, ask)
     },
-    async storedColumns(at) {
-      const database = await databaseColumns(deps, at)
-      if (database !== null) return { read: database, kit: null }
-      const { read, readAt } = await storedDictionary(deps, at)
-      return { read, kit: { readAt, reading: readings.isReading(at.connectionId) } }
-    },
+    storedColumns: (at) => columnsHeld(deps, at, storedDictionary, readings),
+    storedCounts: (at) => columnsHeld(deps, at, storedCounts, readings),
     refresh: (at) => readings.start(at),
     idle: () => readings.idle(),
   }
