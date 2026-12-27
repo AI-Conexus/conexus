@@ -1,13 +1,19 @@
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
-import { ChevronRightIcon } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import { ChevronRightIcon, EllipsisIcon } from 'lucide-react'
+import type { ComponentProps, ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
-import { touchArea } from './button.tsx'
+import { Button, touchArea } from './button.tsx'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLinkItem,
+  DropdownMenuTrigger,
+} from './dropdown-menu.tsx'
 
 // Copied from shadcn's base-nova `breadcrumb` (`shadcn add breadcrumb`), painted with brand tokens;
-// the ellipsis is left out.
+// its ellipsis opens a menu of the steps it stands for.
 export function Breadcrumb(props: ComponentProps<'nav'>) {
   const { t } = useTranslation('common')
   return <nav aria-label={t('breadcrumb.label')} data-slot="breadcrumb" {...props} />
@@ -82,6 +88,26 @@ export function BreadcrumbPage({ className, ...props }: ComponentProps<'span'>) 
       className={cn('wrap-anywhere text-text', className)}
       {...props}
     />
+  )
+}
+
+/** "…" in place of some steps: it opens them in a menu. */
+export function BreadcrumbEllipsis({ links }: { links: readonly ReactElement[] }) {
+  const { t } = useTranslation('common')
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={t('breadcrumb.more')}
+        render={<Button variant="ghost" size="sm" />}
+      >
+        <EllipsisIcon aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {links.map((link) => (
+          <DropdownMenuLinkItem key={link.key} render={link} />
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

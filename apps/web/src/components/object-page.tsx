@@ -7,6 +7,7 @@ import { PageHeader } from './page-header.tsx'
 import {
   Breadcrumb,
   BreadcrumbBack,
+  BreadcrumbEllipsis,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
@@ -15,10 +16,9 @@ import {
 } from './ui/breadcrumb.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.tsx'
 
-// The page's own name takes what is left, so it is cut first. Each is clipped across only, so the press area above and
-// below it stays.
+// On a phone the steps keep their width and press area; only the page's own name is cut.
 const ONE_LINE =
-  'max-md:flex-1 max-md:[&_nav]:min-w-0 max-md:[&_nav]:flex-1 max-md:[&_ol]:flex-nowrap max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:block max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:min-w-0 max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:overflow-x-clip max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:text-ellipsis max-md:[&_:is([data-slot=breadcrumb-link],[data-slot=breadcrumb-page])]:whitespace-nowrap max-md:[&_[data-slot=breadcrumb-link]]:leading-7 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:min-w-16 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:flex-1'
+  'max-md:flex-1 max-md:[&_nav]:min-w-0 max-md:[&_nav]:flex-1 max-md:[&_ol]:flex-nowrap max-md:[&_li]:shrink-0 max-md:[&_li]:whitespace-nowrap max-md:[&_li:has(>[data-slot=breadcrumb-page])]:min-w-16 max-md:[&_li:has(>[data-slot=breadcrumb-page])]:shrink max-md:[&_li:has(>[data-slot=breadcrumb-page])]:flex-1 max-md:[&_[data-slot=breadcrumb-page]]:truncate'
 
 /**
  * Where an object's page sits: a link for each step above it, then its own name, which a page
@@ -27,10 +27,12 @@ const ONE_LINE =
 export function ObjectPath(props: {
   links: readonly ReactElement[]
   here?: string | undefined
-  /** Where the path shares its line, a phone cuts its names instead of wrapping them. */
+  /** Where the path shares its line: a phone keeps the first step and gathers the rest under "…". */
   oneLine?: true
 }) {
   const above = props.links.at(-1)
+  // A long path: three steps or more above the page.
+  const gathered = props.oneLine === true && props.links.length > 2
   return (
     <div className={cn('flex min-w-0 items-center gap-sm', props.oneLine && ONE_LINE)}>
       {above !== undefined && (
@@ -48,10 +50,18 @@ export function ObjectPath(props: {
         <BreadcrumbList>
           {props.links.map((link, at) => (
             <Fragment key={link.key}>
-              {at > 0 && <BreadcrumbSeparator />}
-              <BreadcrumbItem>
+              {at > 0 && <BreadcrumbSeparator className={cn(gathered && 'max-md:hidden')} />}
+              <BreadcrumbItem className={cn(gathered && at > 0 && 'max-md:hidden')}>
                 <BreadcrumbLink render={link} />
               </BreadcrumbItem>
+              {gathered && at === 0 && (
+                <>
+                  <BreadcrumbSeparator className="md:hidden" />
+                  <BreadcrumbItem className="md:hidden">
+                    <BreadcrumbEllipsis links={props.links.slice(1)} />
+                  </BreadcrumbItem>
+                </>
+              )}
             </Fragment>
           ))}
           {props.here !== undefined && (
@@ -192,7 +202,9 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
               ))}
             </TabsList>
           </div>
-          {fill.aside != null && <div className="max-md:px-lg max-md:pt-sm">{fill.aside}</div>}
+          {fill.aside != null && (
+            <div className="empty:hidden max-md:px-lg max-md:pt-sm">{fill.aside}</div>
+          )}
         </div>
         {fill.notice != null && <div className="px-lg pt-md md:px-2xl">{fill.notice}</div>}
         <div className="flex min-h-0 flex-1">

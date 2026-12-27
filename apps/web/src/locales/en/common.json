@@ -23,6 +23,7 @@
   "actions.retry": "Try again",
   "actions.backHome": "Back to home",
   "breadcrumb.label": "breadcrumb",
+  "breadcrumb.more": "Middle steps",
   "copy.failed": "Couldn't copy.",
   "actions.close": "Close",
   "notice.dismiss": "Dismiss notice",
