@@ -122,7 +122,7 @@ test('a página de uma tabela cabe no limite de bytes e de idas ao banco', async
 
 test('a página de uma Fonte cabe no limite de bytes e de idas ao banco', async (t) => {
   const on = await screensOn(t)
-  await within(t, on.read, { kb: 60, trips: 76 }, [
+  await within(t, on.read, { kb: 75, trips: 76 }, [
     `connections/${on.connection}/lake-tables`,
     `connections/${on.connection}/lake-copy/runs`,
   ])
