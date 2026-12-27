@@ -96,7 +96,7 @@ test('with the default exporter the measured cost reaches the ceiling and stops 
   const { mastra, dataset: ds } = await freshMastra(six(), { observed: true })
   const priced = armOf('base', (q) => says(questionNumber(q)), scriptedLake(rows(['1'])), {
     provider: 'anthropic',
-    modelId: 'claude-sonnet-4-5',
+    modelId: 'claude-sonnet-5-5',
   })
   // An agent that no Mastra holds records no trace.
   mastra.addAgent(priced.agent)

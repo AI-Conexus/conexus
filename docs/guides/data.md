@@ -17,7 +17,7 @@ Database roles and grants live beside the migrations, not in a second list here.
 ## 1. Stores
 
 - **D1.** The Hub's database **must** hold the Hub's tables and the model accounts and
-  network domains in a schema of its own (`builder`, `harness/schema/tables.ts`), and Mastra's tables **must** live in a separate database under a
+  network domains in a schema of its own (`builder`, `{harness/schema/tables,modules/agents/schema}.ts`), and Mastra's tables **must** live in a separate database under a
   login that cannot enter the Hub's. [database grants]
 - **D4.** Each owner **should** have its own schema, not `public`. Failure: unrelated migrations
   create the same name and unintentionally widen privileges. [review]
@@ -71,7 +71,7 @@ Neon's owner login joins `neon_superuser`; the Hub's runtime login does not [003
 
 ## 4. Access code
 
-- **D19.** A store **must** reach the database only through the database module of `platform/`, and
+- **D19.** A store **must** reach the database only through the database module of `{platform,infra}/`, and
   only that module **may** import the driver. [dependency-cruiser]
 - **D20.** Values **should** be bound parameters, with raw SQL reserved for controlled structure,
   never external values. Failure: concatenating a submitted filter changes the query. Banning

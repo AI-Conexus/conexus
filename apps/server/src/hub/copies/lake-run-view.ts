@@ -155,7 +155,7 @@ export type Reader = Readonly<{
   read: TablesRead
   /** `readsRecords`: who stopped a round goes to nobody else (security S49). */
   records: boolean
-  copied: readonly Readonly<{ id: string; name: string }>[]
+  copied: readonly Readonly<{ id: string; name: string; markedAt: Date }>[]
 }>
 
 /** The viewer as a reader of one connection's copied tables. */
@@ -166,7 +166,12 @@ export async function readerOf(
   connectionId: ConnectionId,
 ) {
   const copied = await tx
-    .select({ id: lakeTable.id, source: lakeTable.sourceTable, name: lakeTable.name })
+    .select({
+      id: lakeTable.id,
+      source: lakeTable.sourceTable,
+      name: lakeTable.name,
+      markedAt: lakeTable.markedAt,
+    })
     .from(lakeTable)
     .where(and(eq(lakeTable.connectionId, connectionId), stillMarked))
   const ids = copied.map((table) => LakeTableId.parse(table.id))
@@ -186,7 +191,9 @@ function changedColumnOf(row: RunRow) {
  * answer goes only to who reads them all.
  */
 function stopOf(row: RunRow, { read, copied }: Reader) {
-  const failed = copied.find((table) => table.name === row.failedTable)
+  const failed = copied.find(
+    (table) => table.name === row.failedTable && ranSinceMarked(row, table),
+  )
   const told =
     read.kind === 'ALL' || (failed !== undefined && readsTable(read, LakeTableId.parse(failed.id)))
   const { systemStatus: status, systemCode: code, systemMessage: message } = row
@@ -206,16 +213,48 @@ export function askedFor(run: Readonly<{ onlyTables: string[] | null }>, table: 
 }
 
 /**
+ * Whether the round reached into this marking of the table. One that ended before it is an older
+ * table's, even one of the same name.
+ */
+export function ranSinceMarked(
+  run: Readonly<{ endedAt: Date | null }>,
+  table: Readonly<{ markedAt: Date }>,
+): boolean {
+  return run.endedAt === null || run.endedAt >= table.markedAt
+}
+
+/**
+ * The rounds of one connection a reader is told of, the one rule for its list of rounds, the day's
+ * list and its last round (S10): who reads the whole lake is told of every one; anyone else, of one
+ * that carried a table they read, or that was open or ended after that table was marked and asked
+ * for it. A round from before every table they read may be of one they are not to know of.
+ */
+export function toldOfRound(
+  { read, copied }: Pick<Reader, 'read' | 'copied'>,
+  carried: readonly Pick<typeof lakeTableRun.$inferSelect, 'runId' | 'tableId'>[],
+) {
+  const theirs = copied.filter((table) => readsTable(read, LakeTableId.parse(table.id)))
+  return (run: Readonly<{ id: string; endedAt: Date | null; onlyTables: string[] | null }>) =>
+    read.kind === 'ALL' ||
+    theirs.some(
+      (table) =>
+        carried.some((row) => row.runId === run.id && row.tableId === table.id) ||
+        (askedFor(run, table.name) && ranSinceMarked(run, table)),
+    )
+}
+
+/**
  * Whether a connection's round is also this table's: it has the table's row, or it was asked for the
  * table and stopped or is still open without one. A completed round without the row did not carry
  * the table: it was marked later, or the source did not have it.
  */
 export function carriedTable(
-  run: Readonly<{ outcome: string | null; onlyTables: string[] | null }>,
+  run: Readonly<{ outcome: string | null; endedAt: Date | null; onlyTables: string[] | null }>,
   own: unknown,
-  table: string,
+  table: Readonly<{ name: string; markedAt: Date }>,
 ): boolean {
-  return own !== undefined || (run.outcome !== 'COMPLETE' && askedFor(run, table))
+  if (own !== undefined) return true
+  return run.outcome !== 'COMPLETE' && askedFor(run, table.name) && ranSinceMarked(run, table)
 }
 
 /** The newest round each of these tables was asked for (`askedFor`), by the database. */

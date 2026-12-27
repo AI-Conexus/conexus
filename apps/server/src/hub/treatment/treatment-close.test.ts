@@ -4,10 +4,13 @@ import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { TreatmentRunId } from '@conexus/hub-api'
 import { until } from '../../platform/test-until.ts'
+import { DAILY, PARCEIROS } from '../copies/test-lake-copy.ts'
+import { call } from '../identity/test-hub.ts'
 import type { TreatmentEnd, TreatmentOn } from './test-treatment.ts'
 import {
   built,
   closedIn,
+  closedRun,
   OF_NOTAS,
   TreatTaskResult,
   treatmentOn,
@@ -179,4 +182,113 @@ test('uma versão aprovada no meio da rodada não é a que a rodada construiu: o
      join treatment.version version on version.id = run.version_id where run.name = 'gold__venda'`,
   )
   assert.deepEqual(rows, [{ number: 1 }])
+})
+
+function silverIn(on: TreatmentOn) {
+  return on.aws
+    .tables()
+    .filter((table) => table.startsWith('silver/'))
+    .sort()
+}
+
+/** The open run's task writes its two tables, as its swap does, and the run closes by its result. */
+async function writesAndEnds(t: TestContext, on: TreatmentOn, run: string) {
+  on.aws.seedTables('silver/sankhya__notas', 'silver/sankhya__parceiros')
+  on.leaves(
+    run,
+    treatResult(
+      run,
+      BOTH.map((name) => built(name)),
+    ),
+  )
+  if (!on.hub.lakeRuns.queue.reading()) await consuming(t, on)
+  await closedRun(on, run)
+}
+
+for (const [exit, leave, left] of [
+  [
+    'tirada da cópia',
+    (on: TreatmentOn) => on.put(on.connection, { tables: [PARCEIROS], ...DAILY }),
+    ['silver/sankhya__parceiros'],
+  ],
+  [
+    'de uma ligação desligada',
+    (on: TreatmentOn) =>
+      call(on.hub, on.ana, 'DELETE', `/api/companies/${on.companyId}/connections/${on.connection}`),
+    [],
+  ],
+] as const) {
+  test(`uma tabela ${exit} com o tratamento aberto não volta ao lago quando ele termina`, async (t) => {
+    const on = await treatmentOn(t)
+    const run = await openRun(on)
+    const answered = await leave(on)
+    assert.equal(answered.statusCode, 200, answered.body)
+
+    await writesAndEnds(t, on, run.id)
+
+    assert.deepEqual(silverIn(on), left)
+  })
+}
+
+test('com a AWS recusando apagar a tabela tirada, a rodada fica aberta, e o fecho seguinte a apaga', async (t) => {
+  const aws = { silent: false }
+  const on = await treatmentOn(t, {
+    tables: (real) => ({
+      ...real,
+      drop: async (...asked) => (aws.silent ? { kind: 'NO_ANSWER' } : real.drop(...asked)),
+    }),
+  })
+  const run = await openRun(on)
+  assert.equal((await on.put(on.connection, { tables: [PARCEIROS], ...DAILY })).statusCode, 200)
+  on.aws.seedTables('silver/sankhya__notas')
+  on.leaves(
+    run.id,
+    treatResult(
+      run.id,
+      BOTH.map((name) => built(name)),
+    ),
+  )
+
+  aws.silent = true
+  await on.hub.treatment.sweepAll()
+  assert.equal((await on.treatRuns())[0]?.state, 'RUNNING')
+  aws.silent = false
+  await on.hub.treatment.sweepAll()
+
+  assert.equal((await on.treatRuns())[0]?.state, 'DONE')
+  assert.deepEqual(silverIn(on), [])
+})
+
+test('tirar da cópia e a tarefa morrer no meio da troca não deixa no lago a candidata nem a antiga renomeada', async (t) => {
+  const on = await treatmentOn(t)
+  const run = await openRun(on)
+  assert.equal((await on.put(on.connection, { tables: [PARCEIROS], ...DAILY })).statusCode, 200)
+  // What a swap leaves beside `notas` when its task stops half way (`swap.py`).
+  on.aws.seedTables('silver/0n_sankhya__notas', 'silver/0v_sankhya__notas')
+
+  on.aws.endTask(on.taskOf(run.id).arn, 'EXITED', 137)
+  await on.hub.treatment.sweepAll()
+
+  assert.equal((await on.treatRuns())[0]?.state, 'FAILED')
+  assert.deepEqual(silverIn(on), [])
+})
+
+test('desligar a única ligação e reiniciar o Hub com o tratamento aberto: a rodada fecha e as tabelas não ficam no lago', async (t) => {
+  const on = await treatmentOn(t)
+  const run = await openRun(on)
+  const url = `/api/companies/${on.companyId}/connections/${on.connection}`
+  assert.equal((await call(on.hub, on.ana, 'DELETE', url)).statusCode, 200)
+  on.aws.seedTables('silver/sankhya__notas', 'silver/sankhya__parceiros')
+  on.leaves(
+    run.id,
+    treatResult(
+      run.id,
+      BOTH.map((name) => built(name)),
+    ),
+  )
+
+  await on.hub.treatment.sweepAll()
+
+  assert.equal((await on.treatRuns())[0]?.state, 'DONE')
+  assert.deepEqual(silverIn(on), [])
 })

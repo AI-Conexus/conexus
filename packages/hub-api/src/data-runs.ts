@@ -52,8 +52,11 @@ export const DataRun = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('copy'),
     connection: z.object({ id: ConnectionId, name: z.string(), connector: z.string() }),
-    /** The interval the copy had when read; the try comes from `run.attempt`. */
-    interval: LakeInterval,
+    /**
+     * The interval the copy had when read; the try comes from `run.attempt`. Null when the
+     * connection has no table marked, so no copy.
+     */
+    interval: LakeInterval.nullable(),
     requestedBy: RequestedBy,
     /** Its counts are of the tables the viewer reads; a failure on another names no table (`hiddenTable`). */
     run: LakeRun,

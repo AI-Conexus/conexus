@@ -35,10 +35,10 @@ Rules C18, C19, C77; minimize-reader-load. From memory: Martin, *Clean Code*, ch
 - d. Two positional parameters of the same primitive type become an object (C19): does swapping the
   two arguments compile? Yes fails.
 
-Passes: `apps/server/src/platform/capped-text.ts`, `cappedBytes`: one job, two parameters of
-different types, no flag. Fails: `apps/server/src/harness/model-accounts/subscription-store.ts`,
+Passes: `capped-text.ts` of the server, `cappedBytes`: one job, two parameters of
+different types, no flag. Fails: `model-accounts/subscription-store.ts`,
 `subscriptionAccess` (a, above 15; c, `force` changes the path, and the body holds both the renewal
-and the wait for another caller's); `apps/server/src/platform/aws-names.ts`, `templateUrl`, three
+and the wait for another caller's); `aws-names.ts` of the server, `templateUrl`, three
 strings in a row (d).
 
 Enforced by: Biome for a and b (`pnpm run quality` for the functions a change touches); c and d, the
@@ -55,11 +55,11 @@ ML" (2011); King, "Parse, don't validate" (2019); Evans, *Domain-Driven Design*,
   there a value of it for which the field never has data? Yes fails: the field belongs to the variant.
 - d. No sentinel (`''`, `0`, `'unknown'`) stands for absence (C22).
 
-Passes: `apps/server/src/hub/runs/launch.ts`, `Launched`: each outcome is a variant;
-`apps/web/src/hub/connectors/utils/link-flow.ts`, `Stage`. Fails:
-`apps/web/src/hub/copies/components/table-page-view.ts`, `TableView`: `layer` sits beside `bronze`
+Passes: `launch.ts` of the lake runs, `Launched`: each outcome is a variant;
+`connectors/utils/link-flow.ts`, `Stage`. Fails:
+`table-page-view.ts` of the data screens, `TableView`: `layer` sits beside `bronze`
 and `treated`, each nullable, so a Bronze layer with a null `bronze` can be written (c);
-`apps/server/src/platform/aws-names.ts`, `runResultKey`, two ids as `string` (b).
+`aws-names.ts` of the server, `runResultKey`, two ids as `string` (b).
 
 Enforced by: Biome for a; GritQL C23 for b in server code; c and d, the reviewer.
 
@@ -76,7 +76,7 @@ Rules C14, C27, C31; boundary-discipline. From memory: King, "Parse, don't valid
 - c. A route handler holds no SQL, transaction or `catch` (C14).
 
 Passes: `apps/server/src/first-person-arguments.ts`: `parseArgs`, then a Zod schema, then typed.
-Fails: `apps/extraction/src/conexus_extraction/database_tap.py`: in the failure path, `json.loads`
+Fails: the extraction's `database_tap.py`: in the failure path, `json.loads`
 then `config["result_path"]` with no parse (a).
 
 Enforced by: GritQL C27 for `JSON.parse` and `.json()` in TypeScript; Python, b and c, the reviewer.
@@ -96,9 +96,9 @@ ch. 7.
   say "moved out of X unchanged" or "to stay under 300 lines"? Yes fails. The 300-line limit stays;
   a cut passes only when the new file has a subject name.
 
-Passes: `apps/server/src/hub/runs/launch.ts`, `launch`: a small door that hides the attempt, the
+Passes: `launch.ts` of the lake runs, `launch`: a small door that hides the attempt, the
 idempotency token, the stored ARN and the undo, for both kinds of round. Fails:
-`apps/server/src/hub/connectors/public.ts`: `companiesWithConnections` runs its own SQL in the door
+the door of `connectors` on the server: `companiesWithConnections` runs its own SQL in the door
 (c) and `resealConnections` only passes on (b); `scripts/record-models.ts`, whose header says it was
 moved out of `record-provider.ts` unchanged (d).
 
@@ -116,10 +116,10 @@ Rules C3 to C8, W4 to W6. From memory: Martin, *Clean Architecture*, ch. 14 and 
 - d. On the server, another subject or module only through its door (C4). The web keeps no door: it
   follows W4.
 
-Passes: `apps/server/src/platform/`: no production file imports `hub/`, `harness/` or `mastra/`
+Passes: the server's `platform` folder (`infra` after the restructure): no production file there imports a subject, the Builder or `mastra`
 (`platform-does-not-import-subject` in `.dependency-cruiser.cjs`). Fails:
-`apps/server/src/hub/notifications/treatment-notices.ts`, once b applies: `notifications`, which
-decision 0095 puts in the platform, imports `portugueseOf` from `connectors/public.ts`, a product
+`notifications/treatment-notices.ts`, once b applies: `notifications`, which
+decision 0095 puts in the platform, imports `portugueseOf` from the door of `connectors`, a product
 module (b).
 
 Enforced by: dependency-cruiser for a, c and d; b, its rule lands with the folder moves.
@@ -134,13 +134,13 @@ two or more fail. To tell a copy from a coincidence: if one changes, must the ot
 means one fact. The reviewer asks it of each constant, list, expression, type and rule a diff adds:
 "if this value changes, how many files do I edit?"
 
-Passes: `packages/hub-api/src/lake-layers.ts`, `LAKE_LAYERS`: written once, and the catalog, folder
+Passes: `lake-layers.ts` of the contract package, `LAKE_LAYERS`: written once, and the catalog, folder
 and company-data operations derive `z.enum(LAKE_LAYERS)` from it. Fails: the connector id.
 `ConnectorId` is declared in `packages/connector-sdk/src/definition.ts` and again in
-`packages/hub-api/src/connectors.ts`, and its regular expression is also written in
-`packages/app-contract/src/manifest.ts`, `apps/server/src/platform/config.ts`,
-`apps/server/src/platform/config-connectors.ts` and twice in
-`apps/server/src/hub/connectors/tables.ts`.
+`connectors.ts` of the contract package, and its regular expression is also written in
+`packages/app-contract/src/manifest.ts`, `config.ts` of the server,
+the server's connectors configuration (`config-connectors.ts`, or `connectors.ts` of `config` after the restructure) and twice in
+the `connectors` tables file on the server (`tables.ts`, or `schema.ts` after the restructure).
 
 Enforced by: a conformance test per known fact, and the compiler for a derived type. A new copy, the
 reviewer: a textual clone detector does not see a repeated expression.
@@ -151,18 +151,18 @@ Rules C69, W1. From memory: Evans, ch. 2; Ousterhout, ch. 14 and 17; Martin, *Cl
 ch. 21.
 
 - a. One subject has the same folder name in the server, the web and the contract: compare
-  `apps/server/src/hub` with `apps/web/src/hub`.
+  the server's subject folders with the web's.
 - b. A file sits where its guide puts it: is a web file outside the tree of W1, or a file loose in
-  `apps/server/src/hub` (C6)? Yes fails. Once the folders move to decision 0095's layout (pull request
+  a folder of subjects (C6)? Yes fails. Once the folders move to decision 0095's layout (pull request
   2387), also: is a file of `apps/server/src` outside `testing`, `infra`, `platform` and `modules`,
   other than `main.ts` and the files that wire it? Yes fails.
 - c. No file carries another module's prefix in its name.
 
-Passes: `apps/web/src/hub/treatment/` and `apps/server/src/hub/treatment/`. Fails:
-`apps/web/src/hub/queries/` against `apps/server/src/hub/saved-queries/` (a);
-the `lake-` files in `apps/server/src/hub/copies/`, beside a `hub/lake/` subject (c).
+Passes: the treatment subject on the web and on the server (`transformation` after the restructure). Fails:
+the saved queries' folder, `queries` on the web (`saved-queries` after the restructure) against `saved-queries` on the server (a);
+the server's `lake-` files of the copies, beside a lake subject of its own (c).
 
-Enforced by: dependency-cruiser for loose files under `hub/`; the rest, the reviewer, with
+Enforced by: dependency-cruiser for loose files in a folder of subjects; the rest, the reviewer, with
 [the glossary](../../docs/glossary.md) owning the words.
 
 ## R8. A catch handles the error its call documents and rethrows the rest
@@ -177,10 +177,10 @@ For each `catch`:
 - c. No branch decides by the message's text (C52): search for
   `message.includes`, `message.startsWith`, `message.match` and `.message ===`.
 
-Passes: `apps/server/src/hub/data/catalog.ts`: handles `DATABASE_UNAVAILABLE` alone, rethrows the
-rest and answers a named state. Fails: `apps/server/src/hub/treatment/sql.ts`, `tablesNamedIn`,
+Passes: `data/catalog.ts` of the server: handles `DATABASE_UNAVAILABLE` alone, rethrows the
+rest and answers a named state. Fails: the treatment's `sql.ts` on the server, `tablesNamedIn`,
 `catch { return [] }`: any error, our own defect included, becomes "the query names no table" (b);
-`apps/edge/src/hub.ts`, where every error that is not a timeout becomes `NETWORK` (a).
+`src/hub.ts` of the app dispatcher, where every error that is not a timeout becomes `NETWORK` (a).
 
 Enforced by: GritQL C53 (`scripts/conexus-code.grit`) for what it matches; whether the swallowed
 error is the documented one, the reviewer.
@@ -198,11 +198,11 @@ Google*, ch. 12.
   behaviour; a call to an inside helper is not.
 - e. Changing the production key line makes it fail (T27).
 
-Passes: `apps/server/src/hub/connectors/connection-slug.test.ts`: literal `404` and
+Passes: `connectors/connection-slug.test.ts`: literal `404` and
 `CONNECTION_NOT_FOUND` through the HTTP door. Fails:
-`apps/server/src/platform/company-postgres-port.test.ts`, which reads the server's sources and asserts
+`company-postgres-port.test.ts`, which reads the server's sources and asserts
 names are absent from them, observing no behaviour (b);
-`apps/web/src/hub/identity/components/invitations.test.tsx`, which asserts `text-danger-text` and
+`identity/components/invitations.test.tsx`, which asserts `text-danger-text` and
 `h-control-sm` in a `className` (c).
 
 Enforced by: dependency-cruiser for a; b, c and d, the reviewer, and GritQL where the configuration
@@ -219,12 +219,12 @@ SonarQube default gate (3% of duplicated lines on new code). The thermo quality 
 - c. What the tool does not see, a copy with other names: do two functions take the same steps, in the
   same order, over different tables? Yes fails.
 
-Passes: `apps/server/src/platform/retry-after.ts`: one reader of `Retry-After` for both callers.
-Fails: the hook `useMay`, identical in `connectors/utils/may.ts`, `copies/utils/member.ts`,
-`queries/utils/may.ts` and `treatment/utils/may.ts` under `apps/web/src/hub/` (b); the token renewal
+Passes: `retry-after.ts` of the server: one reader of `Retry-After` for both callers.
+Fails: the hook `useMay`, identical in `connectors/utils/may.ts`, the `member.ts` of the data screens,
+and the `utils/may.ts` of the saved queries and of the treatment, on the web (b); the token renewal
 under a database lease, written twice with the same constants and the same steps, in
-`apps/server/src/hub/connectors/tokens.ts` and
-`apps/server/src/harness/model-accounts/subscription-store.ts` (c).
+`connectors/tokens.ts` and
+`model-accounts/subscription-store.ts` (c).
 
 Enforced by: jscpd where it runs; c, the reviewer.
 
@@ -241,8 +241,8 @@ Engineering at Google*, ch. 15; Fowler, ch. 3.
 - d. Each script has a caller (a `package.json` script, a workflow or another script) and points at
   paths that exist.
 
-Passes: `apps/server/src/platform/retry-after.ts`: its one export has two production importers.
-Fails: `apps/web/src/hub/apps/components/preview/queries.ts`, `previewChanged`, called only by
+Passes: `retry-after.ts` of the server: its one export has two production importers.
+Fails: `apps/components/preview/queries.ts`, `previewChanged`, called only by
 `preview.test.tsx` (b); `knip.jsonc`, the `scripts/*.ts` entry of
 `packages/connectors`, with no reason (c). No failing example of d on
 `main` today.
@@ -262,9 +262,9 @@ Hunt and Thomas, topic 9.
 
 Passes: `scripts/emit-openapi.ts`: the OpenAPI document comes out of the Zod operations through
 `@fastify/swagger`. Fails: `apps/extraction/src/conexus_extraction/contract.py`, `TableState`,
-rewrites in Python the enum of `packages/hub-api/src/lake-run-parts.ts` (a);
-`apps/web/src/hub/connectors/components/link-dialog.tsx`, `ReconnectButton`, keeps `busy` and
+rewrites in Python the enum of `lake-run-parts.ts` of the contract package (a);
+`connectors/components/link-dialog.tsx`, `ReconnectButton`, keeps `busy` and
 `failure` in two `useState` around one call, where
-`apps/web/src/hub/copies/components/source-reconnect.tsx` uses `useMutation` (b).
+`source-reconnect.tsx` of the data screens uses `useMutation` (b).
 
 Enforced by: a generator checked in CI, for c; a and b, the reviewer, with the reference table.

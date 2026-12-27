@@ -17,8 +17,9 @@ import { transactionLock } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Credential, SealKeys } from '../../platform/seal.ts'
-import { open, seal } from '../../platform/seal.ts'
+import { seal } from '../../platform/seal.ts'
 import { openKindsOf } from './kinds.ts'
+import { credentialOf, sealContext, sealedOf } from './sealed.ts'
 import { modelAccount, modelAccountAssignee } from './tables.ts'
 
 export type Deps = {
@@ -311,44 +312,7 @@ export async function insertAccount(
   return id
 }
 
-export function sealContext(row: {
-  id: ModelAccountId | SignInId
-  companyId: CompanyId
-  personId: PersonId | null
-  kind: string
-  provider: string
-}) {
-  return {
-    purpose: 'model-account',
-    rowId: row.id,
-    companyId: row.companyId,
-    personId: row.personId,
-    kind: row.kind,
-    provider: row.provider,
-  } as const
-}
-
-const Sealed = z.object({ sealed: z.instanceof(Buffer), key_id: z.string().min(1) })
-
-/**
- * An account's sealed credential, through the one function that hands it out (Grant A); an
- * account removed meanwhile is not found.
- */
-export async function sealedOf(tx: ReadTx, id: ModelAccountId | SignInId) {
-  const result = await tx.execute(sql`select sealed, key_id from builder.sealed_of(${id})`)
-  if (result.rows[0] === undefined) throw new Failure('NOT_FOUND')
-  const found = Sealed.parse(result.rows[0])
-  return { keyId: found.key_id, blob: found.sealed }
-}
-
-/** The credential sealed in an account, opened under its seal context. */
-export async function credentialOf(
-  deps: { sealKeys: SealKeys },
-  tx: ReadTx,
-  row: Parameters<typeof sealContext>[0],
-) {
-  return open(deps.sealKeys, sealContext(row), await sealedOf(tx, row.id))
-}
+export { credentialOf, sealContext, sealedOf }
 
 /**
  * The visible account, held, and the check for its owner: a member asking for the company's, or

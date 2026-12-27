@@ -58,6 +58,8 @@ export type Session<F extends Failed> = {
   ): Promise<T | Expired | F>
   /** Ends the live token's session; the session gives no token after. */
   close(signal: AbortSignal): Promise<void>
+  /** Whether `close` was called: who keeps a session over several calls asks before the next one. */
+  closed(): boolean
 }
 
 function isGrant<F extends Failed>(value: Grant | F): value is Grant {
@@ -72,6 +74,10 @@ function isExpired<T>(value: T | Expired): value is Expired {
     value.kind === 'TOKEN_EXPIRED' &&
     'native' in value
   )
+}
+
+function tokenIn<F extends Failed>(opened: Grant | F): string | F {
+  return isGrant(opened) ? opened.token : opened
 }
 
 /** The session over a token source: `now` is the clock the margin reads. */
@@ -127,10 +133,7 @@ export function sessionOf<F extends Failed>(source: TokenSource<F>, now: () => n
   }
 
   return {
-    async token(signal) {
-      const opened = await grant(signal)
-      return isGrant(opened) ? opened.token : opened
-    },
+    token: async (signal) => tokenIn(await grant(signal)),
 
     async call(work, signal) {
       const first = await grant(signal)
@@ -151,7 +154,7 @@ export function sessionOf<F extends Failed>(source: TokenSource<F>, now: () => n
         state = { kind: 'NONE' }
       return answered
     },
-
+    closed: () => state.kind === 'CLOSED',
     async close(signal) {
       const was = state
       state = { kind: 'CLOSED' }

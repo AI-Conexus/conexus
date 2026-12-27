@@ -1,11 +1,14 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { View } from '../../connectors/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../../connectors/test-hub.tsx'
 import { MATRIZ } from '../../connectors/test-lake.tsx'
 import { copiedLake } from '../../connectors/utils/test-lake-fixtures.ts'
-import { lakeRun } from '../test-hub.tsx'
+import { catalogOf } from '../test-catalog.ts'
+import { lakeRun, lakeTable } from '../test-hub.tsx'
 
 // Card #2334, capture `r2-fonte-a-falha`: the strip at the top of a fallen source's page.
 const server = hubServer()
@@ -89,4 +92,56 @@ test('a faixa de uma ligação recusada diz a hora da recusa, não a da rodada q
   } as const
   const said = await strip({ connections: [refused], lake: copiedLake(['TGFCAB'], { tables }) })
   expect(await said.findByText(/^Matriz caiu em 30\/10 às /)).toBeTruthy()
+})
+
+const MATRIZ_OF = { id: MATRIZ.id, name: MATRIZ.name, connector: MATRIZ.connector }
+
+function tablesRead(answer: () => Response | Promise<Response>) {
+  return http.get(`*/api/companies/${COMPANY.id}/connections/:connectionId/lake-tables`, answer)
+}
+
+const UNREAD = [
+  ['a caminho', () => new Promise<Response>(() => undefined)],
+  ['que falhou', () => HttpResponse.json({}, { status: 500 })],
+] as const
+
+test.each(UNREAD)(
+  'com a leitura das tabelas %s, a cópia caída continua com o seu botão',
+  async (_, answer) => {
+    const lake = copiedLake(['TGFCAB'], { lastRun: FELL })
+    // The page's own tables are unread; the catalog, which Fontes reads, already says the fall.
+    const fallen = lakeTable({ connection: MATRIZ_OF, lastRun: FELL })
+    server.use(
+      tablesRead(answer),
+      http.get(`*/api/companies/${COMPANY.id}/lake-catalog`, () =>
+        HttpResponse.json(catalogOf({ tables: [fallen] })),
+      ),
+      ...connectionsHub(viewOf({ connections: [MATRIZ], lake })).handlers,
+    )
+    mount(pageOf(MATRIZ))
+    expect(await screen.findByRole('button', { name: 'Copiar de novo' })).toBeTruthy()
+  },
+)
+
+test('o membro com a leitura das tabelas que falhou lê a falha e tenta de novo', async () => {
+  const lake = copiedLake(['TGFCAB'])
+  const view = viewOf({ connections: [MATRIZ], mayManage: false, role: 'member', lake })
+  const failed = tablesRead(() => HttpResponse.json({}, { status: 500 }))
+  server.use(failed, ...connectionsHub(view).handlers)
+  mount(pageOf(MATRIZ))
+  // The read retries before it gives up.
+  const again = await screen.findByRole('button', { name: 'Tentar de novo' }, { timeout: 20_000 })
+  expect(again).toBeTruthy()
+})
+
+test('o membro com a leitura das tabelas a caminho vê que ainda está lendo', async () => {
+  const lake = copiedLake(['TGFCAB'])
+  const view = viewOf({ connections: [MATRIZ], mayManage: false, role: 'member', lake })
+  const pending = tablesRead(() => new Promise<Response>(() => undefined))
+  server.use(pending, ...connectionsHub(view).handlers)
+  mount(pageOf(MATRIZ))
+  await screen.findByRole('heading', { name: 'Matriz', level: 1 })
+  // Only the access panel and the facts are left beside the skeleton: no tab of an empty copy.
+  await waitFor(() => expect(document.querySelector('[data-slot=skeleton].h-32')).toBeTruthy())
+  expect(screen.queryByRole('tab')).toBeNull()
 })

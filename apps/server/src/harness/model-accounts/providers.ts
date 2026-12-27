@@ -11,7 +11,7 @@ const REGISTRY = Object.entries(PROVIDER_REGISTRY)
 const URL_TEMPLATE = /\$\{[A-Z0-9_]+\}/
 // Only the models.dev gateway resolves a provider from its key alone: Netlify's needs a site too.
 const KEY_GATEWAY = 'models.dev'
-// Mastra 1.86.0 says nothing of what a model outputs: its capabilities are attachments,
+// Mastra 1.91.0 says nothing of what a model outputs: its capabilities are attachments,
 // temperature, structured output and reasoning (`@mastra/core` `llm/model/capability-file.d.ts:1-8`).
 // So a model that draws, films, speaks, hears, embeds, ranks, guards, reads scans or talks live is
 // left out by a word of its name, as the old Hub did (Conexus OS `model-accounts.ts`, 729bdc5d); the
@@ -25,7 +25,7 @@ const NOT_CHAT = new RegExp(
     'guard|safeguard|gliguard|assguard|qwen3guard|moderation|detector',
     'ocr|paddleocr|deepseek-ocr|lightonocr|olmocr',
     'realtime|live|computer-use|deep-research|hyperresearch|gemini-omni',
-    'command-a-translate',
+    'command-a-translate|north-small-translate|olala-v1\\.0-translate',
   ].join('|')})(?=$|[-_./:@\\d])`,
   'i',
 )

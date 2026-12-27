@@ -44,6 +44,12 @@ export async function ranAt(
 ) {
   const run = await openRun(on, connection)
   await closed(on, connection, end, tables)
+  // A table is marked before the round that carries it: moving the round back moves the mark too.
+  await on.rows(
+    `update copies.lake_table set marked_at = least(marked_at, $2::timestamptz - interval '1 hour')
+     where connection_id = $1`,
+    [connection, at],
+  )
   await on.rows(
     `update copies.lake_run set started_at = $2, ended_at = $2::timestamptz + interval '2 minutes' where id = $1`,
     [run, at],
