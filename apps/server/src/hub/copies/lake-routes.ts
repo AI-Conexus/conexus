@@ -119,7 +119,7 @@ export function createLakeCopies(
     const { scope, ...found } = await connectionOf(deps, at)
     const done = await copy.set(at, edit, { found, ahead })
     // Who manages copies reads every table.
-    const source = { ...deps.source, storedColumns: ahead.columns }
+    const source = { ...deps.source, storedCounts: ahead.columns }
     return answering(done, () => lakeTablesOf({ ...deps, source }, scope, at, found, SAVED_VIEW))
   }
 

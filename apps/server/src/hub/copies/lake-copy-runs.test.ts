@@ -152,8 +152,14 @@ test('as rodadas recusam quem não é da empresa e a ligação que não existe; 
   }
 
   const bia = await on.member('Bia', 'member')
-  const [none] = await rounds(on, matriz, bia)
-  assert.deepEqual(none?.tables, [])
+  // Who reads none of its tables is told of no round and no fact of the copy.
+  assert.deepEqual(await rounds(on, matriz, bia), [])
+  const unread = await read(on, urlOf(on, matriz).replace('lake-copy/runs', 'lake-tables'), bia)
+  const told = unread.json()
+  assert.deepEqual(
+    [told.interval, told.startDate, told.next, told.nextFull, told.lastRun, told.tables],
+    [null, null, null, null, null, []],
+  )
 
   const [notas] = await on.rows(`select id from copies.lake_table where name = $1`, [NOTAS.name])
   const only = { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [notas?.id] } }

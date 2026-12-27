@@ -1,6 +1,6 @@
 import type { CompanyId, ConnectionId, LakeRun } from '@conexus/hub-api'
 import { LakeTableId, LakeTableName, LakeTablesOfConnection, SourceTableId } from '@conexus/hub-api'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, or } from 'drizzle-orm'
 import type { Database } from '../../platform/database.ts'
 import type { CopyConnection, CopySource } from '../connectors/public.ts'
 import type { TablesRead } from '../identity/public.ts'
@@ -12,6 +12,7 @@ import type { ProgressDeps, ProgressOf, Reader } from './lake-run-view.ts'
 import {
   askedFor,
   carriedTable,
+  latestRounds,
   progressOf,
   RUN_COLUMNS,
   runViewOf,
@@ -51,10 +52,21 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
       })
       .from(lakeTable)
       .where(and(eq(lakeTable.connectionId, at.connectionId), stillMarked))
+    // Only the rounds shown: a round's row holds the samples of its machine.
+    const ofConnection = tx
+      .select({ id: lakeRun.id })
+      .from(lakeRun)
+      .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
+      .orderBy(desc(lakeRun.startedAt))
+      .limit(1)
+    const ofTables = latestRounds(
+      tx,
+      tables.map((table) => table.id),
+    )
     const runs = await tx
       .select(RUN_COLUMNS)
       .from(lakeRun)
-      .where(and(eq(lakeRun.connectionId, at.connectionId), eq(lakeRun.discovery, false)))
+      .where(or(inArray(lakeRun.id, ofConnection), inArray(lakeRun.id, ofTables)))
       .orderBy(desc(lakeRun.startedAt))
     const [run] = runs
     // Each table's last round, which is not the connection's when that one was of new tables alone.
@@ -107,6 +119,16 @@ function settingsOf(row: Awaited<ReturnType<typeof stored>>, read: TablesRead, d
       tables: tables.filter((table) => readable.has(table.source)),
     },
   }
+}
+
+/**
+ * The rows the viewer is told of: who reads none of the connection's tables is told no fact of its
+ * copy, neither what it was set to nor its rounds.
+ */
+function toldTo(row: Awaited<ReturnType<typeof stored>>, read: TablesRead) {
+  const reads = row.tables.some((table) => readsTable(read, LakeTableId.parse(table.id)))
+  if (read.kind === 'ALL' || reads) return row
+  return { ...row, copy: undefined, run: undefined, lastOf: new Map<string, undefined>() }
 }
 
 function sumOf(carried: readonly { read: number; written: number }[]) {
@@ -174,15 +196,20 @@ function suggestedFor(names: Names, declaration: Listed['tables'][number]) {
 }
 
 function dictionaryView(
-  read: Awaited<ReturnType<CopySource['columns']>>,
+  read: Awaited<ReturnType<CopySource['storedCounts']>>['read'],
   { source, account }: Listed['tables'][number],
 ) {
   const answer = dictionaryAnswer(read, source)
   if (answer.kind !== 'FOUND') return { kind: answer.kind }
-  const found = { kind: answer.kind, columns: answer.columns.length }
-  if (account !== true) return found
+  // The kept dictionary answers how many columns; an account's live one, the columns themselves.
+  const { columns } = answer
+  const found = {
+    kind: answer.kind,
+    columns: typeof columns === 'number' ? columns : columns.length,
+  }
+  if (account !== true || typeof columns === 'number') return found
   const skipped = read.kind === 'READ' ? read.skipped?.get(source) : undefined
-  const names = answer.columns.map(({ name }) => name)
+  const names = columns.map(({ name }) => name)
   return { ...found, names, ...(skipped === undefined ? {} : { skipped }) }
 }
 
@@ -219,7 +246,7 @@ async function dictionaryRead(
   found: Listed,
   marked: Awaited<ReturnType<typeof stored>>['tables'],
 ) {
-  if (found.account !== true) return deps.source.storedColumns(at)
+  if (found.account !== true) return deps.source.storedCounts(at)
   return { read: await deps.source.columns(at, { marked, onlyMarked: false }), kit: null }
 }
 
@@ -240,7 +267,7 @@ export async function lakeTablesOf(
 ): Promise<LakeTablesOfConnection> {
   const { read } = viewing
   const { unavailable } = found
-  const row = await stored(deps.database, scope, at)
+  const row = toldTo(await stored(deps.database, scope, at), read)
   const { uncopyable } = found
   const empty = { ...settingsOf(row, read, uncopyable !== undefined), lastRun: null }
   const unread = { ...empty, dictionary: null }

@@ -1,15 +1,16 @@
 import type { discoverTables } from '@conexus/connectors'
 import { sourceOf, sourceServed } from '@conexus/connectors'
 import type { ConnectionId } from '@conexus/hub-api'
+import type { SQL } from 'drizzle-orm'
 import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { databaseFailure } from '../../platform/database.ts'
 import { logFailure } from '../../platform/failure.ts'
-import type { CopyColumns } from './copy-columns.ts'
+import type { CopyColumn, CopyColumns, DictionaryRead } from './copy-columns.ts'
 import { systemMessageOf } from './copy-columns.ts'
 import type { CopyAsk } from './copy-dictionary.ts'
 import { dictionaryIn, readsFor } from './copy-dictionary.ts'
 import type { Where } from './copy-source-database.ts'
-import { scopeOf } from './copy-source-database.ts'
+import { databaseColumns, scopeOf } from './copy-source-database.ts'
 import type { OpenedConnection } from './executor.ts'
 import { keyRefused } from './key-state.ts'
 import type { Deps } from './rows.ts'
@@ -137,15 +138,25 @@ export async function readSource(
 }
 
 /** What is kept of a connection's tables, and since when; nothing asks the source. */
-export async function storedDictionary(
+export async function storedDictionary(deps: Deps, at: Where) {
+  return kept(deps, at, sql<CopyColumn[] | null>`${discoveredTable.columns}`)
+}
+
+/** `storedDictionary` with each table's number of columns, counted by the database. */
+export async function storedCounts(deps: Deps, at: Where) {
+  return kept(deps, at, sql<number | null>`jsonb_array_length(${discoveredTable.columns})`)
+}
+
+async function kept<Columns>(
   deps: Deps,
   at: Where,
-): Promise<Readonly<{ read: CopyColumns; readAt: string | null }>> {
+  columnsAs: SQL<Columns | null>,
+): Promise<Readonly<{ read: DictionaryRead<Columns>; readAt: string | null }>> {
   const rows = await deps.database.read(scopeOf(at), (tx) =>
     tx
       .select({
         source: discoveredTable.source,
-        columns: discoveredTable.columns,
+        columns: columnsAs,
         readAt: discoveredTable.readAt,
         notServed: discoveredTable.notServed,
       })
@@ -165,6 +176,22 @@ export async function storedDictionary(
   )
   const missing = new Set(rows.flatMap((row) => (row.columns === null ? [row.source] : [])))
   return { read: { kind: 'READ', columns, missing }, readAt }
+}
+
+/** A connection's columns: a database's are the lake's, a kit's those of its kept dictionary. */
+export async function columnsHeld<Columns>(
+  deps: Deps,
+  at: Where,
+  dictionary: (
+    deps: Deps,
+    at: Where,
+  ) => Promise<{ read: DictionaryRead<Columns>; readAt: string | null }>,
+  readings: Readonly<{ isReading(connectionId: ConnectionId): boolean }>,
+) {
+  const database = await databaseColumns(deps, at)
+  if (database !== null) return { read: database, kit: null }
+  const { read, readAt } = await dictionary(deps, at)
+  return { read, kit: { readAt, reading: readings.isReading(at.connectionId) } }
 }
 
 /** The readings asked from a screen, one a connection at a time, in this process. */

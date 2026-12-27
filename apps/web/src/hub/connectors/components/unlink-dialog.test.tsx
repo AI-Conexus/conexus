@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { EDGE_CUT_MS, sendLink } from '../api/queries.ts'
-import { connectionsHub, mount, openIntegrations, pageOf, viewOf } from '../test-hub.tsx'
+import { connectionsHub, mount, openSources, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ } from '../test-lake.tsx'
 import { connectionOf, MERCADO_LIVRE } from '../utils/test-fixtures.ts'
 import { copiedLake, readyLake } from '../utils/test-lake-fixtures.ts'
@@ -27,7 +27,7 @@ async function openUnlink() {
 }
 
 test('sem a lista de cópias', async () => {
-  const sent = openIntegrations(
+  const sent = openSources(
     server,
     viewOf({ connections: [STORE], connectors: [MERCADO_LIVRE] }),
     undefined,
@@ -39,7 +39,7 @@ test('sem a lista de cópias', async () => {
   expect(dialog.queryByText(/cópia/)).toBeNull()
   expect(button.hasAttribute('disabled')).toBe(false)
   fireEvent.click(button)
-  expect(await screen.findByRole('heading', { name: 'Integrações' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Fontes' })).toBeTruthy()
   expect(sent.map((one) => one.method)).toEqual(['DELETE'])
 })
 
@@ -48,7 +48,7 @@ test.each(['24h', 'MANUAL'] as const)(
   'com cópia (%s) avisa que as tabelas saem',
   async (interval) => {
     const lake = copiedLake(['TGFCAB'], { interval })
-    openIntegrations(server, viewOf({ connections: [MATRIZ], lake }), undefined, pageOf(MATRIZ))
+    openSources(server, viewOf({ connections: [MATRIZ], lake }), undefined, pageOf(MATRIZ))
     const { dialog, button } = await openUnlink()
     expect(await dialog.findByText(KEYS_AND_TABLES)).toBeTruthy()
     expect(button.hasAttribute('disabled')).toBe(false)
@@ -57,7 +57,7 @@ test.each(['24h', 'MANUAL'] as const)(
 
 test('sem cópia, num sistema que copia, fala só das chaves', async () => {
   const lake = readyLake()
-  openIntegrations(server, viewOf({ connections: [MATRIZ], lake }), undefined, pageOf(MATRIZ))
+  openSources(server, viewOf({ connections: [MATRIZ], lake }), undefined, pageOf(MATRIZ))
   const { dialog, button } = await openUnlink()
   expect(await dialog.findByText(KEYS_ONLY)).toBeTruthy()
   expect(button.hasAttribute('disabled')).toBe(false)
@@ -82,7 +82,7 @@ test('enquanto a leitura não chega, o Desligar espera e o Cancelar funciona', a
 })
 
 test('com a leitura falhada, avisa das tabelas e o Desligar funciona', async () => {
-  openIntegrations(
+  openSources(
     server,
     viewOf({ connections: [MATRIZ] }),
     { lake: () => refusal('DATABASE_UNAVAILABLE') },
@@ -127,7 +127,7 @@ test('Desligar que o Hub responde depois do prazo comum do navegador volta para 
   await asked.promise
   end()
   answer.resolve()
-  expect(await screen.findByRole('heading', { name: 'Integrações' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Fontes' })).toBeTruthy()
 })
 
 test('Ligar espera a ponte além do prazo comum do navegador', async () => {

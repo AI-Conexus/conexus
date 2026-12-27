@@ -1,13 +1,15 @@
 import {
   getConnection,
   listConnections,
+  listLakeTables,
   listProjectConnections,
   ProjectConnections,
 } from '@conexus/hub-api'
+import type { Page } from 'playwright-core'
 import { ok } from './layout-harness.ts'
 import { MERCADO_LIVRE, SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
-import { connectionOf, lakeTablesPage } from './sweep-connections.ts'
+import { connectionOf, connectionPage, lakeTablesPage } from './sweep-connections.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { DEVELOPER, MEMBER, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
@@ -95,6 +97,7 @@ const CONNECTION = connectionOf({ name: 'Matriz', state: 'ACTIVE' })
 function notebook(who: typeof OWNER, mayManage: boolean, notes: (typeof NOTE)[]) {
   return {
     ...who,
+    ...connectionPage(COMPANY.id, CONNECTION),
     [`GET /api/companies/${COMPANY.id}/connections`]: ok(listConnections, {
       connectors: [SANKHYA],
       connections: [CONNECTION],
@@ -104,8 +107,13 @@ function notebook(who: typeof OWNER, mayManage: boolean, notes: (typeof NOTE)[])
       connection: CONNECTION,
       notes,
     }),
-    ...lakeTablesPage(COMPANY.id, CONNECTION),
+    [`GET /api/companies/${COMPANY.id}/lake-tables`]: ok(listLakeTables, []),
   }
+}
+
+/** The Caderno is under the connection's page's Acesso. */
+async function openAccess(page: Page) {
+  await page.getByRole('tab', { name: 'Acesso' }).click()
 }
 
 // The screens step 20 brings: the Projeto's Integrações with its Liberar, and the Caderno of a connection.
@@ -170,7 +178,7 @@ export const PROJECT_INTEGRATIONS_STATES: State[] = [
       }),
       ...lakeTablesPage(COMPANY.id, BROKEN),
     },
-    settle: (p) => waitFor(p, 'Conectar de novo em Integrações da empresa'),
+    settle: (p) => waitFor(p, 'Conectar de novo em Dados > Fontes'),
   },
   {
     name: 'Integrações do Projeto, o desenvolvedor lê quem libera',
@@ -186,29 +194,39 @@ export const PROJECT_INTEGRATIONS_STATES: State[] = [
   },
   {
     name: 'A ligação com o Caderno da dona',
-    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/data/sources/${CONNECTION.id}`,
     replies: notebook(OWNER, true, [NOTE]),
-    settle: (p) => waitFor(p, 'Vendedor do pedido'),
+    settle: async (p) => {
+      await openAccess(p)
+      await waitFor(p, 'Vendedor do pedido')
+    },
   },
   {
     name: 'A ligação com a confirmação de Apagar',
-    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/data/sources/${CONNECTION.id}`,
     replies: notebook(OWNER, true, [NOTE]),
     settle: async (p) => {
+      await openAccess(p)
       await p.getByRole('button', { name: 'Apagar: Vendedor do pedido' }).click()
       await waitFor(p, 'Quem conversa deixa de usar essa anotação. Ela pode ser anotada de novo.')
     },
   },
   {
     name: 'A ligação com o Caderno vazio',
-    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/data/sources/${CONNECTION.id}`,
     replies: notebook(OWNER, true, []),
-    settle: (p) => waitFor(p, 'Nada anotado nesta ligação ainda.'),
+    settle: async (p) => {
+      await openAccess(p)
+      await waitFor(p, 'Nada anotado nesta ligação ainda.')
+    },
   },
   {
     name: 'A ligação com o Caderno do membro',
-    path: `/${COMPANY.nickname}/integrations/${CONNECTION.id}`,
+    path: `/${COMPANY.nickname}/data/sources/${CONNECTION.id}`,
     replies: notebook(MEMBER, false, [NOTE]),
-    settle: (p) => waitFor(p, 'Vendedor do pedido'),
+    settle: async (p) => {
+      await openAccess(p)
+      await waitFor(p, 'Vendedor do pedido')
+    },
   },
 ]
