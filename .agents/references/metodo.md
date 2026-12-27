@@ -766,3 +766,11 @@ Asked on 2026-12-26 to approve this change to the design guide and the merge of 
 This record states the consequence. V5 lets ipê mark what is on, where the person is and how far the data has come, with at most 2% of a desktop screen at rest. V58 adds the table row (`row-table`, 40px) and the dense row (`row-dense`, 28px), each 44px on touch.
 
 Documents only: `docs/guides/design.md`. The pieces and tokens that follow these rules are in pull request #2458.
+
+## Method change: the guides name Fontes where the company links its systems (card #2445)
+
+Pull request #2456 moves linking from Configurações' Integrações to Dados, Fontes. The web guide's rule W32 and the connector guide still sent the reader to Integrações. Asked whether he approves the text of the Execuções screen and authorizes the correction of these two guides, to merge after #2456, the founder answered on 2026-12-26: "Sim".
+
+This record states the consequence, with no new rule. The Projeto's own Integrações and the provider's return address `/integrations/return` stay.
+
+Documents only: `docs/guides/web.md` drops the Integrações line from W32, and the connector guide's two steps say Dados, Fontes. To merge after #2456.
