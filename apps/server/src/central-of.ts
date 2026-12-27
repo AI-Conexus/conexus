@@ -1,7 +1,7 @@
-import { createLakes } from './hub/lake/public.ts'
-import { deleteCompanyTreatments } from './hub/treatment/public.ts'
 import type { CloudflareBridges } from './infra/cloudflare/cloudflare-bridges.ts'
 import { bridgesOutside } from './modules/connectors/index.ts'
+import { createLakes } from './modules/lakehouse/provisioning/index.ts'
+import { deleteCompanyTreatments } from './modules/lakehouse/transformation/index.ts'
 import { createOperations } from './platform/operations/index.ts'
 
 /** The Operations Central, and the lakes it frees with a client's database (card L.13). */

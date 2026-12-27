@@ -12,7 +12,7 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
 })
 
-const SERVER = 'apps/server/src/hub/copies/public.ts'
+const SERVER = 'apps/server/src/modules/lakehouse/ingestion/index.ts'
 const CLEAN: Record<string, string> = {
   'AGENTS.md': 'Instructions.\n',
   'docs/guides/code.md': described('- **C1.** A rule.\n'),
@@ -64,7 +64,7 @@ test('recusa path-missing: um sufixo que não começa numa pasta', () => {
 test('aceita o caminho que termina num arquivo, com ou sem pasta de cima e com linhas', () => {
   const run = check({
     'AGENTS.md':
-      'See `copies/public.ts:12-20,30`, `hub/copies/public.ts` and `docs/guides/code.md`.\n',
+      'See `ingestion/index.ts:12-20,30`, `modules/lakehouse/ingestion/index.ts` and `docs/guides/code.md`.\n',
   })
   assert.equal(run.status, 0, run.stderr)
 })
@@ -72,7 +72,7 @@ test('aceita o caminho que termina num arquivo, com ou sem pasta de cima e com l
 test('aceita o caminho relativo ao documento que chega a um arquivo', () => {
   const run = check({
     'docs/guides/code.md': described(
-      '- **C1.** A rule, see `../../apps/server/src/hub/copies/public.ts`.\n',
+      '- **C1.** A rule, see `../../apps/server/src/modules/lakehouse/ingestion/index.ts`.\n',
     ),
   })
   assert.equal(run.status, 0, run.stderr)
@@ -122,8 +122,8 @@ test('recusa path-missing: no documento de um pacote, a pasta de outro pacote n�
 test('aceita a pasta que existe, a rota, o pacote e a construção', () => {
   const run = check({
     'AGENTS.md':
-      'See `hub/copies/`, `apps/server/src`, `/apps/open`, `@conexus/contracts`, `apps/web/dist` and `origin/main`.\n',
-    'apps/server/AGENTS.md': 'See `hub/copies/` and `apps/server/src/hub/`.\n',
+      'See `modules/lakehouse/ingestion/`, `apps/server/src`, `/apps/open`, `@conexus/contracts`, `apps/web/dist` and `origin/main`.\n',
+    'apps/server/AGENTS.md': 'See `modules/lakehouse/ingestion/` and `apps/server/src/hub/`.\n',
   })
   assert.equal(run.status, 0, run.stderr)
 })

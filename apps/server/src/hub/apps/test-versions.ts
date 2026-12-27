@@ -13,10 +13,10 @@ import {
   RunId,
 } from '@conexus/contracts'
 import { z } from 'zod'
+import { copyOf, tableOf } from '../../modules/lakehouse/ingestion/test-lake-tables.ts'
 import { memberOn, plantCompany } from '../../platform/identity/test-library.ts'
 import type { Hub, Person } from '../../testing/test-hub.ts'
 import { ANA_OWNER, BRUNO, call, hubWithLog, personOn, post } from '../../testing/test-hub.ts'
-import { copyOf, tableOf } from '../copies/test-lake-tables.ts'
 import { queryAsLogin } from './postgres/test-app-logins.ts'
 import { createCompanyDatabase } from './postgres/test-company-postgres.ts'
 

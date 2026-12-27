@@ -11,7 +11,7 @@ after(removeChecked)
 
 const GENERATOR = resolve(import.meta.dirname, 'knowledge-index.ts')
 const PAGE = 'knowledge/data/lake.md'
-const CODE = 'apps/server/src/hub/lake/'
+const CODE = 'apps/server/src/modules/lakehouse/provisioning/'
 
 function page(body = '# Lake\n'): string {
   const fields = [
@@ -27,7 +27,7 @@ const TREE: Record<string, string> = {
   ...STACK_TREE,
   'docs/reference/stack.md': stack('fastify', 'yaml', ...OTHER),
   'apps/c/package.json': JSON.stringify({ name: '@conexus/c' }),
-  [`${CODE}public.ts`]: '',
+  [`${CODE}index.ts`]: '',
   [PAGE]: page(),
   'site/published.json': '[]',
 }
@@ -53,7 +53,7 @@ const COVERS = `pages covering changed files: ${PAGE} (${CODE})`
 
 test('com --base, nomeia a página que cobre um arquivo mudado e não reprova', () => {
   const dir = committed()
-  writeFileSync(join(dir, CODE, 'public.ts'), 'changed\n')
+  writeFileSync(join(dir, CODE, 'index.ts'), 'changed\n')
   writeFileSync(join(dir, CODE, 'other.ts'), 'new\n')
   git(dir, 'add', '-A')
   git(dir, 'commit', '-qm', 'change')
@@ -71,7 +71,7 @@ test('com --base, um arquivo que sai da pasta coberta conta pelo caminho de onde
   git(dir, 'add', '-A')
   git(dir, 'commit', '-qm', 'kept')
   git(dir, 'tag', '-f', 'base')
-  git(dir, 'mv', `${CODE}public.ts`, 'apps/server/moved.ts')
+  git(dir, 'mv', `${CODE}index.ts`, 'apps/server/moved.ts')
   git(dir, 'commit', '-qm', 'move')
   const run = checkTree(dir, '--base', 'base')
   assert.equal(run.status, 0, run.stderr)
@@ -117,17 +117,17 @@ function warning(files: string): string {
 test('com --base, tocar o code sem mudar a página avisa uma vez, com cada arquivo da pasta e nenhum de fora', () => {
   assert.deepEqual(
     warningsAfter({
-      [`${CODE}public.ts`]: 'changed\n',
+      [`${CODE}index.ts`]: 'changed\n',
       [`${CODE}other.ts`]: 'new\n',
       'apps/c/outside.ts': 'new\n',
     }),
-    [warning(`${CODE}other.ts, ${CODE}public.ts`)],
+    [warning(`${CODE}index.ts, ${CODE}other.ts`)],
   )
 })
 
 test('com --base, tocar o code e mudar a página no mesmo diff não avisa', () => {
   assert.deepEqual(
-    warningsAfter({ [`${CODE}public.ts`]: 'changed\n', [PAGE]: page('# Lake, changed\n') }),
+    warningsAfter({ [`${CODE}index.ts`]: 'changed\n', [PAGE]: page('# Lake, changed\n') }),
     [],
   )
 })

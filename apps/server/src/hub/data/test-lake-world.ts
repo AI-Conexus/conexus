@@ -8,11 +8,11 @@ import { probing } from '../../infra/aws/test-aws-reads.ts'
 import { awsAt } from '../../infra/aws/test-aws-wire.ts'
 import { principalFor } from '../../modules/access/index.ts'
 import { grantsOf, NO_LAKE } from '../../modules/access/test-grants.ts'
+import { NOTAS, PARCEIROS } from '../../modules/lakehouse/ingestion/test-lake-copy.ts'
+import { OF_NOTAS, treatmentOn } from '../../modules/lakehouse/transformation/test-treatment.ts'
 import { groupsOf } from '../../platform/identity/test-teams.ts'
 import type { Person } from '../../testing/test-hub.ts'
 import { personOn } from '../../testing/test-hub.ts'
-import { NOTAS, PARCEIROS } from '../copies/test-lake-copy.ts'
-import { OF_NOTAS, treatmentOn } from '../treatment/test-treatment.ts'
 
 /**
  * Empresa Teste with a lake the Hub reads: two copied tables of a closed round, one more marked and

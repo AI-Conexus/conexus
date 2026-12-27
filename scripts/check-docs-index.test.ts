@@ -99,7 +99,7 @@ test('um assunto sem página entra na lista e sai quando a página o cobre', () 
     'package.json': JSON.stringify({ name: 'raiz' }),
     'pnpm-workspace.yaml': 'packages:\n  - apps/*\n  - packages/*\n',
     'apps/server/package.json': JSON.stringify({ name: '@conexus/server' }),
-    'apps/server/src/hub/lake/public.ts': '',
+    'apps/server/src/modules/lakehouse/provisioning/index.ts': '',
     'apps/server/src/hub/data/public.ts': '',
     'apps/web/src/hub/data/api/queries.ts': '',
     'packages/kit/package.json': JSON.stringify({ name: '@conexus/kit' }),
@@ -113,10 +113,10 @@ test('um assunto sem página entra na lista e sai quando a página o cobre', () 
   }
   assert.equal(
     missing(tree),
-    '\n- apps/server/src/hub/data\n- apps/server/src/hub/lake\n- apps/web/src/hub/data\n- @conexus/kit\n- @conexus/server\n',
+    '\n- apps/server/src/hub/data\n- apps/server/src/modules/lakehouse/provisioning\n- apps/web/src/hub/data\n- @conexus/kit\n- @conexus/server\n',
   )
   const covering = page({
-    code: 'code: [apps/server/src/hub/lake/public.ts, apps/web/src/hub, packages/kit/]',
+    code: 'code: [apps/server/src/modules/lakehouse/provisioning/index.ts, apps/web/src/hub, packages/kit/]',
   })
   assert.equal(missing({ ...tree, [PAGE]: covering }), '\n- apps/server/src/hub/data\n')
 })

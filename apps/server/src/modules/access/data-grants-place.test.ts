@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { moveOn } from '../../hub/treatment/test-table-move.ts'
 import { codeOf } from '../../platform/identity/test-library.ts'
 import { call } from '../../testing/test-hub.ts'
+import { moveOn } from '../lakehouse/transformation/test-table-move.ts'
 
 // What a lake write says its author had open (card #2429): one place, and only while it is the same.
 

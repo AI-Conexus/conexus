@@ -1025,7 +1025,7 @@ changes, reread the line it names.
   ParallelCluster 3.16.3 removes only its own files (`pcluster/models/cluster.py:408-410`), and SAM
   CLI 1.174.0 passes `--on-failure DELETE` (`samcli/lib/deploy/deployer.py:906-913`).
 - **Hand-made piece.** `leftover` of `LakeStacks` (`bucketMayBeLeft` and `clearLeftover` in
-  `apps/server/src/infra/aws/aws.ts`), which `failure` in `apps/server/src/hub/lake/lake.ts` calls
+  `apps/server/src/infra/aws/aws.ts`), which `failure` in `apps/server/src/modules/lakehouse/provisioning/lake.ts` calls
   after it reads the first failed event. It reads the stack's `DescribeStackEvents` by its id: no
   bucket event, or a `CREATE_COMPLETE` with `DELETE_COMPLETE` the newest, means nothing is left;
   anything else, a `CREATE_FAILED` included, searches. The search is `GetTableBucket`,
@@ -1377,16 +1377,16 @@ reference tool checks a read against its documentation.
   The eight systems the study of the clock read keep the schedule in their own control plane, not in
   a cloud scheduler. SSM `PutParameter` answers at most 3 writes a second by default (the study of
   the start).
-- **Hand-made piece.** `iniciarRodada` in `apps/server/src/hub/copies/lake-run.ts` is the one door the
+- **Hand-made piece.** `iniciarRodada` in `apps/server/src/modules/lakehouse/ingestion/lake-run.ts` is the one door the
   clock, "Rodar agora" and "Ler de novo desde a data" all call. It sweeps the connection's open
-  rounds (`lake-sweep.ts`, over `hub/runs/sweep.ts`), opens the round (the open-round index refuses a second one), then
+  rounds (`lake-sweep.ts`, over `modules/lakehouse/orchestration/sweep.ts`), opens the round (the open-round index refuses a second one), then
   queues the start: one start at a time, at most 3 `PutParameter` a second, then `RunTask` with
-  `clientToken` `<round>-<attempt>` and the machine size by `overrides`. `hub/copies/lake-clock.ts` says only
+  `clientToken` `<round>-<attempt>` and the machine size by `overrides`. `modules/lakehouse/ingestion/lake-clock.ts` says only
   when: `copies.lake_copy.next_due_at`, whole intervals from the copy's birth minute in São Paulo
   time, written in the save's transaction; one timer until the earliest; and the due time moved in the
   transaction that opens the round. `MANUAL` holds no time. At a normal stop the Hub waits for the
   starts in hand. The start line and the machine sizes have one owner each in `lake-run.ts`; the `RunTask` token
-  (`hub/runs/launch.ts`) and a round's 48 hours (`hub/runs/sweep.ts`) are the copy's and the
+  (`modules/lakehouse/orchestration/launch.ts`) and a round's 48 hours (`modules/lakehouse/orchestration/sweep.ts`) are the copy's and the
   treatment's alike.
 - **Why.** The libraries have no start order and no rate keeper, and Mastra's schedule cannot be
   claimed in the transaction that opens the round: its row is in another database. Ten starts in a
@@ -1414,7 +1414,7 @@ reference tool checks a read against its documentation.
   exits (`apps/extraction/src/conexus_extraction/entry.py`, `_put`); its address comes in the spec
   (`resultObject`). `lake-queue.ts` reads the queue only while a round is open and, for each `STOPPED`,
   reads that object and closes the round through `closeLakeRun` in `lake-close.ts` (`stoppedEnd`,
-  by `resultLeft` of `hub/runs/sweep.ts`, which the treatment's `closedIn` closes by too): the
+  by `resultLeft` of `modules/lakehouse/orchestration/sweep.ts`, which the treatment's `closedIn` closes by too): the
   result when there is one, unless it says complete and the container did not exit 0; lost when there
   is none, or interrupted when the Hub stopped the task. The message leaves the queue after the close is
   written. `UPDATE ... WHERE ended_at IS NULL` keeps the first close the only one, so a repeated `STOPPED`

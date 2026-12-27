@@ -2,12 +2,18 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { SourceTableId } from '@conexus/contracts'
-import { DAILY, finished, lakeCopyOn, NOTAS, runsOf } from '../../hub/copies/test-lake-copy.ts'
-import { discovering } from '../../hub/copies/test-lake-database.ts'
-import { moveOn } from '../../hub/treatment/test-table-move.ts'
 import { codeOf } from '../../platform/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import { call } from '../../testing/test-hub.ts'
+import {
+  DAILY,
+  finished,
+  lakeCopyOn,
+  NOTAS,
+  runsOf,
+} from '../lakehouse/ingestion/test-lake-copy.ts'
+import { discovering } from '../lakehouse/ingestion/test-lake-database.ts'
+import { moveOn } from '../lakehouse/transformation/test-table-move.ts'
 import { appCalls } from './test-app-calls.ts'
 import {
   completeOf,

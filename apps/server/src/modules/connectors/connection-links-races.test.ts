@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { demote, revokedMidway } from '../../platform/identity/test-races.ts'
+import { queued } from '../../testing/test-database.ts'
+import { call } from '../../testing/test-hub.ts'
 import {
   counts,
   DAILY,
@@ -7,11 +11,7 @@ import {
   finished,
   lakeCopyOn,
   NOTAS,
-} from '../../hub/copies/test-lake-copy.ts'
-import { codeOf } from '../../platform/identity/test-library.ts'
-import { demote, revokedMidway } from '../../platform/identity/test-races.ts'
-import { queued } from '../../testing/test-database.ts'
-import { call } from '../../testing/test-hub.ts'
+} from '../lakehouse/ingestion/test-lake-copy.ts'
 
 test('remover uma ligação com o papel tirado no meio: a retirada espera o passo em curso e nada mais sai do lago; tirado antes, 404, a cópia fica e o provedor não é chamado', async (t) => {
   const on = await lakeCopyOn(t)

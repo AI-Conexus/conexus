@@ -143,8 +143,8 @@ Consultas keeps a query by name (`hub/saved-queries`); its owner may share it wi
 | Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
 | Consultas | [`apps/web/src/hub/queries`](../../apps/web/src/hub/queries/), [`lake-read.ts`](../../apps/web/src/platform/lake-read.ts) |
 | App data: reads, reach, publication plan | [`hub/apps`](../../apps/server/src/hub/apps/) |
-| Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/hub/copies/lake-list.ts), [`lake-view.ts`](../../apps/server/src/hub/copies/lake-view.ts) |
-| A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/hub/copies/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts) |
+| Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-list.ts), [`lake-view.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-view.ts) |
+| A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-close.ts) |
 
 ## What exists today
 

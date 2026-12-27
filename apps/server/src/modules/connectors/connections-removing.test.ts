@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
-import type { LakeCopyOn } from '../../hub/copies/test-lake-copy.ts'
+import { codeOf } from '../../platform/identity/test-library.ts'
+import { TEST_ORIGIN } from '../../testing/test-database.ts'
+import { call } from '../../testing/test-hub.ts'
+import { until } from '../../testing/test-until.ts'
+import type { LakeCopyOn } from '../lakehouse/ingestion/test-lake-copy.ts'
 import {
   DAILY,
   EXCLUIDAS,
@@ -12,11 +16,7 @@ import {
   nextDueOf,
   PARCEIROS,
   runsOf,
-} from '../../hub/copies/test-lake-copy.ts'
-import { codeOf } from '../../platform/identity/test-library.ts'
-import { TEST_ORIGIN } from '../../testing/test-database.ts'
-import { call } from '../../testing/test-hub.ts'
-import { until } from '../../testing/test-until.ts'
+} from '../lakehouse/ingestion/test-lake-copy.ts'
 import { testOf } from './test-connections.ts'
 
 const MANY = 300

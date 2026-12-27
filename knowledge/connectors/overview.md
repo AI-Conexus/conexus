@@ -59,7 +59,7 @@ Sankhya's [probes](../../packages/connectors/src/sankhya/copy-engine.ts) name SQ
 older than 12c.
 
 On a source it does not serve, the Hub
-[lists only the tables marked before](../../apps/server/src/hub/copies/lake-view.ts), with the
+[lists only the tables marked before](../../apps/server/src/modules/lakehouse/ingestion/lake-view.ts), with the
 reason, refuses a new mark with `COPY_SOURCE_NOT_SERVED` before it touches the database or AWS, and
 closes a round with that code, with no task and no retry. Unmarking every table ends the rounds.
 
@@ -84,7 +84,7 @@ whose task holds an access key of one hour.
 With the key refused, the copy asks nothing of the source: the round ends
 `COPY_SOURCE_NEEDS_REAUTH` with no machine, until someone connects it again. A database connected
 again while a round is open is read when that round ends, whoever ends it
-([`lake-proof.ts`](../../apps/server/src/hub/copies/lake-proof.ts)).
+([`lake-proof.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-proof.ts)).
 
 A connection that works again starts its copy at once. The screens read one table from state to
 action, [`connection-standing.ts`](../../apps/web/src/hub/connectors/utils/connection-standing.ts):
@@ -97,7 +97,7 @@ not of a later round that only recorded it.
 A disconnection outlasts one request when a copy holds many tables, so it is a state of the
 connection, `REMOVING`, which no other write replaces.
 [`unlink`](../../apps/server/src/modules/connectors/connections.ts) sets it first, then
-[drops each copied table and deletes its row](../../apps/server/src/hub/copies/lake-leave.ts) in a
+[drops each copied table and deletes its row](../../apps/server/src/modules/lakehouse/ingestion/lake-leave.ts) in a
 commit of its own that holds the asker's role, and deletes the connection's row last. A disconnection that stops midway leaves
 the connection `REMOVING`, and Desligar again does only what is left. The Hub goes on after the
 browser gives up, and the screens reread the connection until it is gone.

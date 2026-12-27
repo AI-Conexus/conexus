@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { LakeHub } from '../../hub/lake/test-lake.ts'
+import type { LakeHub } from '../../modules/lakehouse/provisioning/test-lake.ts'
 import {
   createLake,
   lakeIn,
@@ -9,7 +9,7 @@ import {
   readyLake,
   rowOf,
   stackOf,
-} from '../../hub/lake/test-lake.ts'
+} from '../../modules/lakehouse/provisioning/test-lake.ts'
 import type { Hub, Person } from '../../testing/test-hub.ts'
 import { call } from '../../testing/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'

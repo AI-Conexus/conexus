@@ -4,8 +4,8 @@ description: What a copy does with a marked table its source's dictionary lacks,
 packages:
   - "@conexus/server"
 code:
-  - apps/server/src/hub/copies/lake-spec.ts
-  - apps/server/src/hub/copies/lake-counted.ts
+  - apps/server/src/modules/lakehouse/ingestion/lake-spec.ts
+  - apps/server/src/modules/lakehouse/ingestion/lake-counted.ts
   - apps/server/src/modules/connectors/copy-columns.ts
 ---
 
@@ -41,9 +41,9 @@ last start kept.
 | What | Code |
 | --- | --- |
 | Found and missing, as the Hub reads the dictionary | [`copy-columns.ts`](../../apps/server/src/modules/connectors/copy-columns.ts) |
-| The state and the round's plan | [`lake-spec.ts`](../../apps/server/src/hub/copies/lake-spec.ts) |
-| What a close writes on each table, `RETURNED` and the size included | [`lake-counted.ts`](../../apps/server/src/hub/copies/lake-counted.ts) |
-| What Dados is told | [`lake-list.ts`](../../apps/server/src/hub/copies/lake-list.ts) |
+| The state and the round's plan | [`lake-spec.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-spec.ts) |
+| What a close writes on each table, `RETURNED` and the size included | [`lake-counted.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-counted.ts) |
+| What Dados is told | [`lake-list.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-list.ts) |
 
 ## What exists today
 
@@ -55,7 +55,7 @@ table goes missing.
 
 Test through the copy's routes with the Sankhya double, whose `POST /__teste/dicionario/<TABLE>`
 takes a table out of its dictionary and puts it back
-([`lake-missing.test.ts`](../../apps/server/src/hub/copies/lake-missing.test.ts)).
+([`lake-missing.test.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-missing.test.ts)).
 
 ## Decisions and rules
 

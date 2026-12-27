@@ -146,8 +146,8 @@ and tests, and a `public.ts` with what others may use. The import law is
 [web W1](guides/web.md) [0088]. A new one follows
 [adding a subject](how-to/add-a-subject.md). `conexus-hq` is historic [0003].
 
-**Other subjects.** `hub/copies` copies to the lake [0070];
-`hub/treatment` treats the copies; `hub/runs` starts and sweeps both rounds
+**Other subjects.** `modules/lakehouse/ingestion` copies to the lake [0070];
+`modules/lakehouse/transformation` treats the copies; `modules/lakehouse/orchestration` starts and sweeps both rounds
 ([the lakehouse](../knowledge/lakehouse/overview.md)).
 `hub/ontology` is tables and a contract. Audit: `platform/audit`; saved queries: `hub/saved-queries`. `platform/notifications` sends bell and e-mails,
 `platform/operations` keeps the Central's clients, `platform/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](../knowledge/apps/app-package.md), [authoring](../knowledge/apps/app-authoring.md),
@@ -218,7 +218,7 @@ each person; the credential is sealed with the installation key and opened only 
 program, for one attempt, by Mastra's processors.
 
 **Work that runs alone.** Scheduled work is rows of Mastra's `mastra.schedules`: the daily trace
-prune. The Sync's copies have the Hub's own clock in `hub/copies`, with each next
+prune. The Sync's copies have the Hub's own clock in `modules/lakehouse/ingestion`, with each next
 time in its row. A single owner follows [data D25](guides/data.md), as in a
 copy's run and a model account's refresh. Basis: implemented so; Redis serves
 a scale that does not exist. Lake copies end by a queue, with no lease [0076]. Sessions,

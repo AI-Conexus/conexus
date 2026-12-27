@@ -32,7 +32,7 @@ const STANDS_ALONE = 'connector-sdk-stands-alone'
 /** [rule, planted file, what it imports] */
 const REFUSED: [string, string, string][] = [
   [EXECUTOR_ONLY, 'apps/web/src/hub/a/core.ts', CORE],
-  [EXECUTOR_ONLY, 'apps/server/src/hub/copies/core.ts', CORE],
+  [EXECUTOR_ONLY, 'apps/server/src/modules/lakehouse/ingestion/core.ts', CORE],
   ['app-reads-only-the-kit-calls', 'packages/app-sdk/src/core.ts', CORE],
   ['app-reads-kit-types-only', 'packages/app-sdk/src/core.ts', CORE],
   [

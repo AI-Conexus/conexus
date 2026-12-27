@@ -16,9 +16,9 @@ import {
   mercadoLivreServed,
   testOf,
 } from '../../modules/connectors/test-connections.ts'
+import { copiedTablesOf, lakeOf } from '../../modules/lakehouse/ingestion/index.ts'
+import { tablesNamedIn } from '../../modules/lakehouse/transformation/index.ts'
 import { personOf } from '../../platform/identity/index.ts'
-import { copiedTablesOf, lakeOf } from '../copies/public.ts'
-import { tablesNamedIn } from '../treatment/public.ts'
 import type { DataDeps } from './public.ts'
 import { recordedData, sourcesFor } from './recorded.ts'
 import type { RolesWorld } from './test-company.ts'

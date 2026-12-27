@@ -136,7 +136,7 @@ imports that entry only in [`mastra/`](../../apps/server/src/modules/agents/mast
 | The instance, storage, logger, models, Studio and the retention workflow | [`apps/server/src/modules/agents/mastra/`](../../apps/server/src/modules/agents/mastra/) |
 | The wiring and lifecycle | [`conversations-of.ts`](../../apps/server/src/conversations-of.ts) |
 | Whose conversation it is | [`modules/agents/conversations`](../../apps/server/src/modules/agents/conversations/) |
-| The copy clock | [`lake-clock.ts`](../../apps/server/src/hub/copies/lake-clock.ts) |
+| The copy clock | [`lake-clock.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-clock.ts) |
 | The agent's package | [`packages/agents/`](../../packages/agents/) |
 
 ## What exists today

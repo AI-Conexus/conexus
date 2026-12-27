@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EARLIER_TEMPLATE } from '../copies/test-lake-copy.ts'
+import { EARLIER_TEMPLATE } from '../../modules/lakehouse/ingestion/test-lake-copy.ts'
 import { lakeReadingOn } from './test-lake-world.ts'
 
 const PARCEIROS = { kind: 'TABLE', table: 'bronze.sankhya__parceiros' } as const

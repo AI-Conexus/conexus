@@ -18,13 +18,10 @@ import {
   neonTransport,
   versionNumbersOf,
 } from './hub/apps/public.ts'
-import { copiedColumns, discoveryOf, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
 import { createProjects } from './hub/projects/public.ts'
-import type { StartClock } from './hub/runs/public.ts'
 import { savedQueriesOf } from './hub/saved-queries/public.ts'
-import { copiesReadsOf, createTreatment, lakeNamesOf } from './hub/treatment/public.ts'
 import type { CopyQueue, CopyTasks, LakeReads, LakeStacks, LakeTables } from './infra/aws/aws.ts'
 import { createAws, subjectPortsOf } from './infra/aws/aws.ts'
 import type { CloudflareApps } from './infra/cloudflare/cloudflare.ts'
@@ -60,6 +57,18 @@ import { createModelAccounts, signInFlows } from './modules/agents/model-account
 import { createNetwork } from './modules/agents/network/index.ts'
 import type { Connectors, ConnectorTuning } from './modules/connectors/index.ts'
 import { createConnectors } from './modules/connectors/index.ts'
+import {
+  copiedColumns,
+  discoveryOf,
+  lakeCopiesOf,
+  markedTablesOf,
+} from './modules/lakehouse/ingestion/index.ts'
+import type { StartClock } from './modules/lakehouse/orchestration/index.ts'
+import {
+  copiesReadsOf,
+  createTreatment,
+  lakeNamesOf,
+} from './modules/lakehouse/transformation/index.ts'
 import { createAudit } from './platform/audit/index.ts'
 import type { Identity } from './platform/identity/index.ts'
 import { createIdentity } from './platform/identity/index.ts'

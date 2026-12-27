@@ -7,10 +7,10 @@ packages:
   - "@conexus/tap"
   - "@conexus/infra-aws"
 code:
-  - apps/server/src/hub/copies/
-  - apps/server/src/hub/runs/
-  - apps/server/src/hub/lake/
-  - apps/server/src/hub/treatment/
+  - apps/server/src/modules/lakehouse/ingestion/
+  - apps/server/src/modules/lakehouse/orchestration/
+  - apps/server/src/modules/lakehouse/provisioning/
+  - apps/server/src/modules/lakehouse/transformation/
   - apps/server/src/infra/aws/aws-copy.ts
   - apps/server/src/infra/aws/aws-session.ts
   - apps/server/src/infra/aws/lake-areas.ts
@@ -55,17 +55,17 @@ flowchart LR
 
 | Piece | What it does | Code |
 | --- | --- | --- |
-| Lake | One CloudFormation stack per company: a table bucket, four namespaces, a writer, a treater and a reader role, and Athena workgroups. An operator creates and deletes it from the Central | [`hub/lake`](../../apps/server/src/hub/lake/), [`infra/aws/lib/lake.ts`](../../infra/aws/lib/lake.ts) |
-| Copy | A person with `manageCopies` marks a connection's tables, an interval and a start date | [`hub/copies`](../../apps/server/src/hub/copies/) |
-| Clock | Each non-`MANUAL` copy keeps its next time, [whole read](passes.md) and [retry](passes.md) in its row, held during a new-table round; a miss gives one late round | [`lake-clock.ts`](../../apps/server/src/hub/copies/lake-clock.ts) |
-| Round | One `lake_run` row per run, at most one open per connection; the Hub starts the task and keeps its ARN | [`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts), [`hub/runs`](../../apps/server/src/hub/runs/) |
+| Lake | One CloudFormation stack per company: a table bucket, four namespaces, a writer, a treater and a reader role, and Athena workgroups. An operator creates and deletes it from the Central | [`modules/lakehouse/provisioning`](../../apps/server/src/modules/lakehouse/provisioning/), [`infra/aws/lib/lake.ts`](../../infra/aws/lib/lake.ts) |
+| Copy | A person with `manageCopies` marks a connection's tables, an interval and a start date | [`modules/lakehouse/ingestion`](../../apps/server/src/modules/lakehouse/ingestion/) |
+| Clock | Each non-`MANUAL` copy keeps its next time, [whole read](passes.md) and [retry](passes.md) in its row, held during a new-table round; a miss gives one late round | [`lake-clock.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-clock.ts) |
+| Round | One `lake_run` row per run, at most one open per connection; the Hub starts the task and keeps its ARN | [`lake-run.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-run.ts), [`modules/lakehouse/orchestration`](../../apps/server/src/modules/lakehouse/orchestration/) |
 | Task | The `conexus-copia` task family; its image's entrypoint `conexus-copy` reads its parameter, runs Meltano, refreshes `bronze`, writes a result | [`entry.py`](../../apps/extraction/src/conexus_extraction/entry.py), [`Dockerfile`](../../apps/extraction/Dockerfile) |
 | Tap | A Singer tap in TypeScript over `@conexus/connectors` | [`apps/extraction/tap`](../../apps/extraction/tap/) |
 | Target | A Singer target on singer-sdk that appends to `raw` through PyIceberg and the `S3 Tables` REST catalog | [`target.py`](../../apps/extraction/src/conexus_extraction/target.py) |
 | Updater | Brings `bronze` up to `raw`, round by round, with Athena `MERGE` | [`update.py`](../../apps/extraction/src/conexus_extraction/update.py) |
-| End of a task | An EventBridge rule sends each `STOPPED` task to an SQS queue; the Hub reads it only while a round is open | [`infra/aws/lib/copy.ts`](../../infra/aws/lib/copy.ts), [`lake-queue.ts`](../../apps/server/src/hub/copies/lake-queue.ts) |
-| Sweep | Closes a round whose task was lost or ran past 48 hours | [`lake-sweep.ts`](../../apps/server/src/hub/copies/lake-sweep.ts) |
-| Treatment | SQL models proposed and approved in the Hub, built by a dbt-athena task and [swapped in after their tests](swap.md) | [`hub/treatment`](../../apps/server/src/hub/treatment/), [`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py) |
+| End of a task | An EventBridge rule sends each `STOPPED` task to an SQS queue; the Hub reads it only while a round is open | [`infra/aws/lib/copy.ts`](../../infra/aws/lib/copy.ts), [`lake-queue.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-queue.ts) |
+| Sweep | Closes a round whose task was lost or ran past 48 hours | [`lake-sweep.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-sweep.ts) |
+| Treatment | SQL models proposed and approved in the Hub, built by a dbt-athena task and [swapped in after their tests](swap.md) | [`modules/lakehouse/transformation`](../../apps/server/src/modules/lakehouse/transformation/), [`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py) |
 
 The task image pins Python 3.13, Node 24, Meltano 4.4.1, singer-sdk 0.54.9, PyIceberg 0.12.0
 and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml), [`Dockerfile`](../../apps/extraction/Dockerfile)).
@@ -97,9 +97,9 @@ new events.Rule(stack, 'CopyStopped', {
 
 6. The Hub reads the result, sets `ended_at` and outcome (`COMPLETE`, `ERROR` with a code, `INTERRUPTED`) and
    deletes the parameter. See [treatment eligibility](passes.md),
-   [last copies](../../apps/server/src/hub/copies/lake-copy-runs.ts) with table times,
-   [a day](../../apps/server/src/hub/copies/lake-day-runs.ts) of copies and treatments,
-   [log](../../apps/server/src/hub/copies/run-log.ts) with why it fell.
+   [last copies](../../apps/server/src/modules/lakehouse/ingestion/lake-copy-runs.ts) with table times,
+   [a day](../../apps/server/src/modules/lakehouse/ingestion/lake-day-runs.ts) of copies and treatments,
+   [log](../../apps/server/src/modules/lakehouse/ingestion/run-log.ts) with why it fell.
 
 No lease: only queue, sweep, stop and leave end rounds ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
 

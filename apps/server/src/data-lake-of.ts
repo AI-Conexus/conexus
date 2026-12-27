@@ -1,10 +1,10 @@
-import { copiedTablesOf, lakeOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
-import type { createTreatment } from './hub/treatment/public.ts'
-import { tablesNamedIn } from './hub/treatment/public.ts'
 import type { LakeReads } from './infra/aws/aws.ts'
 import type { Config } from './infra/config/config.ts'
 import type { CopySource } from './modules/connectors/index.ts'
+import { copiedTablesOf, lakeOf } from './modules/lakehouse/ingestion/index.ts'
+import type { createTreatment } from './modules/lakehouse/transformation/index.ts'
+import { tablesNamedIn } from './modules/lakehouse/transformation/index.ts'
 
 /** What the data's lake reads need of the copies, the treatment and AWS, given at the Hub's start (card #1647). */
 export function dataLakeOf(

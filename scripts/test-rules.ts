@@ -219,13 +219,13 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'access-reaches-no-owner': [
     'apps/server/src/modules/access/x.ts',
-    '../../hub/copies/public.ts',
-    { 'apps/server/src/hub/copies/public.ts': PUBLIC },
+    '../lakehouse/ingestion/index.ts',
+    { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],
   'hub-does-not-reach-lake': [
     'apps/server/src/hub/projects/x.ts',
-    '../copies/public.ts',
-    { 'apps/server/src/hub/copies/public.ts': PUBLIC },
+    '../../modules/lakehouse/ingestion/index.ts',
+    { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],
   'knowledge-reaches-platform-and-identity-only': [
     'apps/server/src/hub/ontology/versions/x.ts',

@@ -2,7 +2,7 @@
 // agent goes looking for code that left (the audit of 2026-11-14 found `conversation/turn-log.ts`
 // in the boundaries, gone since 2026-10-25). A path is a backticked word with a slash and a file
 // extension; it resolves when some file of the repository ends with it, at a folder boundary, so
-// `copies/public.ts` and `hub/copies/public.ts` both name the same file. A folder is a path written
+// `ingestion/index.ts` and `modules/lakehouse/ingestion/index.ts` both name the same file. A folder is a path written
 // with a closing slash, or one that starts at a top folder of the repository; in a package's own
 // document it resolves inside that package or from the root, so another package's folder of the
 // same name does not answer for it. Refusals are proved by planting each one in

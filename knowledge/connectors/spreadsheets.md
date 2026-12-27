@@ -8,7 +8,7 @@ code:
   - packages/connector-sdk/src/grid.ts
   - packages/connector-sdk/src/request.ts
   - apps/server/src/modules/connectors/copy-source.ts
-  - apps/server/src/hub/copies/gone-tables.ts
+  - apps/server/src/modules/lakehouse/ingestion/gone-tables.ts
 ---
 
 # Account tables and spreadsheets

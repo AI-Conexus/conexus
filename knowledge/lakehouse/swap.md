@@ -7,7 +7,7 @@ packages:
 code:
   - apps/extraction/src/conexus_extraction/swap.py
   - apps/extraction/src/conexus_extraction/treat.py
-  - apps/server/src/hub/treatment/treat-task.ts
+  - apps/server/src/modules/lakehouse/transformation/treat-task.ts
   - packages/contracts/src/lakehouse/treatment.ts
   - packages/contracts/src/lakehouse/treatment-tests.ts
 ---
@@ -19,7 +19,7 @@ tests that one, and only then gives it the name.
 
 ## How it works
 
-1. The Hub sends the [task](../../apps/server/src/hub/treatment/treat-task.ts) each model's SQL, its
+1. The Hub sends the [task](../../apps/server/src/modules/lakehouse/transformation/treat-task.ts) each model's SQL, its
    tests, the models it comes after and its `reads`: where the SQL writes the name of each of those
    models.
 2. One `dbt build` creates each selected model as `0n_<table>`, the candidate, and runs its tests.

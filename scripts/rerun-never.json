@@ -16,12 +16,12 @@
     "apps/server/src/modules/connectors/connections-oauth-logs.test.ts",
     "apps/server/src/modules/connectors/hubspot-door.test.ts",
     "apps/server/src/modules/connectors/app-preview-role.test.ts",
-    "apps/server/src/hub/copies/lake-copy-concurrent.test.ts",
-    "apps/server/src/hub/copies/lake-copy-saved.test.ts",
-    "apps/server/src/hub/copies/lake-day-runs-records.test.ts",
-    "apps/server/src/hub/copies/lake-day-runs.test.ts",
-    "apps/server/src/hub/copies/lake-refused.test.ts",
-    "apps/server/src/hub/copies/lake-unmark-history.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-copy-concurrent.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-copy-saved.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-day-runs-records.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-day-runs.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-refused.test.ts",
+    "apps/server/src/modules/lakehouse/ingestion/lake-unmark-history.test.ts",
     "apps/server/src/hub/data/catalog-role.test.ts",
     "apps/server/src/hub/data/conformance-lake.test.ts",
     "apps/server/src/hub/data/conformance-project.test.ts",
@@ -42,9 +42,9 @@
     "apps/server/src/hub/projects/app-access-races.test.ts",
     "apps/server/src/hub/projects/app-access-change.test.ts",
     "apps/server/src/hub/projects/app-access.test.ts",
-    "apps/server/src/hub/treatment/tables.test.ts",
-    "apps/server/src/hub/treatment/treatment-access.test.ts",
-    "apps/server/src/hub/treatment/versions-concurrent.test.ts",
+    "apps/server/src/modules/lakehouse/transformation/tables.test.ts",
+    "apps/server/src/modules/lakehouse/transformation/treatment-access.test.ts",
+    "apps/server/src/modules/lakehouse/transformation/versions-concurrent.test.ts",
     "apps/server/src/infra/http/access.test.ts",
     "apps/server/src/infra/database/isolation-apps.test.ts",
     "apps/server/src/infra/database/isolation-conversations.test.ts",
@@ -331,7 +331,7 @@
       "name": "o pedido sem resposta \\(a\\): uma linha SENDING de outra chamada faz WRITE_OPEN com a marca dela, sem gravar nem enviar"
     },
     {
-      "file": "apps/server/src/hub/copies/lake-tables-owned.test.ts",
+      "file": "apps/server/src/modules/lakehouse/ingestion/lake-tables-owned.test.ts",
       "name": "a empresa lê e grava as quatro tabelas da sua cópia, e de nenhuma outra"
     },
     {
@@ -527,7 +527,7 @@
       "name": "empresa só pela Central"
     },
     {
-      "file": "apps/server/src/hub/lake/tables.test.ts",
+      "file": "apps/server/src/modules/lakehouse/provisioning/tables.test.ts",
       "name": "a empresa lê a sua linha"
     },
     {
@@ -935,7 +935,7 @@
       "name": "acesso: um nome já usado por outra pessoa lê a lista de novo atrás da janela"
     },
     {
-      "file": "apps/server/src/hub/copies/lake-list-stopped.test.ts",
+      "file": "apps/server/src/modules/lakehouse/ingestion/lake-list-stopped.test.ts",
       "name": "as rodadas de uma tabela: nenhuma rodada de outra ligação nem anterior à cópia aparece, qualquer que seja o resultado"
     },
     {
@@ -943,7 +943,7 @@
       "name": "uma ligação de outro sistema não tem abas nem a seção"
     },
     {
-      "file": "apps/server/src/hub/copies/lake-stop.test.ts",
+      "file": "apps/server/src/modules/lakehouse/ingestion/lake-stop.test.ts",
       "name": "parar é de quem gerencia cópias: membro, desenvolvedor, estranho e ligação desconhecida recebem 404 sem tocar a rodada; o administrador para"
     },
     {
@@ -983,7 +983,7 @@
       "name": "a página que já releu a mudança de outra pessoa mantém a janela, que a diz"
     },
     {
-      "file": "apps/server/src/hub/treatment/table-moved.test.ts",
+      "file": "apps/server/src/modules/lakehouse/transformation/table-moved.test.ts",
       "name": "sem forward: nome que nunca existiu, nome de hoje, Bronze, quem não lê o tratamento e outra empresa recebem 404"
     }
   ]
