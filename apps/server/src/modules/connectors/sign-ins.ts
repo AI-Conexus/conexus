@@ -16,6 +16,7 @@ import type { ReadTx } from '../../infra/database/database.ts'
 import { violatedConstraint } from '../../infra/database/database.ts'
 import type { FailureLog } from '../../infra/failure.ts'
 import { Failure } from '../../infra/failure.ts'
+import { noteSignIn } from './account-note.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import { recordConnection } from './connection-records.ts'
@@ -310,6 +311,7 @@ async function written(
         // Conectar de novo keeps the connection: only a new one is a line.
         await recordConnection(tx, born, 'CONNECTION_LINKED', connector.id)
       } else {
+        await noteSignIn(deps, tx, ofCompany(viewer, id), id)
         const [updated] = await tx
           .update(connection)
           .set({

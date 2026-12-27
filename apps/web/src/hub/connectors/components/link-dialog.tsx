@@ -1,9 +1,9 @@
 import type { CompanyId, Connection, ConnectorEntry } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { useId, useState } from 'react'
-import { useFormContext } from 'react-hook-form'
+import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
   Form,
@@ -17,13 +17,41 @@ import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { cn } from '../../../platform/cn.ts'
-import { sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
+import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { sendReconnect, sendSignInStart } from '../api/queries.ts'
+import type { SameAccount } from './account-question.tsx'
+import { AccountQuestion, OtherAccount } from './account-question.tsx'
 import { DatabaseLinkDialog } from './database-link.tsx'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
-function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () => void }) {
+/**
+ * "É a mesma conta?": asked once the Hub says it cannot tell, then sent with the keys. The question
+ * and its answer are of the keys in the fields: another value in any of them takes both away.
+ */
+function useAccountQuestion(keys: string) {
+  const [question, setQuestion] = useState<{ keys: string; same: SameAccount } | null>(null)
+  const standing = question?.keys === keys ? question : null
+  const same = standing?.same ?? ''
+  return {
+    asked: standing !== null,
+    same,
+    answer: (value: SameAccount) => setQuestion({ keys, same: value }),
+    body: same === '' ? {} : { sameAccount: same === 'yes' },
+    askedBy(error: unknown) {
+      const unknown = error instanceof HubFailure && error.code === 'CONNECTION_ACCOUNT_UNKNOWN'
+      if (unknown) setQuestion({ keys, same: '' })
+      return unknown
+    },
+  }
+}
+
+function Buttons(props: {
+  entry: ConnectorEntry
+  leaving: boolean
+  unanswered?: boolean
+  onClose: () => void
+}) {
   const { t } = useTranslation('connectors')
   const { entry, leaving } = props
   const { formState } = useFormContext()
@@ -35,7 +63,7 @@ function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () =
           {t('signIn.continue', { name: entry.name })}
         </Button>
       ) : (
-        <SubmitButton idle={t('reconnect')} pending={t('linking')} />
+        <SubmitButton idle={t('reconnect')} pending={t('linking')} disabled={props.unanswered} />
       )}
       <Button type="button" disabled={busy} onClick={props.onClose}>
         {t('cancel')}
@@ -54,12 +82,14 @@ function PickShared({ className }: { className?: string }) {
   )
 }
 
-/** The trip back to the system's file picker on a working link: the warning, then the provider. */
-function ChooseDialog(props: {
+/** A trip back to the provider on a link that exists: what it will do, then the provider. */
+function ReturnDialog(props: {
   companyId: CompanyId
   entry: ConnectorEntry
   connection: Connection
   title: string
+  /** What the person reads before leaving. */
+  warning: ReactNode
   onClose: () => void
 }) {
   const { t } = useTranslation('connectors')
@@ -86,7 +116,7 @@ function ChooseDialog(props: {
         size="ask"
       >
         <DialogBody>
-          <PickShared />
+          {props.warning}
           {failure !== null && <Alert tone="danger">{sentenceOf(failure)}</Alert>}
         </DialogBody>
         <DialogFooter>
@@ -122,7 +152,14 @@ export function ChooseFilesButton(props: {
       <Button variant={props.variant} disabled={!props.allowed} onClick={() => setAsking(true)}>
         {label}
       </Button>
-      {asking && <ChooseDialog {...props} title={label} onClose={() => setAsking(false)} />}
+      {asking && (
+        <ReturnDialog
+          {...props}
+          title={label}
+          warning={<PickShared />}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </>
   )
 }
@@ -151,11 +188,12 @@ function LinkForm(props: {
     [NAME]: reconnecting?.name ?? suggestedName(entry, props.connections),
     ...Object.fromEntries(entry.fields.map((field) => [field.name, ''])),
   })
+  const account = useAccountQuestion(JSON.stringify(useWatch({ control: form.control })))
 
   async function reconnect(target: Connection, credential: Record<string, string>) {
     await resend.mutateAsync({
       params: { companyId, connectionId: target.id },
-      body: { credential },
+      body: { credential, ...account.body },
     })
     form.reset()
     props.onClose()
@@ -180,6 +218,7 @@ function LinkForm(props: {
         throw new RangeError('A first link by keys opens the window Ligar')
       await reconnect(reconnecting, credential)
     } catch (error) {
+      if (account.askedBy(error)) return
       setWriteError(form, error, unconfirmedText(t('unconfirmed.link'), t('unconfirmed.retry')), {
         CONNECTION_NAME_INVALID: NAME,
         CONNECTION_NAME_TAKEN: NAME,
@@ -199,11 +238,17 @@ function LinkForm(props: {
         >
           <Fields entry={entry} reconnecting={reconnecting} />
         </fieldset>
+        {account.asked && <AccountQuestion value={account.same} onValueChange={account.answer} />}
         {entry.filePick && <PickShared className="mt-lg" />}
       </DialogBody>
       <DialogFooter>
         <FormAlert />
-        <Buttons entry={entry} leaving={leaving} onClose={props.onClose} />
+        <Buttons
+          entry={entry}
+          leaving={leaving}
+          unanswered={account.asked && account.same === ''}
+          onClose={props.onClose}
+        />
       </DialogFooter>
     </Form>
   )
@@ -250,8 +295,8 @@ function KeysDialog(props: ComponentProps<typeof LinkDialog>) {
 }
 
 /**
- * "Conectar de novo" on a refused connection: for an OAuth connector it goes straight to the
- * provider, with no window; for pasted keys it opens the window with the name fixed.
+ * "Conectar de novo" on a refused connection: a window first says what another account does, then
+ * the provider for an OAuth connector, or the keys, with the name fixed.
  */
 export function ReconnectButton(props: {
   companyId: CompanyId
@@ -262,29 +307,15 @@ export function ReconnectButton(props: {
 }) {
   const { t } = useTranslation('connectors')
   const { companyId, entry, connection } = props
-  const go = useSignInStart(companyId)
-  const [keys, setKeys] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<unknown>(null)
+  const [asking, setAsking] = useState(false)
   const refused = useId()
-
-  async function reconnect() {
-    setBusy(true)
-    setFailure(null)
-    try {
-      await go({ connectionId: connection.id })
-    } catch (error) {
-      setBusy(false)
-      setFailure(error)
-    }
-  }
   return (
     <div className="flex flex-col items-start gap-sm">
       <Button
         variant="primary"
-        disabled={busy || !props.allowed}
+        disabled={!props.allowed}
         aria-describedby={props.allowed ? undefined : refused}
-        onClick={entry.auth === 'oauth2_code' ? () => void reconnect() : () => setKeys(true)}
+        onClick={() => setAsking(true)}
       >
         {t('reconnect')}
       </Button>
@@ -293,14 +324,23 @@ export function ReconnectButton(props: {
           {t('integrations.memberOnly')}
         </p>
       )}
-      {failure !== null && <Alert tone="danger">{sentenceOf(failure)}</Alert>}
-      {keys && (
+      {asking && entry.auth === 'oauth2_code' && (
+        <ReturnDialog
+          companyId={companyId}
+          entry={entry}
+          connection={connection}
+          title={t('reconnect')}
+          warning={<OtherAccount companyId={companyId} connectionId={connection.id} />}
+          onClose={() => setAsking(false)}
+        />
+      )}
+      {asking && entry.auth !== 'oauth2_code' && (
         <KeysDialog
           companyId={companyId}
           entry={entry}
           connections={[]}
           reconnecting={connection}
-          onClose={() => setKeys(false)}
+          onClose={() => setAsking(false)}
         />
       )}
     </div>
