@@ -70,9 +70,9 @@ function changesOf(
   runs: readonly DataRun[],
   proposals: readonly Gold[],
 ): readonly Change[] {
-  // The link covers its whole row.
+  // The link's press area is its whole row; its focus outline is drawn on itself.
   const open =
-    'flex text-text-2 after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent'
+    'flex rounded-control p-xs text-text-2 after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-accent'
   const ofRuns = runs.map((run) => ({
     key: idOf(run),
     at: startOf(run),
