@@ -7,7 +7,7 @@ module.exports = [
     name: 'neon-sdk-only-in-the-neon-adapter',
     comment: 'C56: only neon.ts imports the Neon SDK.',
     severity: 'error',
-    from: { pathNot: `${SERVER}/platform/neon\\.ts$` },
+    from: { pathNot: `${SERVER}/(platform|infra/neon)/neon\\.ts$` },
     to: { path: '(^|node_modules/)@neon/sdk(/|$)' },
   },
   {
@@ -16,7 +16,7 @@ module.exports = [
       "C56, decision 0043: only the Hub's company-postgres.ts and the dispatcher's db.ts import Neon's HTTP driver.",
     severity: 'error',
     from: {
-      pathNot: `(${SERVER}/platform/company-postgres\\.ts|^apps/edge/src/db\\.ts)$`,
+      pathNot: `(${SERVER}/(platform|infra/neon)/company-postgres\\.ts|^apps/edge/src/db\\.ts)$`,
     },
     to: { path: '(^|node_modules/)@neondatabase/serverless(/|$)' },
   },
@@ -41,7 +41,7 @@ module.exports = [
     comment:
       'C56, decision 0097: the code speaks the OpenTelemetry API; only platform/tracing-sdk.ts, and the tests of what it sends, import what records and sends.',
     severity: 'error',
-    from: { pathNot: `(${SERVER}/platform/tracing-sdk|\\.test)\\.ts$` },
+    from: { pathNot: `(${SERVER}/(platform|infra/tracing)/tracing-sdk|\\.test)\\.ts$` },
     to: {
       path: '(^|node_modules/)@opentelemetry/(sdk-|exporter-|otlp-|instrumentation|resources|context-async-hooks)',
     },
@@ -51,7 +51,7 @@ module.exports = [
     comment:
       'C56, card o-lago-da-empresa-nasce-e-some: only platform/aws.ts imports the SDK of the lakes and its HTTP handler.',
     severity: 'error',
-    from: { pathNot: `${SERVER}/platform/aws\\.ts$` },
+    from: { pathNot: `${SERVER}/(platform|infra/aws)/aws\\.ts$` },
     to: {
       path: '(^|node_modules/)(@aws-sdk/(client-cloudformation|client-s3tables|client-ecs|client-sqs|client-ssm|client-athena|credential-providers)|@smithy/node-http-handler)(/|$)',
     },

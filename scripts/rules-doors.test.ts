@@ -29,6 +29,8 @@ const BAD: Record<string, [string, string]> = {
   ],
   'data-read-only-through-the-recorder': [`${SRC}/hub/data/other.ts`, './tables.ts'],
 }
+/** A schema gatherer outside the server takes no table door, though its name is the server's. */
+const OUTSIDE_SCHEMA = 'packages/connectors/scripts/schema.ts'
 const GOOD: Record<string, string> = {
   [`${SRC}/main.ts`]: './hub/b/public.ts',
   [`${SRC}/hub/a/mail.tsx`]: '../b/public-mail.tsx',
@@ -53,6 +55,7 @@ before(() => {
   for (const [file, target] of [...Object.values(BAD), ...Object.entries(GOOD)]) {
     files[file] = importing(target)
   }
+  files[OUTSIDE_SCHEMA] = importing('../../../apps/server/src/hub/b/public-tables.ts')
   const dir = plant(files)
   cpSync(join(ROOT, 'tsconfig.base.json'), join(dir, 'tsconfig.base.json'))
   const run = spawnSync(
@@ -71,6 +74,16 @@ for (const [rule, [file]] of Object.entries(BAD)) {
     )
   })
 }
+
+test(`dependency-cruiser recusa a porta de tabelas a ${OUTSIDE_SCHEMA}`, () => {
+  assert.ok(
+    violations.some(
+      (violation) =>
+        violation.rule.name === 'table-door-only-for-foreign-keys-and-schema' &&
+        violation.from === OUTSIDE_SCHEMA,
+    ),
+  )
+})
 
 test('dependency-cruiser aceita a raiz, o tables.ts, a porta .tsx, o ajudante test-*.ts e a lista de migração do contrato', () => {
   assert.deepEqual(
