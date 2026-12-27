@@ -165,8 +165,7 @@ test('o nome fica livre e a tabela nova não herda o histórico da antiga', asyn
   assert.equal(mine.run.system?.message, system.message)
 })
 
-// A save that takes the copy while a start is on its way leaves no round behind: the foreign key
-// refused the round before, the lock on the copy does now.
+// A save that takes the copy while a start is on its way leaves no round behind.
 test('uma rodada não abre quando a cópia sai no meio do início', async (t) => {
   const meanwhile: { takeCopy?: () => Promise<unknown> } = {}
   const on = await lakeCopyOn(t, {
@@ -211,6 +210,8 @@ test('desligar a conexão segue apagando o histórico dela, mesmo o de tabelas j
 const BEFORE = [
   'drop trigger lake_table_run_of_company on copies.lake_table_run',
   'drop function copies.lake_table_run_of_company()',
+  'drop trigger lake_run_needs_copy on copies.lake_run',
+  'drop function copies.lake_run_needs_copy()',
   'alter table copies.lake_table_run drop column table_name, drop column source_table, drop column table_label',
   'alter table copies.lake_table drop column marked_at',
   `alter table copies.lake_table_run add constraint lake_table_run_table_fkey

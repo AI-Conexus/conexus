@@ -10,6 +10,10 @@ import { beforeEachDelete, leftRounds, marksOf, plantClosed } from './test-lake-
 import { silenceDelete } from './test-lake-queue.ts'
 
 const GONE = { copies: 0, tables: 0, runs: 0, parameters: 0 }
+/** Unmarking the last table takes the copy and its tables; the rounds that ran stay (card #2475). */
+function unmarked(runs: number) {
+  return { ...GONE, runs }
+}
 
 function unlink(on: LakeCopyOn, connection: string) {
   return call(on.hub, on.ana, 'DELETE', `${on.base}/${connection}`)
@@ -62,15 +66,15 @@ test('desmarcar a última tabela apaga a credencial esquecida; com a AWS calada,
 
   const saved = await unmarkAll(on, connection)
   assert.equal(saved.statusCode, 200, saved.body)
-  assert.deepEqual(await counts(on), GONE)
+  assert.deepEqual(await counts(on), unmarked(1))
 })
 
 /** AWS taking 150 ms a delete, so 100 left parameters do not fit in one answer. */
 const slow = beforeEachDelete(() => delay(150))
 
-for (const [exit, ask] of [
-  ['desligar', unlink],
-  ['desmarcar a última tabela', unmarkAll],
+for (const [exit, ask, after] of [
+  ['desligar', unlink, GONE],
+  ['desmarcar a última tabela', unmarkAll, unmarked(100)],
 ] as const) {
   test(`cem rodadas antigas e a AWS lenta, ${exit}: cada resposta em menos de 9 s, cada 503 deixa menos, a repetição termina`, async (t) => {
     const on = await lakeCopyOn(t, { tasks: slow })
@@ -95,7 +99,7 @@ for (const [exit, ask] of [
       refusals += 1
     }
     assert.ok(refusals > 0, 'one answer was not enough')
-    assert.deepEqual(await counts(on), GONE)
+    assert.deepEqual(await counts(on), after)
   })
 }
 
@@ -123,7 +127,7 @@ test('a rodada que fechou depois do apagar segura a cópia: 503 e a cópia fica;
 
   const saved = await unmarkAll(on, connection)
   assert.equal(saved.statusCode, 200, saved.body)
-  assert.deepEqual(await counts(on), GONE)
+  assert.deepEqual(await counts(on), unmarked(2))
 })
 
 // The disconnection is held between its last check and the connection's delete.

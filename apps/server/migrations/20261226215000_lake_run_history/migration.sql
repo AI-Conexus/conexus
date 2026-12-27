@@ -20,8 +20,23 @@ BEGIN
   IF NOT FOUND THEN
     RAISE foreign_key_violation USING MESSAGE = 'lake_table_run: no such table in the company', CONSTRAINT = 'lake_table_run_table_of_company';
   END IF;
-  RETURN NEW;
+  RETURN NULL;
 END
 $$;--> statement-breakpoint
-CREATE TRIGGER "lake_table_run_of_company" BEFORE INSERT OR UPDATE OF "table_id", "company_id" ON "copies"."lake_table_run"
-  FOR EACH ROW EXECUTE FUNCTION "copies"."lake_table_run_of_company"();
+CREATE TRIGGER "lake_table_run_of_company" AFTER INSERT OR UPDATE OF "table_id", "company_id" ON "copies"."lake_table_run"
+  FOR EACH ROW EXECUTE FUNCTION "copies"."lake_table_run_of_company"();--> statement-breakpoint
+-- A round still opens only on a connection with a copy, and the copy's delete waits for the insert,
+-- as the dropped key had it. Only the cascade that erased the rounds is gone.
+CREATE FUNCTION "copies"."lake_run_needs_copy"() RETURNS trigger
+  LANGUAGE plpgsql SET search_path = pg_catalog
+  AS $$
+BEGIN
+  PERFORM 1 FROM copies.lake_copy c WHERE c.company_id = NEW.company_id AND c.connection_id = NEW.connection_id FOR KEY SHARE;
+  IF NOT FOUND THEN
+    RAISE foreign_key_violation USING MESSAGE = 'lake_run: the connection has no copy', CONSTRAINT = 'lake_run_copy_fkey';
+  END IF;
+  RETURN NULL;
+END
+$$;--> statement-breakpoint
+CREATE TRIGGER "lake_run_needs_copy" AFTER INSERT ON "copies"."lake_run"
+  FOR EACH ROW EXECUTE FUNCTION "copies"."lake_run_needs_copy"();
