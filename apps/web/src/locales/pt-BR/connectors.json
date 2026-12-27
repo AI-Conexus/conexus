@@ -4,6 +4,7 @@
   "integrations.memberOnly": "Só o dono ou um administrador liga, testa e desliga.",
   "unreadableAnswer": "Resposta que o Conexus não entendeu",
   "reconnect": "Conectar de novo",
+  "reconnect.otherAccount": "Se for outra conta ou outro sistema, a cópia recomeça do zero: as linhas trazidas da conta atual saem das tabelas. O histórico das execuções fica.",
   "askManager": "Peça ao dono ou a um administrador.",
   "signIn.returning": "Voltando da autorização…",
   "signIn.notASignIn": "Esse endereço não é de uma ligação.",

@@ -73,7 +73,7 @@ test('CONNECTOR_NOT_CONFIGURED e nome já usado ficam na janela, e o navegador n
   )
 })
 
-test('Conectar de novo numa ligação OAuth recusada vai direto ao Mercado Livre, sem janela e sem campos', async () => {
+test('Conectar de novo numa ligação OAuth recusada avisa sobre outra conta e só então vai ao Mercado Livre, sem campos', async () => {
   const assign = assignSpy()
   const refused = connectionOf({
     connector: 'mercado-livre',
@@ -87,8 +87,12 @@ test('Conectar de novo numa ligação OAuth recusada vai direto ao Mercado Livre
   expect(screen.getByText('Pede para conectar de novo')).toBeTruthy()
   expect(screen.queryByText(/Sankhya|chaves/i)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Conectar de novo' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Conectar de novo' })
+  expect(within(dialog).getByText(/a cópia recomeça do zero/)).toBeTruthy()
+  expect(within(dialog).queryByRole('textbox')).toBeNull()
+  expect(hub.sent).toEqual([])
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Continuar no Mercado Livre' }))
   await waitFor(() => expect(assign).toHaveBeenCalledWith(AUTHORIZE_URL))
-  expect(screen.queryByRole('dialog')).toBeNull()
   expect(hub.sent[0]?.body).toEqual({ connectionId: refused.id })
 })
 
@@ -101,6 +105,7 @@ test('um client_credentials NEEDS_REAUTH abre a janela das chaves com o nome tra
   const dialog = await screen.findByRole('dialog', { name: 'Conectar de novo' })
   expect(within(dialog).queryByLabelText('Nome da ligação')).toBeNull()
   expect(within(dialog).getByText('Comercial')).toBeTruthy()
+  expect(within(dialog).getByText(/a cópia recomeça do zero/)).toBeTruthy()
   fill()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Conectar de novo' }))
   expect(await screen.findByRole('button', { name: 'Testando…' })).toBeTruthy()

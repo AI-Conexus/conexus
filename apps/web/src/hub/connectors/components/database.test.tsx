@@ -118,6 +118,7 @@ test('num banco com o login recusado, Conectar de novo pede o banco de novo e n�
   fireEvent.click(await screen.findByRole('button', { name: 'Conectar de novo' }))
   const dialog = within(await screen.findByRole('dialog'))
   expect(dialog.getByLabelText<HTMLInputElement>('Porta').value).toBe('5432')
+  expect(dialog.getByText(/a cópia recomeça do zero/)).toBeTruthy()
   for (const [label, value] of [
     ['Endereço', '10.0.0.5'],
     ['Banco', 'vendas'],

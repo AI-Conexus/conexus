@@ -5,6 +5,8 @@ import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { TextField } from '../../../components/form.tsx'
+import { Notice } from '../../../components/ui/notice.tsx'
+import { cn } from '../../../platform/cn.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 
 export const NAME = 'name'
@@ -137,3 +139,13 @@ export function Fields(props: {
 
 type AccessValues = z.infer<ReturnType<typeof schemaOf>>
 export type AccessForm = UseFormReturn<AccessValues, unknown, AccessValues>
+
+/** Said before a person connects again: what another account does to what was copied. */
+export function OtherAccount({ className }: { className?: string }) {
+  const { t } = useTranslation('connectors')
+  return (
+    <div className={cn('max-w-message', className)}>
+      <Notice>{t('reconnect.otherAccount')}</Notice>
+    </div>
+  )
+}

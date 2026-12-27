@@ -4,6 +4,7 @@
   "integrations.memberOnly": "Only the owner or an administrator connects, tests and disconnects.",
   "unreadableAnswer": "An answer Conexus did not understand",
   "reconnect": "Connect again",
+  "reconnect.otherAccount": "If this is another account or another system, the copy starts again from zero: the rows brought from the current account leave the tables. The history of the runs stays.",
   "askManager": "Ask the owner or an administrator.",
   "signIn.returning": "Coming back from the authorization…",
   "signIn.notASignIn": "This address is not part of a connection.",
