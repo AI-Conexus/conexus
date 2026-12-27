@@ -63,8 +63,8 @@ function Page(props: {
   // "+ Nova" starts the text over, whichever query was on screen.
   useEffect(() => onEdit((edit) => edit.kind === 'start' && setTimes((before) => before + 1)), [])
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-sm overflow-y-auto pt-xl">
-      <div className="flex flex-col gap-md px-lg md:px-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-md overflow-y-auto pt-lg">
+      <div className="flex flex-col gap-md px-lg md:px-xl">
         <PageHeader
           title={props.saved?.name ?? t('newTitle')}
           align="center"

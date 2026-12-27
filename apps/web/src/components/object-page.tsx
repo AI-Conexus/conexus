@@ -186,7 +186,7 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
   const { fill } = props
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-md px-lg pt-lg md:px-2xl">
+      <div className="flex flex-col gap-md px-lg pt-lg md:px-xl">
         {props.path}
         <PageHeader {...props.header} />
       </div>
@@ -194,10 +194,10 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
         compact
         value={props.tab}
         onValueChange={(value: Tab) => props.onTab(value)}
-        className="mt-xs flex min-h-0 flex-1 flex-col gap-0"
+        className="mt-md flex min-h-0 flex-1 flex-col gap-0"
       >
         {/* On a phone the strip runs edge to edge, as an object page's does inside its padding. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-lg md:mx-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-x-lg md:mx-xl">
           <div className="relative z-10 min-w-0 overflow-x-auto max-md:-my-1 max-md:w-full">
             <TabsList>
               {props.tabs.map((one) => (
@@ -211,7 +211,7 @@ function FilledPage<Tab extends string>(props: ObjectPageProps<Tab> & { fill: Ob
             <div className="empty:hidden max-md:px-lg max-md:pt-sm">{fill.aside}</div>
           )}
         </div>
-        {fill.notice != null && <div className="px-lg pt-md md:px-2xl">{fill.notice}</div>}
+        {fill.notice != null && <div className="px-lg pt-md md:px-xl">{fill.notice}</div>}
         <div className="flex min-h-0 flex-1">
           {props.tabs.map((one) => (
             <TabsContent

@@ -96,13 +96,6 @@ export const P1_ACCESS: Accepted = {
   link: WORDS.frame,
   keys: ['sheet:Permissões'],
 }
-export const P1_TITLE_INSET: Accepted = {
-  what: 'O título da tabela entra 33px, e não 20 (r3)',
-  words: P1_WORDS,
-  link: WORDS.frame,
-  keys: ['title'],
-}
-
 const TABLE_LABEL: Accepted = {
   what: 'A lista de tabelas mostra o rótulo com o nome SQL embaixo, e não só o nome SQL (#2046, E6 A)',
   words: 'certo é 4. oKAY 5a 6a',
@@ -162,7 +155,7 @@ export const MOVE_REWRITES: Accepted = {
   what: 'O Hub troca o nome no SQL dos tratamentos: sem "vai falhar até alguém corrigir o SQL" e sem "Mover mesmo assim", o botão é "Mover"',
   words: '1. a 2 A',
   link: WORDS.frame,
-  keys: ['dialog'],
+  keys: [],
 }
 
 /** For the same reason the Hub refuses only SQL it cannot rewrite, and names that one treatment. */
@@ -170,29 +163,16 @@ export const MOVE_REFUSES_LESS: Accepted = {
   what: 'O Hub troca o nome no SQL dos tratamentos: a recusa é só do SQL que ele não reescreve e nomeia esse um, sem "ativo · quem"',
   words: '1. a 2 A',
   link: WORDS.frame,
-  keys: ['dialog'],
+  keys: [],
 }
 
 export const MOVE_STAYS: Accepted = {
   what: 'O diálogo de mover fica como o do Hub, com o botão "Mover", e não o da captura "Reescreve"',
   words: '1. a 2 A',
   link: WORDS.frame,
-  keys: ['dialog'],
+  keys: [],
 }
 
-/** The founder's "5. A" of 2026-12-24 on the three differences left when Dados closed. */
-export const SEGMENTED_FILTER: Accepted = {
-  what: 'O filtro de Execuções é um controle segmentado, e não chips soltos',
-  words: '5. A',
-  link: WORDS.runs,
-  keys: ['filters'],
-}
-export const TODAY_AS_BUILT: Accepted = {
-  what: '"O que mudou hoje" fica como está: a captura marca só a lista, mais abaixo',
-  words: '5. A',
-  link: WORDS.today,
-  keys: ['changes'],
-}
 export const FOLDER_WITHOUT_CREATED: Accepted = {
   what: 'A lista da pasta não tem a coluna "Criada"',
   words: '5. A',

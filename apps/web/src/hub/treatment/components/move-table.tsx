@@ -233,7 +233,7 @@ function MoveTable(
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
-        size="fields"
+        size="window"
         title={t('move.title')}
         description={t('move.lead', {
           table: sqlNameOf(layer, table),

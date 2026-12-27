@@ -46,7 +46,11 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
     <OverviewPage
       header={{
         title: t('catalog.title'),
-        description: <p className="text-text-2">{t('catalog.intro', { company: companyName })}</p>,
+        description: (
+          <p className="max-w-message text-text-2">
+            {t('catalog.intro', { company: companyName })}
+          </p>
+        ),
       }}
     >
       <TreeButton />

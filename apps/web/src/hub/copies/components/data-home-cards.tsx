@@ -74,7 +74,7 @@ export function AppsCard({
     <LayerStage
       variant={variant}
       title={t('appsLayer')}
-      icon={<SquareIcon aria-hidden="true" className="size-7 text-text-2" />}
+      icon={<SquareIcon aria-hidden="true" className="size-8 text-text-2" />}
       count={t('apps.count', { tables: t('tables', { count: tables }), count: apps })}
       description={t('apps.intro')}
       company={company}
@@ -101,7 +101,7 @@ export function LayerCountCard(props: {
     <LayerStage
       variant={variant}
       title={layerName(layer)}
-      icon={<LayerRing layer={layer} className="size-7" />}
+      icon={<LayerRing layer={layer} className="size-8" />}
       linked={layer !== 'gold'}
       count={<BigCount count={tables.length} />}
       state={freshness.state}

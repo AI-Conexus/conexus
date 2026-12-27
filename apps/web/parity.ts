@@ -45,6 +45,11 @@ export type Region = {
    * as its left moves in.
    */
   readonly stretched?: true
+  /**
+   * Only where it starts and how wide it is: its height, and what stands above it, are the made-up
+   * data's, which the screen and the prototype do not share.
+   */
+  readonly across?: true
 }
 
 /**
@@ -162,6 +167,7 @@ function matches(region: Region, measured: Box, origin: Origin): boolean {
   const box = inFrame(region, origin.sheet, origin.out)
   // A region the sheet does not hold, such as the rail or the panel, is read where the PNG has it.
   const shift = region.page ? origin : { png: 0, page: 0 }
+  if (region.across) return near(measured.x, box.x) && near(measured.width, box.width)
   if (region.centered) {
     return (
       near(measured.x, box.x) &&

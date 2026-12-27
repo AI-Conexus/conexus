@@ -19,7 +19,7 @@ export function LayerFlow(props: { labelledBy: string; apps: boolean; children: 
     <section
       aria-labelledby={props.labelledBy}
       className={cn(
-        'grid min-w-0 grid-cols-1 rounded-object border border-transparent bg-raised p-xs shadow-1',
+        'grid min-w-0 grid-cols-1 rounded-object border border-transparent bg-raised p-sm shadow-1',
         props.apps ? 'md:grid-cols-4' : 'md:grid-cols-3',
       )}
     >
@@ -57,7 +57,7 @@ export function LayerStage(props: {
       to="/$company/data/catalog"
       params={{ company: props.company }}
       search={props.search}
-      className="flex min-w-0 gap-md rounded-card p-md hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2 md:flex-col"
+      className="flex min-w-0 gap-md rounded-card p-lg hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2 md:flex-col"
     >
       <span className="flex h-8 shrink-0 items-center gap-sm md:w-full">
         {props.icon}

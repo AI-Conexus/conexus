@@ -211,7 +211,8 @@ export function Attention(props: {
   if (nothing && props.onRetryProposals === undefined) return null
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      <h2 id="data-attention" className="text-label font-semibold">
+      {/* The banners say it on their own; the heading stays for the screen reader. */}
+      <h2 id="data-attention" className={rows ? 'text-label font-semibold' : 'sr-only'}>
         {t('overview.needsYou')}
       </h2>
       <section className="flex min-w-0 flex-col gap-sm" aria-labelledby="data-attention">

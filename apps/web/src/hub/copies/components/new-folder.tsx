@@ -181,7 +181,7 @@ export function NewFolder(props: Props & { line?: boolean }): ReactNode {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           ref={popup}
-          size="fields"
+          size="window"
           title={t('newFolder.button')}
           // A finger gets no keyboard over the dialog it just opened; a keyboard starts typing the name.
           initialFocus={(openedBy) =>

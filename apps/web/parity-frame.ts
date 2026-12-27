@@ -94,12 +94,17 @@ const PLACES_WAITING: Waiting = {}
 const APPS_LINE = '#2265'
 const TREE_WAITING: Waiting = { 'panel:+Apps': APPS_LINE }
 
+/** `r4` is the prototype of card 2444, which replaces the earlier rounds on the screens it redrew. */
+type Round = 'p1' | 'r3' | 'r3-narrow' | 'r4'
+
 /** The frame at 1366 px: the rail, the panel and the sheet, as each round of the prototype draws them. */
-function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[], own: boolean) {
+function frame(round: Round, panel: readonly string[], own: boolean) {
   const sheet = {
     p1: box(360, 8, 998, 884),
     r3: box(352, 8, 1006, 884),
     'r3-narrow': box(312, 8, 1046, 884),
+    // Card 2444's prototype draws the sheet flush, so its boxes are read as they are.
+    r4: undefined,
   }
   const width = round === 'r3-narrow' ? 240 : 280
   const tree = !isPlaces(panel) && !own
@@ -112,7 +117,7 @@ function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[], own: 
       sheet: {
         locator: SHEET,
         box: box(72 + width, 0, DESKTOP.width - 72 - width, DESKTOP.height),
-        inset: sheet[round],
+        ...(sheet[round] === undefined ? {} : { inset: sheet[round] }),
       },
       ...(places
         ? {
@@ -138,7 +143,7 @@ function frame(round: 'p1' | 'r3' | 'r3-narrow', panel: readonly string[], own: 
 export function desktop(
   name: string,
   state: string,
-  round: 'p1' | 'r3' | 'r3-narrow',
+  round: Round,
   page: {
     panel: readonly string[]
     regions?: Readonly<Record<string, Region>>

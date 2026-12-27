@@ -20,7 +20,6 @@ import {
   oneScale,
   P1_ACCESS,
   P1_ROOT,
-  TODAY_AS_BUILT,
 } from './parity-words.ts'
 
 // The parity sheet of card #2265: each approved capture in `conexus-notes`,
@@ -59,27 +58,34 @@ export const CAPTURES: readonly Capture[] = [
     ],
     accepted: [noUnderline(['needs', 'layers']), COPY_AGAIN],
   }),
-  desktop('r3-catalogo-hoje-normal-claro-1366x900', 'Paridade, a raiz do Catálogo', 'r3', {
+  desktop('r3-catalogo-hoje-normal-claro-1366x900', 'Paridade, a raiz do Catálogo', 'r4', {
     panel: TREE_R3,
     regions: {
-      title: title(384, 114, 79, 20),
-      layers: inSheet('role=region[name="As camadas agora"]', box(383, 217, 944, 131)),
-      changes: inSheet('role=region[name="O que mudou hoje"]', box(383, 404, 944, 274)),
+      title: title(385, 25, 78, 26),
+      layers: inSheet('role=region[name="As camadas agora"]', box(385, 148, 949, 204)),
+      changes: {
+        ...inSheet('role=region[name="O que mudou hoje"]', box(385, 372, 949, 244)),
+        across: true,
+      },
     },
     sheet: ['Catálogo', 'As camadas agora', 'O que mudou hoje'],
-    // The capture boxes the day's list alone and draws it lower; the region is the whole section.
-    accepted: [TODAY_AS_BUILT],
   }),
   desktop(
     'r3-catalogo-hoje-falha-claro-1366x900',
     'Paridade, a raiz do Catálogo com uma queda',
-    'r3',
+    'r4',
     {
       panel: TREE_R3,
       regions: {
-        title: title(384, 114, 79, 20),
-        needs: inSheet('role=region[name="Precisa de você"]', box(383, 218, 944, 92)),
-        layers: inSheet('role=region[name="As camadas agora"]', box(383, 367, 944, 131)),
+        title: title(385, 25, 78, 26),
+        needs: {
+          ...inSheet('role=region[name="Precisa de você"]', box(385, 112, 949, 86)),
+          across: true,
+        },
+        layers: {
+          ...inSheet('role=region[name="As camadas agora"]', box(385, 254, 949, 204)),
+          across: true,
+        },
       },
       sheet: ['Catálogo', 'Precisa de você', 'Religar', 'As camadas agora', 'O que mudou hoje'],
       accepted: [COPY_AGAIN],
