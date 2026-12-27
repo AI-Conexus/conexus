@@ -14,6 +14,8 @@ code:
 
 # Folders, and moving a table
 
+## How it works
+
 A folder is the start of a table's name: `vendas__pedidos` is the table `pedidos` in the folder
 `vendas`, with one level of subfolder at most. A layer's folders are the ones its table names carry
 plus the empty ones a person made, which have a row in `copies.lake_folder`
@@ -96,3 +98,22 @@ table keeps its rows, its history and when it was written. A run that already ho
 keeps that record, and the moved table's record of that run stays under the old name. Without the
 `UPDATE(name)` grant on `treatment.model_run`, the runs keep the old name and the table's history
 shows again after the next treatment.
+
+## Where it lives
+
+The folders, the catalog and the move are in the files this page names, under
+[`modules/lakehouse`](../../apps/server/src/modules/lakehouse/); who reads a moved table is in
+[`modules/access`](../../apps/server/src/modules/access/).
+
+## What exists today
+
+One level of subfolder. `silver` and `gold` tables move; `bronze` tables do not.
+
+## How to change it
+
+Change the part above and run its test: `lake-folders.test.ts` or `table-move*.test.ts`, beside the code.
+
+## Decisions and rules
+
+Who reads each table: [0089](../../docs/decisions/lakehouse/0089-the-hub-decides-each-read.md). The
+lakehouse's other decisions are in [`docs/decisions/lakehouse/`](../../docs/decisions/lakehouse/).

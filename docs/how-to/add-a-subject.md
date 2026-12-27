@@ -34,11 +34,13 @@ write those.
    `public-schema.ts` only when another owner needs a foreign key to a table
    (`identity/public-schema.ts`). dependency-cruiser refuses an import that goes around them
    (`subject-only-through-public`, `table-door-only-for-foreign-keys-and-schema`).
-8. **The wiring.** `apps/server/src/main.ts` makes the subject and hands its door to the others. A job
-   or a workflow is registered in `apps/server/src/conversations-of.ts` (`workflows`, `release`).
-   dependency-cruiser refuses a wiring that goes around the doors.
+8. **The wiring.** `apps/server/src/main.ts` makes the subject and hands its door to the others. A
+   Mastra workflow is registered in `createMastra` (`apps/server/src/modules/agents/mastra/index.ts`,
+   `workflows`). A queue or a clock that starts and stops with the Hub joins `start`, `settle` and
+   `close` in `apps/server/src/conversations-of.ts`, and a pass that runs once at start is called in
+   `main.ts` after the Hub listens. dependency-cruiser refuses a wiring that goes around the doors.
 9. **The agents' part.** `apps/server/src/modules/agents/mastra/` and `apps/server/src/modules/agents/model-accounts/`, the only places `@mastra/*` may be
-   imported. The Builder is `packages/agents/src/builder/`; a subject that reaches another agent waits for its card.
+   imported in the server. The Builder is `packages/agents/src/builder/`; a subject that reaches another agent waits for its card.
 10. **The screens.** `apps/web/src/features/<subject>/`, with `api/`, `components/`, `hooks/` and `utils/`
     as it needs them and no `index.ts` (web W1, W4), its routes in `apps/web/src/routes/`, its lines in
     [the screens list](../reference/screens.md) and its layout tests. `web-tree-shape` refuses a folder

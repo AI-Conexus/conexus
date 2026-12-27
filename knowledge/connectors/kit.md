@@ -173,8 +173,8 @@ ceiling) and `oauth-double.ts`. Ours: S40 and real `fetch` need them.
 
 ## What exists today
 
-Four connectors: `sankhya` (pasted login, read door, writes, tables), `hubspot` (OAuth, write,
-table), `mercado-livre` (OAuth, reads), `google-agenda` (OAuth, registry table).
+The connectors are those `CONNECTORS` lists; each one's `definition.ts` says its login, operations
+and tables.
 
 ## How to change it
 

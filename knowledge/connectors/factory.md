@@ -121,3 +121,22 @@ both outside the repository.
 The real bodies stay in `--out`; the labels of tables are written there and never printed. Turning a
 body into a recording of invented values is not built: a person still does it, or, for Mercado Livre,
 `pnpm run record-connector`, which this tool does not replace yet. `live-tables.ts` also walks the tables of the account (`withAccountTables`).
+
+## Where it lives
+
+The tools are in [`packages/connectors/scripts/`](../../packages/connectors/scripts/); each
+connector keeps its `facts.json` in its own folder.
+
+## What exists today
+
+`connector-source`, `connector-check` and `connector-live`. CI runs the check against a pull
+request's base.
+
+## How to change it
+
+Change the tool and follow the skill [`conexus-connector`](../../.agents/skills/conexus-connector/SKILL.md).
+
+## Decisions and rules
+
+The factory is the whole workflow:
+[0094](../../docs/decisions/connectors/0094-connectors-factory-is-the-whole-workflow.md).

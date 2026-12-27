@@ -37,9 +37,6 @@ Sunday ([`lake-run.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-r
 get that far is tried again at the next regular time, and one that stops later is finished by the
 following rounds from where it stopped.
 
-The [copy dictionary](../../packages/connector-sdk/src/tables-read.ts) uses `portugueseOf` for
-declared column descriptions and keeps discovered descriptions as supplied by the source.
-
 On a whole pass the [tap counts source rows](../../apps/extraction/tap/src/totals.ts) before and
 after paging, over what the pass reads. A table read whole every round counts only when the Hub requests it whole. The
 [updater counts lake rows](../../apps/extraction/src/conexus_extraction/copy/update.py) after removing
@@ -132,6 +129,14 @@ start order, because the updater applies an order once; the tap goes on from the
 try follows a round a person asked to stop, one that carried a first load or a confirmed-empty
 table, or one of a `MANUAL` copy, and any other start drops the pending try.
 
+## Where it lives
+
+[`tap/`](../../apps/extraction/tap/src/) and the front matter's files.
+
+## How to change it
+
+Run the file's test.
+
 ## What exists today
 
 A source that shows fewer rows for a moment in both the page and the count is copied as seen. A row
@@ -143,4 +148,4 @@ ASCII, nor see rows skipped between two pages that are each in order.
 
 ## Decisions and rules
 
-The lakehouse's decisions are in [`docs/decisions/lakehouse/`](../../docs/decisions/lakehouse/).
+See [`docs/decisions/lakehouse/`](../../docs/decisions/lakehouse/).

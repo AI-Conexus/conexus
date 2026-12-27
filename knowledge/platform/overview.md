@@ -40,7 +40,7 @@ A request has one id, its OpenTelemetry trace id: it is in each log line, on the
 opens, and on the error screen when the failure is ours. The server's code speaks only the
 OpenTelemetry API; [`tracing-sdk.ts`](../../apps/server/src/infra/tracing/tracing-sdk.ts) records and
 sends, lets out only the attributes and names on its allow-list, and is loaded by `--import`. With no
-store named in `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` the ids exist and nothing is sent. A queue poll
+store named in `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` the ids exist and nothing is sent. A queue poll
 and the clock start outside any request's trace.
 
 ## Where it lives
