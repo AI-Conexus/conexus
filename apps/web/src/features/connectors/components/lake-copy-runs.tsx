@@ -267,8 +267,8 @@ export function LakeCopyRuns(props: {
       aria-label={t('runs.label')}
       columns={[
         { name: runsColumns()[0] },
-        { name: runsColumns()[1], leavesOnPhone: true, width: 'lg:w-32' },
-        { name: runsColumns()[2], leavesOnPhone: true, width: 'lg:w-32' },
+        { name: runsColumns()[1], leavesOnPhone: true, width: 'w-28 @xl:w-32' },
+        { name: runsColumns()[2], leavesOnPhone: true, width: 'w-28 @xl:w-32' },
         { name: runsColumns()[3], width: 'w-36 lg:w-40' },
       ]}
       showHeader

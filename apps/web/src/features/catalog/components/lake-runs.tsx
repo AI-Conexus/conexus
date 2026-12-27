@@ -209,6 +209,7 @@ export function Runs(props: {
         { name: runColumns()[4], leavesOnPhone: true, width: 'lg:w-52' },
       ]}
       showHeader
+      className="lg:@max-3xl:table-auto"
     >
       <TableBody>
         {runs.data.map((run) => (

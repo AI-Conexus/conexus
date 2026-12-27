@@ -37,7 +37,7 @@ export function SourceCopies(props: {
   // they read none of.
   if (!may.manageCopies && !(lake.data && lake.data.tables.length > 0)) {
     return (
-      <div className="flex flex-col gap-xl lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-xl xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-lg">
           {/* Not read yet, or not read at all: neither says there is nothing of theirs. */}
           {lake.isPending && <Skeleton className="h-32 w-full" />}
@@ -51,13 +51,13 @@ export function SourceCopies(props: {
           lake={undefined}
           copies={false}
           readers={props.readers}
-          className="lg:w-80 lg:shrink-0"
+          className="xl:w-80 xl:shrink-0"
         />
       </div>
     )
   }
   return (
-    <div className="flex flex-col gap-xl lg:flex-row lg:items-start">
+    <div className="flex flex-col gap-xl xl:flex-row xl:items-start">
       <Tabs defaultValue={props.arrived ? 'tables' : 'day'} className="min-w-0 flex-1">
         <TabsList>
           <TabsTrigger value="day">{t('sources.tabs.day')}</TabsTrigger>
@@ -108,7 +108,7 @@ export function SourceCopies(props: {
         lake={lake.data}
         copies
         readers={props.readers}
-        className="lg:w-80 lg:shrink-0"
+        className="xl:w-80 xl:shrink-0"
       />
     </div>
   )

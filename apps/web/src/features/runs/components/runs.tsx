@@ -253,7 +253,7 @@ function Listed(props: {
   const longest = Math.max(1, ...runs.map((run) => durationMs(run)))
   return (
     <div className="flex min-h-0 flex-1">
-      <div className={cn('min-w-0 flex-1 lg:overflow-y-auto', picked && 'max-lg:hidden')}>
+      <div className={cn('min-w-0 flex-1 xl:overflow-y-auto', picked && 'max-xl:hidden')}>
         <RunsTable
           {...{ companyId, company, search, shown: shownId, longest }}
           title={t('needsYou')}
@@ -271,8 +271,8 @@ function Listed(props: {
         <aside
           aria-label={t('detail.label')}
           className={cn(
-            'min-w-0 shrink-0 bg-surface-3 p-lg lg:w-110 lg:overflow-y-auto',
-            picked ? 'max-lg:flex-1' : 'max-lg:hidden',
+            'min-w-0 shrink-0 bg-surface-3 p-lg xl:w-110 xl:overflow-y-auto',
+            picked ? 'max-xl:flex-1' : 'max-xl:hidden',
           )}
         >
           <Link
@@ -280,7 +280,7 @@ function Listed(props: {
             to="/$company/data/runs"
             search={{ ...search, run: undefined }}
             replace
-            className={cn(buttonVariants({ variant: 'ghost' }), 'mb-md self-start lg:hidden')}
+            className={cn(buttonVariants({ variant: 'ghost' }), 'mb-md self-start xl:hidden')}
           >
             <ArrowLeftIcon aria-hidden="true" />
             {t('detail.back')}
@@ -302,12 +302,12 @@ export function Runs({ companyId, search }: { companyId: CompanyId; search: Runs
   const failed = counts(runs).failed
   const picked = runs.some((run) => idOf(run) === search.run)
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto xl:overflow-hidden">
       <div
         className={cn(
           'flex flex-col gap-sm px-lg pb-md',
           runs.length > 0 ? 'pt-lg md:px-xl' : 'pt-xl md:px-2xl',
-          picked && 'max-lg:hidden',
+          picked && 'max-xl:hidden',
         )}
       >
         <PageHeader

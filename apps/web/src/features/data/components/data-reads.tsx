@@ -15,7 +15,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { cn } from '../../../lib/cn.ts'
 import { count } from '../../../lib/dates.ts'
-import { useIsMobile } from '../../../lib/use-mobile.ts'
+import { useIsBelowWide, useIsMobile } from '../../../lib/use-mobile.ts'
 import { dataReadsQuery } from '../api/queries.ts'
 import type { ReadNames } from '../utils/read-sentences.ts'
 import {
@@ -270,10 +270,11 @@ export function DataReads({ lists }: { lists: DataReadsLists }) {
   const filters = filtersOf(search)
   const { data } = useSuspenseQuery(dataReadsQuery(companyId, filters, search.page))
   const phone = useIsMobile()
+  const narrow = useIsBelowWide()
   const now = new Date()
   const filtered = onCount(filters) > 0
-  // The open read takes a column beside the list, which then says each read in two lines.
-  const compact = phone || search.read !== undefined
+  // Below `xl`, or with the open read in a column beside it, the list says each read in two lines.
+  const compact = narrow || search.read !== undefined
   return (
     <div className="flex min-w-0 items-stretch gap-lg">
       <section className="flex min-w-0 flex-1 flex-col gap-lg">
