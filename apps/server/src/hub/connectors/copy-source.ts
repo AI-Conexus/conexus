@@ -25,7 +25,12 @@ import { refusedBy } from './copy-columns.ts'
 import type { CopyAsk } from './copy-dictionary.ts'
 import { copiedIn, tablesOf } from './copy-dictionary.ts'
 import type { DatabaseOpened, Where } from './copy-source-database.ts'
-import { databaseConnection, openDatabase, scopeOf } from './copy-source-database.ts'
+import {
+  databaseColumns,
+  databaseConnection,
+  openDatabase,
+  scopeOf,
+} from './copy-source-database.ts'
 import { isRefused, replacedKeyWorks, taskRefusedIn } from './copy-source-key.ts'
 import type { ColumnDescription, CopyTable } from './copy-table.ts'
 import { columnDescriptionOf } from './copy-table.ts'
