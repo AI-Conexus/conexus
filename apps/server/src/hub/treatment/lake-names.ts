@@ -2,7 +2,7 @@ import type { CompanyId } from '@conexus/hub-api'
 import { LakeTableName, TreatmentModelId } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
 import type { CopySource } from '../connectors/public.ts'
-import { markedTablesOf } from '../copies/public.ts'
+import { markedRowsOf } from '../copies/public.ts'
 import { markedAndTemplatesOf } from './models.ts'
 import { treatmentModel } from './tables.ts'
 
@@ -13,7 +13,7 @@ export async function lakeNamesOf(tx: ReadTx) {
     .from(treatmentModel)
   return {
     tables: new Map(
-      (await markedTablesOf(tx)).map(({ id, name, silverName }) => [
+      (await markedRowsOf(tx)).map(({ id, name, silverName }) => [
         id,
         { bronze: name, silver: silverName },
       ]),

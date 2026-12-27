@@ -93,7 +93,7 @@ async function foldersSeen(
  */
 export function createLakeCatalog(deps: Deps) {
   async function catalog(person: PersonId, companyId: CompanyId): Promise<LakeCatalog> {
-    const copied = await deps.copied({ person, companyId })
+    const copied = await deps.copied({ person, companyId }, () => false)
     return deps.identity.readAs(
       { personId: person, companyId },
       'readConnections',
@@ -120,7 +120,7 @@ export function createLakeCatalog(deps: Deps) {
     name: LakeTableName,
   ): Promise<LakeTableView> {
     if (layer === 'bronze') {
-      const copied = await deps.copied({ person, companyId })
+      const copied = await deps.copied({ person, companyId }, (each) => each === name)
       const found = copied.find((each) => each.name === name)
       if (found === undefined) throw noTable()
       const { columns, bytes, created } = found
