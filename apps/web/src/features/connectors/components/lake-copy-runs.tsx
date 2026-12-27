@@ -95,7 +95,7 @@ function TableLine(props: {
     <TableRow>
       <TableCell className="whitespace-normal px-sm">
         <span className="flex flex-col gap-xs">
-          <span>{textOf(table.label)}</span>
+          <span className="wrap-anywhere">{textOf(table.label)}</span>
           {phone && (
             <span className="text-text-2 tabular-nums">{phoneCountsText(length, table.read)}</span>
           )}
@@ -122,7 +122,7 @@ function TableLine(props: {
   )
 }
 
-const TABLE_WIDTHS = [undefined, 'w-16', 'w-16', 'w-28', 'w-24', 'w-44'] as const
+const TABLE_WIDTHS = [undefined, 'w-16', 'w-16', 'w-24', 'w-20', 'w-40'] as const
 
 type Said = { readAt: number; system: string; weekly: boolean }
 

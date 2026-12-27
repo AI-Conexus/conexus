@@ -10,10 +10,10 @@ import { Link, useParams } from '@tanstack/react-router'
 import { PanelRightIcon, SquareFunctionIcon, SquareTerminalIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
+import { StateDot } from '../../../components/layer-flow.tsx'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
 import { AlertBox } from '../../../components/ui/alert.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
-import { cn } from '../../../lib/cn.ts'
 import { freshnessText, lastTone } from '../../../lib/freshness.ts'
 import { i18n, textOf } from '../../../lib/i18n.ts'
 import { levelName, sqlNameOf } from '../../../lib/lake-folders.ts'
@@ -254,25 +254,6 @@ export function FailureBanner(props: { companyId: CompanyId; view: TableView }) 
 }
 
 const SEPARATOR = ' · '
-
-const DOT_OF = {
-  success: 'bg-success',
-  warning: 'bg-warning',
-  danger: 'bg-danger',
-  neutral: 'bg-text-2',
-}
-
-/** The state's colour before its word, which says it too (design V35). */
-function StateDot(props: { tone: keyof typeof DOT_OF }) {
-  return (
-    <span
-      data-slot="state-dot"
-      data-tone={props.tone}
-      aria-hidden="true"
-      className={cn('size-1.5 shrink-0 rounded-pill', DOT_OF[props.tone])}
-    />
-  )
-}
 
 /** Why a marked Bronze table is not copied, when its source no longer has it. */
 export function missingOf(view: TableView): string | null {

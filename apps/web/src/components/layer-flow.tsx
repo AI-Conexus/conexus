@@ -13,6 +13,18 @@ const TONES = {
   neutral: { text: 'text-text-2', dot: 'bg-text-2' },
 } as const
 
+/** The dot of a state's colour, before the words that say it too (design V35). */
+export function StateDot(props: { tone: keyof typeof TONES }) {
+  return (
+    <span
+      data-slot="state-dot"
+      data-tone={props.tone}
+      aria-hidden="true"
+      className={cn('size-1.5 shrink-0 rounded-pill', TONES[props.tone].dot)}
+    />
+  )
+}
+
 /** The lake's layers in one card, in the order the data goes: a row on a wide screen, a column on a phone. */
 export function LayerFlow(props: { labelledBy: string; apps: boolean; children: ReactNode }) {
   return (
@@ -79,7 +91,7 @@ export function LayerStage(props: {
         <p className="text-label text-text-2 tabular-nums">{props.count}</p>
         {props.state !== undefined && (
           <div className="flex items-baseline gap-sm text-label">
-            <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-pill', tone.dot)} />
+            <StateDot tone={props.tone ?? 'neutral'} />
             <p className="min-w-0">
               {props.current != null && (
                 <span>
