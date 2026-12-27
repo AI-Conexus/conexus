@@ -173,6 +173,13 @@ export const MOVE_STAYS: Accepted = {
   keys: [],
 }
 
+/** The founder's "5. A" of 2026-12-24 on the three differences left when Dados closed. */
+export const SEGMENTED_FILTER: Accepted = {
+  what: 'O filtro de Execuções é um controle segmentado, e não chips soltos',
+  words: '5. A',
+  link: WORDS.runs,
+  keys: ['filters'],
+}
 export const FOLDER_WITHOUT_CREATED: Accepted = {
   what: 'A lista da pasta não tem a coluna "Criada"',
   words: '5. A',
