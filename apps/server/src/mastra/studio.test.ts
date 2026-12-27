@@ -1,7 +1,6 @@
 // biome-ignore-all lint/nursery/noUnsafeTypeAssertion: the Fastify instance, the session and the auth are doubles of what the Mastra provider reads (`api.getSession`, `user.id`); their library types are far wider
 import assert from 'node:assert/strict'
 import { after, before, mock, test } from 'node:test'
-import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
 import { hashPassword } from 'better-auth/crypto'
 import Fastify from 'fastify'
@@ -14,7 +13,7 @@ import {
   SIGN_OUT,
   signedIn,
 } from '../hub/identity/test-hub.ts'
-import { mountStudio, STUDIO_SERVER, studioAuth } from './index.ts'
+import { createMastra, mountStudio, studioAuth } from './index.ts'
 
 // Mastra's auth warns once, with `console.warn`, that its enterprise login runs unlicensed for local
 // development (`@mastra/core` `capabilities-c3152e85.js:306`, raised by `/api/auth/capabilities`).
@@ -141,7 +140,8 @@ test('estúdio: toda rota que o escopo do estúdio registra responde 401 sem coo
     for (const method of [route.method].flat()) routes.push({ method, url: route.url })
   })
   const auth = { api: { getSession: async () => null }, $context: Promise.resolve({}) }
-  const mastra = new Mastra({ storage: new InMemoryStore(), server: STUDIO_SERVER })
+  const log = { info: () => undefined, error: () => undefined }
+  const mastra = createMastra({ storage: new InMemoryStore(), log, schedulerTickMs: undefined })
   await mountStudio(app, { mastra, auth: auth as never, company: 'dev' })
   await app.ready()
   const guarded = routes.filter(
@@ -157,7 +157,7 @@ test('estúdio: toda rota que o escopo do estúdio registra responde 401 sem coo
     if (response.statusCode !== 401) open.push(`${method} ${url} ${response.statusCode}`)
   }
   // RFC 9728 metadata that names the MCP route and holds no data of the Hub; the one deviation from criterion 6.
-  // The MCP server card is turned off (`STUDIO_SERVER`): its route stays registered and serves nothing.
+  // The MCP server card is turned off (`createMastra`): its route stays registered and serves nothing.
   assert.deepEqual(open, [
     'GET /api/mcp/server-card 404',
     'POST /api/mcp/server-card 404',

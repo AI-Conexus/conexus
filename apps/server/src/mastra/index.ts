@@ -21,12 +21,6 @@ export { COPY_WORKFLOW, RETENTION_WORKFLOW, retentionOf, storageOf } from './wor
 /** The messages of a step the trace keeps whole. */
 const MESSAGES_KEPT = 500
 
-/**
- * The card of Mastra's built-in MCP server answers without a session in development: off, so every
- * Studio route keeps asking for one (`@mastra/server` 1.91.0, `BUILTIN_MCP_SERVER_CARD_ROUTE`).
- */
-export const STUDIO_SERVER = { mcp: { card: false } } as const
-
 /** Ticks a schedule whose workflow is missing survives before Mastra deletes it. */
 const MISSES_BEFORE_DELETE = 5
 
@@ -61,7 +55,9 @@ export function createMastra(deps: {
     agents: deps.agents,
     agentControllers: deps.agentControllers,
     scheduler: schedulerOf(deps.log, deps.schedulerTickMs),
-    server: STUDIO_SERVER,
+    // The card of Mastra's built-in MCP server answers without a session in development: off, so
+    // every Studio route keeps asking for one (`@mastra/server` 1.91.0, `BUILTIN_MCP_SERVER_CARD_ROUTE`).
+    server: { mcp: { card: false } },
     // `startWorkers()` starts a loop that restarts the runs a dead process left RUNNING, which
     // re-issues their paid model calls and reads the schedule table every minute (D27); the Hub
     // restarts nothing (`@mastra/core` 1.91.0 `mastra/index.d.ts:428-518`).

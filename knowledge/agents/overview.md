@@ -117,7 +117,7 @@ Hub's Better Auth with sign-up off, so the Hub's cookie is the Studio's. The aut
 session's person, in the company `HUB_STUDIO_COMPANY` names, to the thread's `resourceId`
 (`mapUserToResourceId`), as `company:<id>:person:<id>`, with no project part. Mastra's agent-controller routes do not use that mapping
 ([0050](../../docs/decisions/agents/0050-conversation-on-the-agent-controller.md);
-`@mastra/server` `dist/agent-controller-CzKnfKkw.js`): a client chooses
+`@mastra/server` `dist/agent-controller-0be6156d.js`): a client chooses
 the `resourceId` there, and the isolation between companies on those routes is not proved.
 `pnpm run studio` serves the screen. The server never starts with `MASTRA_DEV` set to anything but
 `false`.
