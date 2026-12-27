@@ -14,7 +14,7 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
 })
 
-const SERVER = 'apps/server/src/hub/a'
+const SERVER = 'apps/server/src/modules/a'
 const BAD: Record<string, [string, string]> = {
   'C27 JSON.parse': [`${SERVER}/c27a.ts`, 'export const v = JSON.parse("1")\n'],
   'C27 .json()': [
@@ -116,7 +116,7 @@ const GOOD: Record<string, string> = {
     '}',
     '',
   ].join('\n'),
-  'apps/web/src/hub/ok3.ts': 'export function f(companyId: string) {\n  return companyId\n}\n',
+  'apps/web/src/features/ok3.ts': 'export function f(companyId: string) {\n  return companyId\n}\n',
   'apps/server/src/infra/neon/neon.ts':
     "export const COMPANY_DATABASE = 'neondb'\nexport const OWNER_ROLE = 'neondb_owner'\n",
   [`${SERVER}/ok7.test.ts`]: "export const db = 'neondb'\nexport const owner = 'neondb_owner'\n",

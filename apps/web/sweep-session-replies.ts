@@ -1,7 +1,7 @@
 import { getStatus, listCompanies, listMyApps } from '@conexus/contracts'
 import type { Replies } from './layout-harness.ts'
 import { ok, sessionReply } from './layout-harness.ts'
-import { ANA } from './src/platform/fixtures.ts'
+import { ANA } from './src/lib/fixtures.ts'
 
 export const SIGNED_OUT: Replies = {
   'GET /api/auth/get-session': sessionReply(undefined),

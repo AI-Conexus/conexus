@@ -10,7 +10,7 @@ import type { Locator, Page } from 'playwright-core'
 import type { Replies } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { MODEL_ID, TABLES, withTreatments } from './sweep-treatment-states.ts'
 import { TESTS } from './sweep-treatment-tests.ts'
 

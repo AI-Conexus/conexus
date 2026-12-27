@@ -3,7 +3,7 @@ import { useRender } from '@base-ui/react/use-render'
 import type { VariantProps } from 'class-variance-authority'
 import { ChevronRightIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { CollapsibleTrigger } from './collapsible.tsx'
 import { menuButton } from './sidebar.tsx'
 

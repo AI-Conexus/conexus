@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { treatedTablesQuery } from '../../../hub/treatment/api/queries.ts'
-import { Treatments } from '../../../hub/treatment/components/treatments.tsx'
-import { i18n } from '../../../platform/i18n.ts'
+import { treatedTablesQuery } from '../../../features/transformation/api/queries.ts'
+import { Treatments } from '../../../features/transformation/components/treatments.tsx'
+import { i18n } from '../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/data/treatments/')({
   staticData: { place: i18n.t('common:nav.treatments') },

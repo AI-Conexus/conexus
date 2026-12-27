@@ -6,7 +6,7 @@ import type { Page } from 'playwright-core'
 import type { z } from 'zod'
 import { createHarness, DESKTOP, failure, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 
 // Quem usa o app, when someone else's change takes away the place a refused write was made from

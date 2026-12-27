@@ -17,8 +17,8 @@ import {
   sixty,
   triggerOf,
 } from './picker-places.ts'
+import { sentenceOfCode } from './src/lib/hub.ts'
 import catalog from './src/locales/pt-BR/projects.json' with { type: 'json' }
-import { sentenceOfCode } from './src/platform/hub.ts'
 
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())

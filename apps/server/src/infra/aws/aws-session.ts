@@ -58,7 +58,7 @@ export type AwsCall =
   | 'GetQueryResults'
   | 'StopQueryExecution'
 
-// The screen gives up on the Hub at 10 s (web platform/hub.ts), and a read of a moving lake makes
+// The screen gives up on the Hub at 10 s (web lib/hub.ts), and a read of a moving lake makes
 // up to three calls in a row: the stack, then its first failure and the leftover, or the deletion
 // and the stack again. So a call has 3 s, its retries included, and a silent AWS leaves the read
 // answering the row as it is (criterion 49). One request answers in under a second (the study's

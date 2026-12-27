@@ -2,9 +2,9 @@ import type { LakeFolder, ListedFolder } from '@conexus/contracts'
 import { FolderIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useId, useRef } from 'react'
-import { cn } from '../platform/cn.ts'
-import { i18n } from '../platform/i18n.ts'
-import { foldersIn, levelName, stepsOf } from '../platform/lake-folders.ts'
+import { cn } from '../lib/cn.ts'
+import { i18n } from '../lib/i18n.ts'
+import { foldersIn, levelName, stepsOf } from '../lib/lake-folders.ts'
 import { RadioGroup, RadioGroupItem } from './ui/radio-group.tsx'
 
 export type FolderChoice = {

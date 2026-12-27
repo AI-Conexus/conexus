@@ -1,5 +1,5 @@
 import { Separator as SeparatorPrimitive } from '@base-ui/react/separator'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from shadcn's base-nova `separator`, painted with the hairline token (`line`).
 export function Separator({

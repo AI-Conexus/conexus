@@ -1,5 +1,5 @@
 import { Loader2Icon } from 'lucide-react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from shadcn's base-nova `spinner`: the label is required, since the turning icon is a
 // `status`; the turn stops under reduced motion.

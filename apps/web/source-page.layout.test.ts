@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { DONE, SHOP } from './sweep-source-fixtures.ts'
 import { SOURCE_RUN_IDS, sourcePageReplies } from './sweep-sources-states.ts'
 

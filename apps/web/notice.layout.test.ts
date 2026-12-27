@@ -4,7 +4,7 @@ import { setDefaultModel } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import type { Reply } from './layout-harness.ts'
 import { createHarness, DESKTOP, failure, ok } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { DEFAULT_STATES } from './sweep-defaults-states.ts'
 
 // The notice in a real browser, under the Hub's policy: it says what the Hub confirmed, leaves by

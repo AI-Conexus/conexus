@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Copied from shadcn's `textarea` (registry/new-york-v4/ui/textarea.tsx, read with `shadcn view`
 // 4.21.5), painted like the brand's `input` row; it grows with its text, and focus shows on its own

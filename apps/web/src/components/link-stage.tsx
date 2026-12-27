@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ConexusMark } from '../brand/mark.tsx'
-import { cn } from '../platform/cn.ts'
+import { cn } from '../lib/cn.ts'
 
 /**
  * The cable between a system and Conexus, the second movement with an author (DESIGN.md "Motion"):

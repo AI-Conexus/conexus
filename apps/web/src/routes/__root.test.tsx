@@ -1,9 +1,9 @@
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { COMPANY } from '../lib/fixtures.ts'
+import { homeHub, hubServer, projectsRead } from '../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../main.tsx'
-import { COMPANY } from '../platform/fixtures.ts'
-import { homeHub, hubServer, projectsRead } from '../platform/test-hub.tsx'
 
 const server = hubServer()
 

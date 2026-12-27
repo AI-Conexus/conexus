@@ -2,11 +2,11 @@ import { ConnectionSlug, FAILURES, ProjectSummary } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { connectionsHub, viewOf } from '../../../hub/connectors/test-hub.tsx'
-import { connectionOf } from '../../../hub/connectors/utils/test-fixtures.ts'
+import { connectionsHub, viewOf } from '../../../features/connectors/test-hub.tsx'
+import { connectionOf } from '../../../features/connectors/utils/test-fixtures.ts'
+import { COMPANY } from '../../../lib/fixtures.ts'
+import { companyRead, hubServer, PEDIDOS, projectsRead } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { COMPANY } from '../../../platform/fixtures.ts'
-import { companyRead, hubServer, PEDIDOS, projectsRead } from '../../../platform/test-hub.tsx'
 
 // A company by its nickname, a Projeto by its name, a connection by its slug, and every address
 // from before still opening (#2136, U6).

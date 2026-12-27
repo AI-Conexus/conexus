@@ -11,14 +11,14 @@ import type { Page } from 'playwright-core'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
-import { GOOGLE_DRIVE } from './src/hub/connectors/utils/test-fixtures.ts'
+import { GOOGLE_DRIVE } from './src/features/connectors/utils/test-fixtures.ts'
 import {
   asSaved,
   copiedLake,
   readyLake,
   TABLES,
-} from './src/hub/connectors/utils/test-lake-fixtures.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+} from './src/features/connectors/utils/test-lake-fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { connectionOf } from './sweep-connections.ts'
 import { OWNER } from './sweep-replies.ts'
 

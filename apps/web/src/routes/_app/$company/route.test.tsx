@@ -4,11 +4,11 @@ import type { BoundFunctions, queries } from '@testing-library/react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
-import { connectionsHub, pageOf, viewOf } from '../../../hub/connectors/test-hub.tsx'
-import { connectionOf, MERCADO_LIVRE } from '../../../hub/connectors/utils/test-fixtures.ts'
+import { connectionsHub, pageOf, viewOf } from '../../../features/connectors/test-hub.tsx'
+import { connectionOf, MERCADO_LIVRE } from '../../../features/connectors/utils/test-fixtures.ts'
+import { ANA, COMPANY } from '../../../lib/fixtures.ts'
+import { hubServer, projectsRead } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
-import { hubServer, projectsRead } from '../../../platform/test-hub.tsx'
 
 const server = hubServer()
 const HOME = `/${COMPANY.nickname}`

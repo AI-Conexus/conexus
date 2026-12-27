@@ -3,7 +3,7 @@ import { Select as SelectPrimitive } from '@base-ui/react/select'
 import { SearchIcon } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 import { useMemo, useState } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 import { listRow } from '../block.tsx'
 import { Alert } from './alert.tsx'
 import {

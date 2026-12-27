@@ -2,15 +2,15 @@ import { LAKE_LAYERS, LakeTableName } from '@conexus/contracts'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { NotFound } from '../../../components/states.tsx'
-import { lakeTableQuery } from '../../../hub/copies/api/lake-queries.ts'
+import { lakeTableQuery } from '../../../features/catalog/api/lake-queries.ts'
 import {
   MissingTable,
   TablePage,
   TableReadFailure,
-} from '../../../hub/copies/components/table-page.tsx'
-import { idOrNotFound, readOrNotFound } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
-import { TableSearch } from '../../../platform/table-search.ts'
+} from '../../../features/catalog/components/table-page.tsx'
+import { idOrNotFound, readOrNotFound } from '../../../lib/hub.ts'
+import { i18n } from '../../../lib/i18n.ts'
+import { TableSearch } from '../../../lib/table-search.ts'
 
 const Layer = z.enum(LAKE_LAYERS)
 

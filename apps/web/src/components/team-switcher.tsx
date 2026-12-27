@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { ChevronsUpDownIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
-import { cn } from '../platform/cn.ts'
+import { cn } from '../lib/cn.ts'
 import {
   DropdownMenu,
   DropdownMenuContent,

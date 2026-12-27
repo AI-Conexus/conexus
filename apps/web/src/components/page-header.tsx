@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../platform/cn.ts'
+import { cn } from '../lib/cn.ts'
 
 export type PageHeaderProps = {
   title: ReactNode

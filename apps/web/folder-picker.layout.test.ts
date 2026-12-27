@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test'
 import type { Locator } from 'playwright-core'
 import { createHarness, DESKTOP, failure, PHONE } from './layout-harness.ts'
 import { TABLE_PARITY_STATES } from './parity-table-states.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { FOLDER_STATES, TABLE } from './sweep-folder-states.ts'
 
 // The folder picker of Mover and Nova pasta, as the approved prototype draws it (E5 A): a box

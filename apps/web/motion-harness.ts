@@ -2,7 +2,7 @@ import type { Locator, Page } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { createHarness, DESKTOP } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { INTEGRATIONS_STATES } from './sweep-integrations-states.ts'
 import { OWNER, projectsPage, startsOn } from './sweep-replies.ts'
 

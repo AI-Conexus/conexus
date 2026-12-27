@@ -1,6 +1,6 @@
 import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer'
 import type { ReactNode } from 'react'
-import { cn } from '../../platform/cn.ts'
+import { cn } from '../../lib/cn.ts'
 
 // Shaped after shadcn's bottom `drawer` on Base UI 1.9.0 (`swipeDirection` defaults to down), in the
 // sheet's dress: the overlay is the canvas, a hairline separates the popup, and its slide stops

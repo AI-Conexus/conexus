@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react'
-import { cn } from '../platform/cn.ts'
+import { cn } from '../lib/cn.ts'
 
 /**
  * A part of a settings page in two columns from `md`: what it is and whom it affects on the left,

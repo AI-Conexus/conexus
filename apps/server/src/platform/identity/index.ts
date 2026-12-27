@@ -49,7 +49,7 @@ import { teamIdsOf, teamsOf } from './teams.ts'
 // call can prove the sign-up stays closed (criterion 18).
 // The row policies' pieces, for the Central's own table and the Hub session's table, and a
 // person's name for a historical record.
-// The tables themselves leave by `public-tables.ts`, for the foreign keys (code C8).
+// The tables themselves leave by `public-schema.ts`, for the foreign keys (code C8).
 export type { MemberReadAction } from './actions.ts'
 export { createAuth, invitationExpiry } from './auth.ts'
 export type { Door } from './door.ts'

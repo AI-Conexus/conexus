@@ -1,7 +1,7 @@
 import type { LakeLayer } from '@conexus/contracts'
 import { useId } from 'react'
-import { cn } from '../platform/cn.ts'
-import { layerName } from '../platform/lake-layers.ts'
+import { cn } from '../lib/cn.ts'
+import { layerName } from '../lib/lake-layers.ts'
 
 /** How full each layer's circle is: Bronze empty, Prata half, Ouro whole. */
 const FILL: Record<LakeLayer, string | null> = {

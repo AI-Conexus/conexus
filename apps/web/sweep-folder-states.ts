@@ -10,7 +10,7 @@ import {
 } from '@conexus/contracts'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { MODEL_ID, NOTAS, TABLES, withTreatments } from './sweep-treatment-states.ts'

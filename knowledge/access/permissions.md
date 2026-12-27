@@ -11,7 +11,7 @@ code:
   - apps/server/src/platform/identity/admission.ts
   - apps/server/src/platform/identity/may-use.ts
   - apps/server/src/modules/access/
-  - apps/web/src/hub/access/
+  - apps/web/src/features/access/
   - packages/contracts/src/identity/roles.ts
   - packages/contracts/src/access/data-grants.ts
 ---
@@ -87,7 +87,7 @@ two levels, `LakeFolder`), on one table of the `bronze` or `silver` layer, or on
 (`PUT .../data-grants/connection`, `PATCH .../data-grants/lake`, `GET .../data-grants`): by group or person, a tree of each
 layer's folders and tables to mark; by place (`?tab=resource&layer=…&folder=…` or `&table=…`), who reads a
 layer, folder or table and where it comes from, with "Dar acesso" and "Tirar". The web keeps its own copy of
-the reach rule ([`reach.ts`](../../apps/web/src/hub/access/utils/reach.ts), tested on the server's cases);
+the reach rule ([`reach.ts`](../../apps/web/src/features/access/utils/reach.ts), tested on the server's cases);
 [`lake-marks.ts`](../../packages/contracts/src/access/lake-marks.ts) builds a change on one place. A `silver` table
 is found by its copy's `id`, never by name. A lake write names what was open (`place`: `LAKE`, or one
 layer, folder or named table); a place that moved or left answers `WRITE_STALE`.
@@ -148,7 +148,7 @@ let the company's members read those marked shared, and the list gives them only
 | Roles, actions, admission, who uses what | [`platform/identity`](../../apps/server/src/platform/identity/) |
 | Grants of data and the access door | [`modules/access`](../../apps/server/src/modules/access/) |
 | Wire shapes | [`roles.ts`](../../packages/contracts/src/identity/roles.ts), [`data-grants.ts`](../../packages/contracts/src/access/data-grants.ts) |
-| Grants screen | [`apps/web/src/hub/access`](../../apps/web/src/hub/access/) |
+| Grants screen | [`apps/web/src/features/access`](../../apps/web/src/features/access/) |
 
 ## What exists today
 
@@ -159,7 +159,7 @@ Roles, admission and data grants run. Access to one app of a company is kept by 
 A new thing a role may do adds a statement in `roles.ts`, an entry in `actions.ts` and, when a screen
 needs it, a `may` field in `CompanyMay` filled by `readCompany`
 ([`companies.ts`](../../apps/server/src/platform/identity/companies.ts)). A new kind of grant adds its
-column checks in [`tables.ts`](../../apps/server/src/modules/access/schema.ts) with a migration.
+column checks in [`schema.ts`](../../apps/server/src/modules/access/schema.ts) with a migration.
 
 ## Decisions and rules
 

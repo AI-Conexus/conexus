@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { PreparationCard } from '../../../hub/identity/components/preparation-card.tsx'
-import { accountsQuery } from '../../../hub/model-accounts/api/queries.ts'
-import { Home } from '../../../hub/projects/components/home.tsx'
-import { MyAppsBlock } from '../../../hub/projects/components/my-apps-block.tsx'
-import { ProjectsBlock } from '../../../hub/projects/components/projects-block.tsx'
-import { greetingOf } from '../../../platform/dates.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { PreparationCard } from '../../../features/identity/components/preparation-card.tsx'
+import { accountsQuery } from '../../../features/model-accounts/api/queries.ts'
+import { Home } from '../../../features/projects/components/home.tsx'
+import { MyAppsBlock } from '../../../features/projects/components/my-apps-block.tsx'
+import { ProjectsBlock } from '../../../features/projects/components/projects-block.tsx'
+import { greetingOf } from '../../../lib/dates.ts'
+import { i18n } from '../../../lib/i18n.ts'
 
 /** What the company still needs, for whoever invites people (an owner or an administrator). */
 function Preparation() {

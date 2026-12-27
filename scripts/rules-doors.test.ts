@@ -19,10 +19,13 @@ function importing(target: string): string {
 
 const SRC = 'apps/server/src'
 const BAD: Record<string, [string, string]> = {
-  'server-root-only-through-public': [`${SRC}/conversations-of.ts`, './hub/c/inner.ts'],
-  'table-door-only-for-foreign-keys-and-schema': [`${SRC}/hub/a/join.ts`, '../b/public-tables.ts'],
+  'server-root-only-through-public': [`${SRC}/conversations-of.ts`, './modules/c/inner.ts'],
+  'table-door-only-for-foreign-keys-and-schema': [
+    `${SRC}/modules/a/join.ts`,
+    '../b/public-schema.ts',
+  ],
   // A folder inside a subject has no door of its own.
-  'subject-only-through-public': [`${SRC}/hub/a/nested.ts`, '../b/mail/public.ts'],
+  'subject-only-through-public': [`${SRC}/modules/a/nested.ts`, '../b/mail/index.ts'],
   'agents-and-apps-reach-data-only-through-the-contract': [
     'packages/agents/src/builder/x.ts',
     '../../../../apps/server/src/modules/connectors/index.ts',
@@ -32,22 +35,22 @@ const BAD: Record<string, [string, string]> = {
 /** A schema gatherer outside the server takes no table door, though its name is the server's. */
 const OUTSIDE_SCHEMA = 'packages/connectors/scripts/schema.ts'
 const GOOD: Record<string, string> = {
-  [`${SRC}/main.ts`]: './hub/b/public.ts',
-  [`${SRC}/hub/a/mail.tsx`]: '../b/public-mail.tsx',
-  [`${SRC}/hub/a/tables.ts`]: '../b/public-tables.ts',
-  [`${SRC}/hub/a/ok.test.ts`]: '../b/test-thing.ts',
+  [`${SRC}/main.ts`]: './modules/b/index.ts',
+  [`${SRC}/modules/a/mail.tsx`]: '../b/public-mail.tsx',
+  [`${SRC}/modules/a/schema.ts`]: '../b/public-schema.ts',
+  [`${SRC}/modules/a/ok.test.ts`]: '../b/test-thing.ts',
   [`${SRC}/modules/data/record.ts`]: './schema.ts',
 }
 
 let violations: Violation[] = []
 before(() => {
   const files: Record<string, string> = {
-    [`${SRC}/hub/b/public.ts`]: PUBLIC,
-    [`${SRC}/hub/b/public-tables.ts`]: PUBLIC,
-    [`${SRC}/hub/b/public-mail.tsx`]: PUBLIC,
-    [`${SRC}/hub/b/mail/public.ts`]: PUBLIC,
-    [`${SRC}/hub/b/test-thing.ts`]: PUBLIC,
-    [`${SRC}/hub/c/inner.ts`]: PUBLIC,
+    [`${SRC}/modules/b/index.ts`]: PUBLIC,
+    [`${SRC}/modules/b/public-schema.ts`]: PUBLIC,
+    [`${SRC}/modules/b/public-mail.tsx`]: PUBLIC,
+    [`${SRC}/modules/b/mail/index.ts`]: PUBLIC,
+    [`${SRC}/modules/b/test-thing.ts`]: PUBLIC,
+    [`${SRC}/modules/c/inner.ts`]: PUBLIC,
     [`${SRC}/modules/connectors/index.ts`]: PUBLIC,
     [`${SRC}/modules/connectors/test-connections.ts`]: PUBLIC,
     [`${SRC}/modules/data/schema.ts`]: PUBLIC,
@@ -55,7 +58,7 @@ before(() => {
   for (const [file, target] of [...Object.values(BAD), ...Object.entries(GOOD)]) {
     files[file] = importing(target)
   }
-  files[OUTSIDE_SCHEMA] = importing('../../../apps/server/src/hub/b/public-tables.ts')
+  files[OUTSIDE_SCHEMA] = importing('../../../apps/server/src/modules/b/public-schema.ts')
   const dir = plant(files)
   cpSync(join(ROOT, 'tsconfig.base.json'), join(dir, 'tsconfig.base.json'))
   const run = spawnSync(
@@ -85,7 +88,7 @@ test(`dependency-cruiser recusa a porta de tabelas a ${OUTSIDE_SCHEMA}`, () => {
   )
 })
 
-test('dependency-cruiser aceita a raiz, o tables.ts, a porta .tsx, o ajudante test-*.ts e a lista de migração do contrato', () => {
+test('dependency-cruiser aceita a raiz, o schema.ts, a porta .tsx, o ajudante test-*.ts e a lista de migração do contrato', () => {
   assert.deepEqual(
     violations.filter((violation) => Object.hasOwn(GOOD, violation.from)),
     [],

@@ -9,7 +9,7 @@ import type { z } from 'zod'
 import { BUILT_FOLDER, buildScreens } from './layout-build.ts'
 import { byName } from './layout-names.ts'
 import { APPS_DOMAIN, fileOf, headersFor } from './layout-served.ts'
-import { problemOf } from './src/platform/fixtures.ts'
+import { problemOf } from './src/lib/fixtures.ts'
 import { withCatalog } from './sweep-catalog-replies.ts'
 
 // The widths come from the browser's layout of the built screens; jsdom computes none.

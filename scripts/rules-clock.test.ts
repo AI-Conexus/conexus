@@ -12,7 +12,7 @@ test('P0: o Biome recusa setTimeout e setInterval em modules/agents/, aceita nos
     'apps/server/src/modules/agents/b/wait.ts': clock,
     'apps/server/src/modules/agents/model-accounts/subscription-store.ts': clock,
     'apps/server/src/modules/agents/a/other.test.ts': clock,
-    'apps/server/src/hub/a/timer.ts': clock,
+    'apps/server/src/modules/a/timer.ts': clock,
   })
   const flagged = new Set(
     [...run.output.matchAll(/^(apps\/\S+\.ts):\d+:\d+ lint\/style\/noRestrictedGlobals/gm)].map(
@@ -32,7 +32,7 @@ test('P0: o Biome recusa o relógio importado de node:timers em modules/agents/,
   const run = biomeLint({
     'apps/server/src/modules/agents/a/wait.ts': clock,
     'apps/server/src/modules/agents/a/wait.test.ts': clock,
-    'apps/server/src/hub/a/timer.ts': clock,
+    'apps/server/src/modules/a/timer.ts': clock,
   })
   const flagged = [
     ...run.output.matchAll(/^(apps\/\S+\.ts):(\d+):\d+ lint\/style\/noRestrictedImports/gm),

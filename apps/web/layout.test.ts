@@ -13,7 +13,7 @@ import {
   sessionReply,
   ZOOMED_PHONE,
 } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { DEFAULT_STATES } from './sweep-defaults-states.ts'
 import { companies, OWNER, PROJECT_ID } from './sweep-replies.ts'
 

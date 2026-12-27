@@ -3,10 +3,10 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
+import { ANA, COMPANY } from '../../lib/fixtures.ts'
+import { companyRead, homeHub, hubServer, memberView, refusal } from '../../lib/test-hub.tsx'
+import { mayOf } from '../../lib/test-may.ts'
 import { Conexus, createConexus } from '../../main.tsx'
-import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { companyRead, homeHub, hubServer, memberView, refusal } from '../../platform/test-hub.tsx'
-import { mayOf } from '../../platform/test-may.ts'
 
 const server = hubServer()
 const GREETING = /^(Bom dia|Boa tarde|Boa noite)/

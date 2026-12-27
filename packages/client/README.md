@@ -18,7 +18,7 @@ second copy of them (code C28).
 
 - No generated code: the types come from the Zod operations.
 - No cache and no query keys. TanStack Query's bindings are the web's, in
-  `apps/web/src/platform/hub.ts`.
+  `apps/web/src/lib/hub.ts`.
 - No sentence a person reads, no Better Auth client and no sign-in of its own.
 - No retry: a write whose end is not known is the caller's to send again, with the same attempt key
   (code C37).
@@ -41,7 +41,7 @@ headers in its own `fetch`.
 
 ## Consumers
 
-`apps/web`, through `apps/web/src/platform/hub.ts` alone (dependency-cruiser,
+`apps/web`, through `apps/web/src/lib/hub.ts` alone (dependency-cruiser,
 `web-calls-the-client-only-from-hub`).
 
 ## Invariants

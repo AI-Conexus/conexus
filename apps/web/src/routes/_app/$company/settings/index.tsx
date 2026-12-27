@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { i18n } from '../../../../platform/i18n.ts'
-import { isMobile } from '../../../../platform/use-mobile.ts'
+import { i18n } from '../../../../lib/i18n.ts'
+import { isMobile } from '../../../../lib/use-mobile.ts'
 
 // On a wide screen the index is already in the sidebar, so Configurações opens the person's account;
 // on a phone the frame shows the index itself (web W32).

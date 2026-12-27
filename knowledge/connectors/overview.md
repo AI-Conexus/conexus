@@ -9,7 +9,7 @@ code:
   - packages/connector-sdk/
   - packages/connectors/
   - apps/server/src/modules/connectors/
-  - apps/web/src/hub/connectors/
+  - apps/web/src/features/connectors/
 ---
 
 # Connectors
@@ -87,7 +87,7 @@ again while a round is open is read when that round ends, whoever ends it
 ([`lake-proof.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-proof.ts)).
 
 A connection that works again starts its copy at once. The screens read one table from state to
-action, [`connection-standing.ts`](../../apps/web/src/hub/connectors/utils/connection-standing.ts):
+action, [`connection-standing.ts`](../../apps/web/src/features/connectors/utils/connection-standing.ts):
 a refused login offers "Conectar de novo", a copy that failed for any other cause "Copiar de novo",
 each with the day and the hour of the failure. For a refused login that is the hour of the refusal,
 not of a later round that only recorded it.
@@ -114,7 +114,7 @@ reach only an `ACTIVE` connection, and work begun before cannot write another st
 | The core a connector is written on | [`packages/connector-sdk`](../../packages/connector-sdk/) ([kit](kit.md)) |
 | The connectors, one folder per system | [`packages/connectors`](../../packages/connectors/) |
 | Connections, executor, doors, grants to Projects | [`modules/connectors`](../../apps/server/src/modules/connectors/) |
-| Integration screens | [`apps/web/src/hub/connectors`](../../apps/web/src/hub/connectors/) |
+| Integration screens | [`apps/web/src/features/connectors`](../../apps/web/src/features/connectors/) |
 
 ## What exists today
 

@@ -228,13 +228,11 @@ function undocumented(root: string, pages: readonly Page[]): string[] {
   function covered(folder: string): boolean {
     return code.some((path) => covers(path, folder) || covers(folder, path))
   }
-  const webSubjects = found(root, 'apps/web/src/{hub,features}/*/**/*.{ts,tsx}').map((file) =>
+  const webSubjects = found(root, 'apps/web/src/features/*/**/*.{ts,tsx}').map((file) =>
     file.split('/').slice(0, 5).join('/'),
   )
   const folders = [
-    ...found(root, 'apps/server/src/{hub,harness,modules,platform}/**/{public,index}.ts').map(
-      dirname,
-    ),
+    ...found(root, 'apps/server/src/{modules,platform}/**/index.ts').map(dirname),
     ...new Set(webSubjects),
   ]
   const packages = workspaces(root).sort((a, b) => a.name.localeCompare(b.name))

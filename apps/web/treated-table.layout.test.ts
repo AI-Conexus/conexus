@@ -12,7 +12,7 @@ import {
   SMALL_PHONE,
   touching,
 } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { FOLDER_STATES, LONG_NAME } from './sweep-folder-states.ts'
 import { TREATMENT_STATES, withGoldRun } from './sweep-treatment-states.ts'
 

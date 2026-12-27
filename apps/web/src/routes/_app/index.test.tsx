@@ -10,11 +10,11 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
+import { ANA, COMPANY } from '../../lib/fixtures.ts'
+import { centralHub, homeHub, hubServer, NO_COMPANIES, refusal } from '../../lib/test-hub.tsx'
+import { ENCOMENDAS, myAppsRead } from '../../lib/test-hub-access.tsx'
+import { mayOf } from '../../lib/test-may.ts'
 import { Conexus, createConexus } from '../../main.tsx'
-import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { centralHub, homeHub, hubServer, NO_COMPANIES, refusal } from '../../platform/test-hub.tsx'
-import { ENCOMENDAS, myAppsRead } from '../../platform/test-hub-access.tsx'
-import { mayOf } from '../../platform/test-may.ts'
 
 const server = hubServer()
 

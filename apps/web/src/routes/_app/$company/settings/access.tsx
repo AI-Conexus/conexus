@@ -8,14 +8,14 @@ import {
   dataGrantsQuery,
   lakeFoldersQuery,
   treatedTablesQuery,
-} from '../../../../hub/access/api/queries.ts'
-import { Access, AccessPending } from '../../../../hub/access/components/access.tsx'
-import { AccessSearch } from '../../../../hub/access/utils/search.ts'
-import { connectionsQuery } from '../../../../hub/connectors/api/queries.ts'
-import { companyQuery, everyMemberQuery } from '../../../../hub/identity/api/queries.ts'
-import { teamsQuery } from '../../../../hub/identity/api/team-queries.ts'
-import { readOrNotFound } from '../../../../platform/hub.ts'
-import { i18n } from '../../../../platform/i18n.ts'
+} from '../../../../features/access/api/queries.ts'
+import { Access, AccessPending } from '../../../../features/access/components/access.tsx'
+import { AccessSearch } from '../../../../features/access/utils/search.ts'
+import { connectionsQuery } from '../../../../features/connectors/api/queries.ts'
+import { companyQuery, everyMemberQuery } from '../../../../features/identity/api/queries.ts'
+import { teamsQuery } from '../../../../features/identity/api/team-queries.ts'
+import { readOrNotFound } from '../../../../lib/hub.ts'
+import { i18n } from '../../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/$company/settings/access')({
   staticData: {

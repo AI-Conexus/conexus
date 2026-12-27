@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { createHarness, PHONE } from './layout-harness.ts'
-import { COMPANY } from './src/platform/fixtures.ts'
+import { COMPANY } from './src/lib/fixtures.ts'
 import { connectionOf, connectionPage, connectionsPage } from './sweep-connections.ts'
 import { INTEGRATIONS_STATES } from './sweep-integrations-states.ts'
 import { OWNER } from './sweep-replies.ts'
