@@ -1,6 +1,7 @@
 import type { TestResult as Answer, ConnectionLinkAnswered, Native } from '@conexus/hub-api'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { buttonVariants } from '../../../components/ui/button.tsx'
 import {
   Collapsible,
   CollapsibleContent,
@@ -25,7 +26,9 @@ export function Said(props: { native: Native; name: string }) {
       )}
       {body !== undefined && (
         <Collapsible>
-          <CollapsibleTrigger className="text-text-2 underline underline-offset-2">
+          <CollapsibleTrigger
+            className={`${buttonVariants({ variant: 'ghost', size: 'sm' })} w-fit`}
+          >
             {t('said.wholeAnswer')}
           </CollapsibleTrigger>
           <CollapsibleContent>

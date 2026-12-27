@@ -9,7 +9,7 @@ import { DataGrid } from '../data-grid.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
 import { LayerCard } from '../layer-card.tsx'
-import { LayerGlyph } from '../layer-glyph.tsx'
+import { LayerGlyph, LayerRing } from '../layer-glyph.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
 import { ObjectPath } from '../object-page.tsx'
 import { PanelFact, PanelFactButton, SidePanel } from '../side-panel.tsx'
@@ -125,6 +125,18 @@ export const DATA: readonly ShowcaseEntry[] = [
         <LayerGlyph layer="gold" />
       </span>
     ),
+    [
+      [
+        'LayerRing.ALONE',
+        () => (
+          <span className="flex gap-md">
+            <LayerRing layer="bronze" />
+            <LayerRing layer="silver" />
+            <LayerRing layer="gold" />
+          </span>
+        ),
+      ],
+    ],
   ),
   entry(
     'sql-name.tsx',
