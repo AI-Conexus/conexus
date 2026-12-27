@@ -1,3 +1,4 @@
+import { CircleXIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Alert, AlertBox } from '../../../components/ui/alert.tsx'
 import type { Notice } from '../utils/quality-sentences.ts'
@@ -16,5 +17,10 @@ export function TreatedNotice(props: { notice: Notice; children?: ReactNode }) {
       </AlertBox>
     )
   }
-  return <p className="text-danger-text">{notice.text}</p>
+  return (
+    <p className="flex items-start gap-sm rounded-card bg-raised px-md py-sm text-danger-text shadow-1">
+      <CircleXIcon aria-hidden="true" className="mt-xs size-4 shrink-0" />
+      <span className="min-w-0 wrap-anywhere">{notice.text}</span>
+    </p>
+  )
 }
