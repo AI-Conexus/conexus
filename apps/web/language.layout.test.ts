@@ -140,27 +140,28 @@ const LINKED_HUB: Replies = {
   ),
 }
 
-test('em inglês, Integrações: o título, o botão e o nome que o conector declara', async () => {
-  const page = await harness.open(`/${COMPANY.nickname}/integrations`, {
+test('em inglês, Conectores: o título, o botão e o nome que o conector declara', async () => {
+  const page = await harness.open(`/${COMPANY.nickname}/data/sources?view=connectors`, {
     viewport: DESKTOP,
     replies: LINKED_HUB,
     locale: 'en-US',
   })
-  await page.getByRole('heading', { name: 'Integrations' }).waitFor()
-  await page.getByRole('button', { name: 'Connect Sankhya' }).waitFor()
+  await page.getByRole('heading', { name: 'Sources' }).waitFor()
+  await page.getByRole('link', { name: 'Open Sankhya' }).waitFor()
   await page.getByText('Business system').first().waitFor()
   await page.close()
 })
 
 test('em inglês, uma ligação: o título, o botão e o nome de uma tabela que ela lê', async () => {
-  const page = await harness.open(`/${COMPANY.nickname}/integrations/${LINKED.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}/data/sources/${LINKED.id}`, {
     viewport: DESKTOP,
     replies: LINKED_HUB,
     locale: 'en-US',
   })
-  await page.getByRole('heading', { name: 'The connection' }).waitFor()
   await page.getByRole('button', { name: 'Test', exact: true }).waitFor()
-  await page.getByRole('link', { name: 'See in Data' }).click()
+  await page.getByRole('tab', { name: 'Access' }).click()
+  await page.getByRole('heading', { name: 'The connection' }).waitFor()
+  await page.getByRole('tab', { name: /^Tables/ }).click()
   await page.getByText('Invoices and orders').first().waitFor()
   await page.close()
 })

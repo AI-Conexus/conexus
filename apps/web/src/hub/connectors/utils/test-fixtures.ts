@@ -18,6 +18,8 @@ export const SANKHYA = ConnectorEntry.parse({
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#66CB66"/></svg>',
   database: null,
   auth: 'client_credentials',
+  tables: [],
+  available: true,
   lakeUnavailable: null,
   subjects: SANKHYA_SUBJECTS,
   fields: [
@@ -76,6 +78,8 @@ export const MERCADO_LIVRE = ConnectorEntry.parse({
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" fill="#FFE600"/></svg>',
   database: null,
   auth: 'oauth2_code',
+  tables: [],
+  available: true,
   lakeUnavailable: 'EXCLUSIVE_CREDENTIAL',
   subjects: [],
   fields: [],
@@ -94,6 +98,8 @@ export const GOOGLE_DRIVE = ConnectorEntry.parse({
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" fill="#1a73e8"/></svg>',
   database: null,
   auth: 'oauth2_code',
+  tables: [],
+  available: true,
   lakeUnavailable: null,
   filePick: {
     choose: { 'pt-BR': 'Escolher planilhas', en: 'Choose spreadsheets' },

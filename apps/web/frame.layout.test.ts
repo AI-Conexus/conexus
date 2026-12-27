@@ -81,16 +81,16 @@ test('a moldura: a 1366 px o trilho tem 72, o painel 280, a marca abre o trilho,
   await page.close()
 })
 
-test('o lugar atual é um só: em Integrações o trilho marca Ajustes e o painel de Configurações marca Integrações (critério 12)', async () => {
-  const state = INTEGRATIONS_STATES.find((one) => one.name === 'Integrações vazia do dono')
-  if (state === undefined) throw new Error('the empty Integrações state is gone')
+test('o lugar atual é um só: em Fontes o trilho marca Dados e o painel de Dados marca Fontes (critério 12)', async () => {
+  const state = INTEGRATIONS_STATES.find((one) => one.name === 'Fontes vazia do dono')
+  if (state === undefined) throw new Error('the empty Fontes state is gone')
   const page = await open(state.path, DESKTOP, { ...owner(), ...state.replies })
   const nav = page.getByRole('navigation', { name: 'Navegação' })
-  await page.getByText('Nenhuma integração ligada ainda.').waitFor()
+  await state.settle(page)
   const current = await nav
     .locator('[aria-current]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
-  assert.deepEqual(current, ['Ajustes', 'Integrações'])
+  assert.deepEqual(current, ['Dados', 'Fontes'])
   await page.close()
 })
 
