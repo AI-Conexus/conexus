@@ -32,13 +32,15 @@ gold accent, lit on the primary action and on what is on (V5); prose is sans and
   screen). The logo of every connector is the provider's square symbol without the written name,
   and the kit refuses a wide one (its `logo.ts`).
   [oxlint `shadcn/no-raw-colors` in warning under the ratchet, review]
-- **V5.** Ipê **should** light, as a fill with dark ink on it, only the primary button, a switch
-  and a checkbox that are on, progress, send and the "Novo" badge. Beyond that fill it marks only
-  the current place (the icon of the sidebar's current item, which takes the fill V19 names and no
-  tick, and the active tab), the focus (V28), the caret and the mark, not any other resting
-  action, hover or heading. Two exceptions: the mark of the item the person chose (V57's toggle
-  icon, the chosen Projeto's check) and the busy composer's arc (V28).
-  Failure: making everything gold
+- **V5.** Ipê **should** mark three things: what is on, where the person is, and how far the data has
+  come (a layer's circle and the cable between two pieces). What is on takes it as a lit fill with
+  dark ink (the primary button, a switch and a checkbox that are on, progress, send and the "Novo"
+  badge); where the person is takes the soft `place` fill, with the current icon in ipê (V19); and it
+  also draws the focus (V28), the caret, the mark, the mark of the item the person chose (V57, the
+  chosen Projeto's check) and the busy composer's arc. It never tints a surface, a title, a chart, an
+  ornament or an empty state, never a list of states, and never tells a state: fell, held and late
+  keep their own colour and always carry a sign or a word (V35). At rest a desktop screen carries at
+  most 2% of ipê, soft ipê included, with one lit button per region. Failure: making everything gold
   hides the difference between what is on and decoration. The one other hue is violet, `memory`:
   it colors only the Memória budget beside Ipê's Mensagens. [review]
 - **V8.** Text **should** remain readable in both themes, with 4.5:1 as its contrast reference.
@@ -79,7 +81,8 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
   and puts "Sair" outside the screen. A future layout need not copy the drawer's DOM to retain
   access. [review]
 - **V58.** Every list row **should** be 32px on a pointer and 44px on touch; lists side by side
-  share the height, so their rules align. A group title in the sidebar's panel is 24px on a
+  share the height. A framed table's row is `row-table` (40px) and the dense row of a grid, a tree
+  and a fact is `row-dense` (28px), each 44px on touch where it takes a touch. A group title in the sidebar's panel is 24px on a
   pointer. Failure: two lists with
   34 and 40px rows drift apart across the page. [`home.layout.test.ts`, review]
 - **V59.** On Início and in a conversation, every block **should** take the center and width of the

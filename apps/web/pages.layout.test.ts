@@ -23,7 +23,7 @@ function state(states: State[], name: string): State {
 
 const PAGES: State[] = [
   state(PROJECT_STATES, 'Todos os projetos, com um Projeto'),
-  state(INTEGRATIONS_STATES, 'Integrações com duas ligações do Sankhya'),
+  state(INTEGRATIONS_STATES, 'Fontes com duas ligações do Sankhya'),
   state(INTEGRATIONS_STATES, 'Página da ligação testada'),
   state(
     PROJECT_INTEGRATIONS_STATES,

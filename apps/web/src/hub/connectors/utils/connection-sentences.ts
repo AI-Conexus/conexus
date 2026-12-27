@@ -18,10 +18,6 @@ export function connectorName(connectors: readonly ConnectorEntry[], id: string)
   return connectors.find((one) => one.id === id)?.name ?? id
 }
 
-export function connectionsCount(count: number): string {
-  return i18n.t('connectors:connections', { count })
-}
-
 /** The state as a badge, in words and a tone (design V35); a connection never tested has none. What a refusal means depends on how the connector links. */
 export function stateBadge(
   connection: Pick<Connection, 'state'> & Partial<Pick<Connection, 'database'>>,

@@ -3,6 +3,8 @@ import {
   getConnection,
   getLakeTablesOfConnection,
   listConnections,
+  listLakeCopyRuns,
+  listSourceReaders,
 } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
@@ -37,9 +39,12 @@ export function connectionsPage(
   }
 }
 
-/** One connection's page. */
+/** One connection's page: the connection, its copy's tables and rounds, and who read its data. */
 export function connectionPage(id: string, connection: ReturnType<typeof connectionOf>): Replies {
+  const at = `/api/companies/${id}/connections/${connection.id}`
   return {
+    [`GET ${at}/lake-copy/runs`]: ok(listLakeCopyRuns, []),
+    [`GET ${at}/readers`]: ok(listSourceReaders, []),
     [`GET /api/companies/${id}/connections/${connection.id}`]: ok(getConnection, {
       connection,
       notes: [],

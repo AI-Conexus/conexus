@@ -14,7 +14,7 @@ import { companyAppTablesQuery } from '../../apps/api/queries.ts'
 import { Branching } from './tree-branching.tsx'
 import { SPACE, TAIL } from './tree-line.ts'
 
-const ICON = '[&_svg]:size-4'
+const ICON = 'h-row-dense [&_svg]:size-4'
 
 type CompanyApp = z.infer<typeof listCompanyAppTables.success.body>['apps'][number]
 

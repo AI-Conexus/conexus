@@ -210,7 +210,7 @@ for (const [viewport, panel] of [
   })
 }
 
-test(`em ${DESKTOP.width}px, o Escape fecha o painel e devolve o foco à célula escolhida`, async () => {
+test(`em ${DESKTOP.width}px, a célula escolhida se lê numa linha par e o Escape lhe devolve o foco`, async () => {
   const page = await harness.open(`/${COMPANY.nickname}/data/bronze/${TABLE.name}`, {
     viewport: DESKTOP,
     replies: gridReplies,
@@ -222,6 +222,17 @@ test(`em ${DESKTOP.width}px, o Escape fecha o painel e devolve o foco à célula
   await panel.getByText('Tamanho', { exact: true }).click()
   await page.keyboard.press('Escape')
   await panel.waitFor({ state: 'detached' })
+  // Row 2 is tinted: opaque fills, so no value scrolls under the number, and the chosen cell differs.
+  await page.mouse.move(0, 0)
+  function fill(one: Element) {
+    return getComputedStyle(one).backgroundColor
+  }
+  const number = await page.locator('tbody th').nth(1).evaluate(fill)
+  const beside = await page.getByRole('gridcell', { name: 'valor 1.2', exact: true }).evaluate(fill)
+  assert.equal(number, await page.locator('tbody th').nth(0).evaluate(fill))
+  assert.doesNotMatch(`${number} ${beside}`, /\/|rgba/, 'a fill of a tinted row is translucent')
+  assert.notEqual(await cell.evaluate(fill), beside, 'the chosen cell has the row fill')
+  assert.notEqual(await cell.evaluate((one) => getComputedStyle(one).boxShadow), 'none')
   assert.equal(await cell.evaluate((one) => one === document.activeElement), true)
   assert.deepEqual(page.problems, [])
   await page.close()
