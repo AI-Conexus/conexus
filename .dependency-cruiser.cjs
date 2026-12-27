@@ -26,7 +26,7 @@ const DRIVER_MODULES = `${SERVER}/(platform|infra/database)/(database|migrate|te
 // only through packages/hub-api/src/company-data.ts. Data is the data track's code; the agents and
 // apps are their packages.
 const DATA = `^(${SERVER}/(hub|modules)/(connectors|copies|lakehouse/ingestion|ontology|data)/|packages/(connectors|connector-sdk)/)`
-const AGENTS_AND_APPS = '^packages/(agents|app|app-contract)/'
+const AGENTS_AND_APPS = '^packages/(agents|app-sdk|app-contract)/'
 // The subjects of hub/ that make the lake: they reach each other, and no other subject reaches them.
 const LAKE = `${SERVER}/(hub/(copies|treatment|lake|runs)|modules/lakehouse)/`
 // C56: each SDK of a provider only in its adapter.
@@ -43,7 +43,7 @@ const GRAPH_WALLS = require('./.dependency-cruiser-graph.cjs')({
 })
 const CONTRACT_MIGRATION = require('./.dependency-cruiser-migration.cjs')
   .map((file) => `${SERVER}/${file}\\.ts$`)
-  .concat('^packages/app/src/connectors\\.ts$')
+  .concat('^packages/app-sdk/src/connectors\\.ts$')
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {

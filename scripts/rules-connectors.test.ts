@@ -33,8 +33,8 @@ const STANDS_ALONE = 'connector-sdk-stands-alone'
 const REFUSED: [string, string, string][] = [
   [EXECUTOR_ONLY, 'apps/web/src/hub/a/core.ts', CORE],
   [EXECUTOR_ONLY, 'apps/server/src/hub/copies/core.ts', CORE],
-  ['app-reads-only-the-kit-calls', 'packages/app/src/core.ts', CORE],
-  ['app-reads-kit-types-only', 'packages/app/src/core.ts', CORE],
+  ['app-reads-only-the-kit-calls', 'packages/app-sdk/src/core.ts', CORE],
+  ['app-reads-kit-types-only', 'packages/app-sdk/src/core.ts', CORE],
   [
     'agents-and-apps-reach-data-only-through-the-contract',
     'packages/agents/src/builder/a.ts',

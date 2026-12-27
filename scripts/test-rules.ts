@@ -173,12 +173,12 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '@conexus/connectors/hubspot',
     {},
   ],
-  'app-reads-kit-types-only': ['packages/app/src/run.ts', '@conexus/connectors/calls', {}],
+  'app-reads-kit-types-only': ['packages/app-sdk/src/run.ts', '@conexus/connectors/calls', {}],
   'app-reads-only-the-kit-calls': [
-    'packages/app/src/kit.ts',
+    'packages/app-sdk/src/kit.ts',
     '@conexus/connectors',
     {
-      'packages/app/src/kit.ts':
+      'packages/app-sdk/src/kit.ts':
         "import type { x } from '@conexus/connectors'\nexport type y = typeof x\n",
     },
   ],

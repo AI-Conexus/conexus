@@ -54,7 +54,7 @@ For each call it checks, in order:
 In an app that declares roles, every operation names the roles that may run it, or `'everyone'`; `serveApp` refuses to start otherwise.
 A role the current version no longer declares reads as no role. On the screen side,
 `can(access, role)` only hides a button; the server's `ROLE_FORBIDDEN` is the guarantee
-(`packages/app/src/client.ts`).
+(`packages/app-sdk/src/client.ts`).
 
 When the dispatcher redirects because the session ended, the screens' client reloads the page so
 the person passes through the Hub again.
@@ -140,7 +140,7 @@ The race stops the dispatcher waiting; it does not cancel the app's Worker.
 ### Connector calls
 
 An app declares the reads it calls with `defineConnectors` and calls them through `connectorsOf`,
-typed from `@conexus/connectors/calls`, which holds types only (`packages/app/src/connectors.ts`).
+typed from `@conexus/connectors/calls`, which holds types only (`packages/app-sdk/src/connectors.ts`).
 
 A call travels from the app to the dispatcher's `Connectors` stub, then to the Hub's
 `POST /api/app-connector-calls` with the app session (`apps/app-dispatcher/src/connectors.ts`). The Hub

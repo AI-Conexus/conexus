@@ -29,7 +29,7 @@
     "packages/connectors": {
       "entry": ["scripts/*.ts"]
     },
-    "packages/app": {
+    "packages/app-sdk": {
       "entry": ["src/**/*.check.ts"]
     },
     "packages/app-authoring": {

@@ -58,18 +58,18 @@ git switch -c first-change
 
 ## 4. Run a test
 
-The test you run is `packages/app/src/client.test.ts`. It checks the code that an app imports to
+The test you run is `packages/app-sdk/src/client.test.ts`. It checks the code that an app imports to
 call its own server. Run it with the command that checks your work before a push:
 
 ```bash
-pnpm run check:local packages/app/src/client.test.ts
+pnpm run check:local packages/app-sdk/src/client.test.ts
 ```
 
 The command runs the repository's light checks first and then the test file. The end of the output,
 shortened here, lists each test with a check mark and finishes green:
 
 ```text
-check-local: tests packages/app (test)
+check-local: tests packages/app-sdk (test)
 ✔ a chamada devolve a saída conferida (19.915053ms)
 ✔ a falha do app vira CallFailed com o código e a frase em português (1.944497ms)
 ✔ sem resposta do app, ou resposta que não é dele: UNREACHABLE (0.618068ms)
@@ -90,10 +90,10 @@ are.
 
 ## 5. Break one line
 
-Open `packages/app/src/client.ts` and find the function `can`. It says whether a person who uses an
+Open `packages/app-sdk/src/client.ts` and find the function `can`. It says whether a person who uses an
 app holds a role:
 
-```ts title="packages/app/src/client.ts"
+```ts title="packages/app-sdk/src/client.ts"
 export function can(access: CallerAccess, role: string): boolean {
   return access.kind === 'BUILDER' || access.role === role
 }
@@ -112,10 +112,10 @@ git commit -am "Break the role check on purpose"
 Run the same command again:
 
 ```bash
-pnpm run check:local packages/app/src/client.test.ts
+pnpm run check:local packages/app-sdk/src/client.test.ts
 ```
 
-This time the command also checks the types of `packages/app`, because a file of it changed. Then
+This time the command also checks the types of `packages/app-sdk`, because a file of it changed. Then
 the test of roles fails, and the command ends red. These lines are among the last ones:
 
 ```text
@@ -128,7 +128,7 @@ test at src/client.test.ts:84:1
   false !== true
 
 check-local: 10 steps over 1 changed files
-check-local: RED tests packages/app (test): exit 1
+check-local: RED tests packages/app-sdk (test): exit 1
 ```
 
 Line 88 of the test file expects that a person with the role `gerente` holds the role `gerente`.
@@ -145,7 +145,7 @@ git revert --no-edit HEAD
 Run the command a last time:
 
 ```bash
-pnpm run check:local packages/app/src/client.test.ts
+pnpm run check:local packages/app-sdk/src/client.test.ts
 ```
 
 The output ends green again, with `check-local: 9 steps over 0 changed files` and

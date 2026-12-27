@@ -134,7 +134,7 @@ packages/
   client/              the Hub's typed client
   app-contract/        the generated app's contract, versioned
   agents/              agents
-  app/                 the app SDK
+  app-sdk/             the app SDK
   app-authoring/       app authoring
   connectors/          the connector kit
 docs/  scripts/  infra/  tests/e2e/  .agents/skills/  .github/

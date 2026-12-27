@@ -17,7 +17,7 @@ COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
-COPY packages/app/package.json packages/app/
+COPY packages/app-sdk/package.json packages/app-sdk/
 COPY packages/app-authoring/package.json packages/app-authoring/
 COPY packages/evals/package.json packages/evals/
 COPY apps/app-dispatcher/package.json apps/app-dispatcher/
@@ -42,7 +42,7 @@ COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
-COPY packages/app/package.json packages/app/
+COPY packages/app-sdk/package.json packages/app-sdk/
 COPY packages/app-authoring/package.json packages/app-authoring/
 COPY packages/evals/package.json packages/evals/
 COPY apps/app-dispatcher/package.json apps/app-dispatcher/
@@ -69,7 +69,7 @@ COPY packages/hub-api packages/hub-api
 COPY packages/app-contract packages/app-contract
 COPY packages/connector-sdk packages/connector-sdk
 COPY packages/connectors packages/connectors
-COPY packages/app packages/app
+COPY packages/app-sdk packages/app-sdk
 COPY packages/app-authoring packages/app-authoring
 COPY apps/server apps/server
 # The lake's template: its sha-256 is the version the Hub asks CloudFormation for. The CDK stays out.

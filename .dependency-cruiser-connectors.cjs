@@ -39,13 +39,13 @@ module.exports = [
     name: 'connectors-kit-only-in-the-executor',
     comment: 'Only the Hub subject that opens a credential uses the kit (security S36).',
     severity: 'error',
-    // tests/ for the local Hub's double (tests/e2e/live-hub.ts) and the QA; packages/app/src/ by the next two rules.
+    // tests/ for the local Hub's double (tests/e2e/live-hub.ts) and the QA; packages/app-sdk/src/ by the next two rules.
     from: {
       pathNot: [
         KIT,
         '^apps/server/src/hub/connectors/',
         '^tests/',
-        '^packages/app/src/',
+        '^packages/app-sdk/src/',
         // The extraction's adapter reads the kit's index (the next two rules).
         '^apps/extraction/',
         // The recorder runs the Sankhya double's order book under Mastra, to record what the library emits (testing T26).
@@ -86,7 +86,7 @@ module.exports = [
     comment:
       "An app's SDK takes only the kit's types, so no line of the kit runs in an app (security S36).",
     severity: 'error',
-    from: { path: '^packages/app/' },
+    from: { path: '^packages/app-sdk/' },
     to: { path: KIT, dependencyTypesNot: ['type-only'] },
   },
   {
@@ -94,7 +94,7 @@ module.exports = [
     comment:
       "An app's SDK reads the kit through its calls entry alone (@conexus/connectors/calls).",
     severity: 'error',
-    from: { path: '^packages/app/' },
+    from: { path: '^packages/app-sdk/' },
     to: { path: KIT, pathNot: '^packages/connectors/src/calls\\.ts$' },
   },
 ]

@@ -87,7 +87,7 @@ const TEXT_FILES_AT_A_SUBJECT_ROOT = [
 const AGENT_REACHES_THE_HUB = 'packages/agents/src/builder/reaches-the-hub.ts'
 
 /** The one way an app's SDK reads the kit: its types, from the calls entry. */
-const TYPES_FROM_THE_KIT = 'packages/app/src/connectors.ts'
+const TYPES_FROM_THE_KIT = 'packages/app-sdk/src/connectors.ts'
 
 let violations: Violation[] = []
 before(() => {

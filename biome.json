@@ -217,7 +217,7 @@
     },
     {
       "includes": [
-        "packages/app/src/client.ts",
+        "packages/app-sdk/src/client.ts",
         "packages/client/**",
         "scripts/**",
         "apps/server/**",
