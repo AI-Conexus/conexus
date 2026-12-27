@@ -58,6 +58,8 @@ export type Session<F extends Failed> = {
   ): Promise<T | Expired | F>
   /** Ends the live token's session; the session gives no token after. */
   close(signal: AbortSignal): Promise<void>
+  /** Whether `close` was called: who keeps a session over several calls asks before the next one. */
+  closed(): boolean
 }
 
 function isGrant<F extends Failed>(value: Grant | F): value is Grant {
@@ -151,7 +153,7 @@ export function sessionOf<F extends Failed>(source: TokenSource<F>, now: () => n
         state = { kind: 'NONE' }
       return answered
     },
-
+    closed: () => state.kind === 'CLOSED',
     async close(signal) {
       const was = state
       state = { kind: 'CLOSED' }

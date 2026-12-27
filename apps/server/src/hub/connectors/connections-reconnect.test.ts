@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { call } from '../identity/test-hub.ts'
+import { lakeCopyOn } from '../copies/test-lake-copy.ts'
+import { call, post } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { connectionsOn, linkSankhya, testOf } from './test-connections.ts'
 
@@ -64,4 +65,24 @@ test('uma chamada que abriu a chave antiga e esperava a vez não deixa a sessão
   const tested = Object((await testOf(hub, ana, base, connection.id)).json())
 
   assert.deepEqual([tested.result, tested.connection.state], ['WORKING', 'ACTIVE'])
+})
+
+test('uma leitura do dicionário cuja sessão fecha no meio acaba como fonte fora de alcance, sem erro interno', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await on.linked()
+  on.fake.switches.delayMilliseconds = 500
+  const list = `${on.base}/${connection}/lake-tables`
+  assert.equal((await post(on.hub, on.ana, `${list}/refresh`, {})).statusCode, 202)
+  await sleep(250)
+
+  const url = `${on.base}/${connection}/credential`
+  const again = await call(on.hub, on.ana, 'PUT', url, { credential: on.fake.credential })
+  assert.equal(again.statusCode, 200, again.body)
+  for (;;) {
+    if (Object((await on.get(connection)).json()).dictionary.reading !== true) break
+    await sleep(50)
+  }
+
+  const failed = on.hub.lines.filter((line) => line.message === 'DICTIONARY_READ_FAILED')
+  assert.deepEqual(failed, [])
 })
