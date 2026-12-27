@@ -272,3 +272,23 @@ test('tirar da cópia e a tarefa morrer no meio da troca não deixa no lago a ca
   assert.equal((await on.treatRuns())[0]?.state, 'FAILED')
   assert.deepEqual(silverIn(on), [])
 })
+
+test('desligar a única ligação e reiniciar o Hub com o tratamento aberto: a rodada fecha e as tabelas não ficam no lago', async (t) => {
+  const on = await treatmentOn(t)
+  const run = await openRun(on)
+  const url = `/api/companies/${on.companyId}/connections/${on.connection}`
+  assert.equal((await call(on.hub, on.ana, 'DELETE', url)).statusCode, 200)
+  on.aws.seedTables('silver/sankhya__notas', 'silver/sankhya__parceiros')
+  on.leaves(
+    run.id,
+    treatResult(
+      run.id,
+      BOTH.map((name) => built(name)),
+    ),
+  )
+
+  await on.hub.treatment.sweepAll()
+
+  assert.equal((await on.treatRuns())[0]?.state, 'DONE')
+  assert.deepEqual(silverIn(on), [])
+})
