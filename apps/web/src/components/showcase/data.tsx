@@ -8,7 +8,7 @@ import { ColumnsTable } from '../columns-table.tsx'
 import { DataGrid, GridFoot } from '../data-grid.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
-import { LayerCard } from '../layer-card.tsx'
+import { LayerFlow, LayerStage } from '../layer-flow.tsx'
 import { LayerGlyph, LayerRing } from '../layer-glyph.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
 import { ObjectPath } from '../object-page.tsx'
@@ -64,42 +64,44 @@ function SidePanelSample() {
   )
 }
 
-function LayerCardSample(props: {
+function LayerStageSample(props: {
   variant?: 'overview' | 'catalog'
   state: string
   tone: 'success' | 'danger'
   write: string
 }) {
   return (
-    <LayerCard
-      variant={props.variant ?? 'overview'}
-      title="Prata"
-      icon={<LayersIcon aria-hidden="true" className="size-4 text-text-2" />}
-      count="12 tabelas"
-      state={props.state}
-      tone={props.tone}
-      write={props.write}
-      description="Limpo e junto. Cada tabela é a saída de um tratamento."
-      schema="silver"
-      search={{ layer: 'silver' }}
-      company={COMPANY}
-    />
+    <LayerFlow labelledBy="showcase-layers" apps={false}>
+      <LayerStage
+        variant={props.variant ?? 'overview'}
+        title="Prata"
+        icon={<LayersIcon aria-hidden="true" className="size-4 text-text-2" />}
+        count="12 tabelas"
+        state={props.state}
+        tone={props.tone}
+        write={props.write}
+        description="Limpo e junto. Cada tabela é a saída de um tratamento."
+        schema="silver"
+        search={{ layer: 'silver' }}
+        company={COMPANY}
+      />
+    </LayerFlow>
   )
 }
 
 export const DATA: readonly ShowcaseEntry[] = [
   entry(
-    'layer-card.tsx',
+    'layer-flow.tsx',
     'Dados',
     'Uma camada do lake na Visão geral e na raiz do Catálogo: o nome, quantas tabelas, o estado, a hora da última escrita e o esquema; abre a camada no Catálogo.',
     () => (
-      <LayerCardSample state="Todas em dia" tone="success" write="Escrita às 09:10, há 4 min" />
+      <LayerStageSample state="Todas em dia" tone="success" write="Escrita às 09:10, há 4 min" />
     ),
     [
       [
         'variant.CATALOG',
         () => (
-          <LayerCardSample
+          <LayerStageSample
             variant="catalog"
             state="Todas em dia"
             tone="success"
@@ -110,7 +112,7 @@ export const DATA: readonly ShowcaseEntry[] = [
       [
         'error',
         () => (
-          <LayerCardSample
+          <LayerStageSample
             state="2 caíram às 08:40"
             tone="danger"
             write="Escrita às 07:10, há 2 h"

@@ -139,7 +139,8 @@ test('cada camada leva o círculo da árvore, e as duas linhas do pé dividem um
   function fill(layer: string) {
     const ring = screen
       .getByRole('heading', { name: layer })
-      .querySelector('[data-slot=layer-ring]')
+      .closest('a')
+      ?.querySelector('[data-slot=layer-ring]')
     return ring?.querySelector('path')?.getAttribute('d') ?? 'empty'
   }
   await screen.findByRole('heading', { name: 'Bronze' })

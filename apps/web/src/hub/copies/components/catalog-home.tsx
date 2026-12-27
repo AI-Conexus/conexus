@@ -2,9 +2,8 @@ import type { CompanyId } from '@conexus/hub-api'
 import { LAKE_LAYERS } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { ArrowRightIcon } from 'lucide-react'
-import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LayerFlow } from '../../../components/layer-flow.tsx'
 import { OverviewPage } from '../../../components/object-page.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { ChangedToday } from '../../runs/components/changed-today.tsx'
@@ -71,27 +70,12 @@ export function CatalogHome({ companyId }: { companyId: CompanyId }) {
           <h2 id="catalog-layers" className="text-label font-semibold">
             {t('catalog.layersNow')}
           </h2>
-          <section
-            aria-labelledby="catalog-layers"
-            className="grid min-w-0 grid-cols-1 gap-md sm:grid-cols-2 xl:flex xl:items-stretch"
-          >
-            {cards.map((card, at) => (
-              <Fragment key={card.key}>
-                <div className="min-w-0 xl:flex-1">{card}</div>
-                {at < cards.length - 1 && (
-                  <ArrowRightIcon
-                    aria-hidden="true"
-                    className="hidden size-4 shrink-0 self-center text-text-2 xl:block"
-                  />
-                )}
-              </Fragment>
-            ))}
+          <LayerFlow labelledBy="catalog-layers" apps={may.viewAppData}>
+            {cards}
             {may.viewAppData && (
-              <div className="min-w-0 xl:flex-1">
-                <AppsCard variant="catalog" company={company} companyId={companyId} />
-              </div>
+              <AppsCard variant="catalog" company={company} companyId={companyId} />
             )}
-          </section>
+          </LayerFlow>
         </div>
       )}
       {!noSystem && !noReadableTables && (

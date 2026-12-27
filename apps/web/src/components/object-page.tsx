@@ -2,6 +2,7 @@ import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 import { cloneElement, Fragment } from 'react'
 import { cn } from '../platform/cn.ts'
+import { useIsMobile } from '../platform/use-mobile.ts'
 import type { PageHeaderProps } from './page-header.tsx'
 import { PageHeader } from './page-header.tsx'
 import {
@@ -32,7 +33,8 @@ export function ObjectPath(props: {
 }) {
   const above = props.links.at(-1)
   // A long path: three steps or more above the page.
-  const gathered = props.oneLine === true && props.links.length > 2
+  const phone = useIsMobile()
+  const gathered = phone && props.oneLine === true && props.links.length > 2
   return (
     <div className={cn('flex min-w-0 items-center gap-sm', props.oneLine && ONE_LINE)}>
       {above !== undefined && (
@@ -48,22 +50,25 @@ export function ObjectPath(props: {
       )}
       <Breadcrumb>
         <BreadcrumbList>
-          {props.links.map((link, at) => (
-            <Fragment key={link.key}>
-              {at > 0 && <BreadcrumbSeparator className={cn(gathered && 'max-md:hidden')} />}
-              <BreadcrumbItem className={cn(gathered && at > 0 && 'max-md:hidden')}>
-                <BreadcrumbLink render={link} />
-              </BreadcrumbItem>
-              {gathered && at === 0 && (
-                <>
-                  <BreadcrumbSeparator className="md:hidden" />
-                  <BreadcrumbItem className="md:hidden">
+          {props.links.map((link, at) =>
+            gathered && at > 0 ? (
+              at === 1 && (
+                <Fragment key="gathered">
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
                     <BreadcrumbEllipsis links={props.links.slice(1)} />
                   </BreadcrumbItem>
-                </>
-              )}
-            </Fragment>
-          ))}
+                </Fragment>
+              )
+            ) : (
+              <Fragment key={link.key}>
+                {at > 0 && <BreadcrumbSeparator />}
+                <BreadcrumbItem>
+                  <BreadcrumbLink render={link} />
+                </BreadcrumbItem>
+              </Fragment>
+            ),
+          )}
           {props.here !== undefined && (
             <>
               <BreadcrumbSeparator />

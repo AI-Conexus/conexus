@@ -3,7 +3,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
 import { SquareIcon } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
-import { LayerCard } from '../../../components/layer-card.tsx'
+import { LayerStage } from '../../../components/layer-flow.tsx'
 import { LayerRing } from '../../../components/layer-glyph.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
@@ -71,10 +71,10 @@ export function AppsCard({
     )
   }
   return (
-    <LayerCard
+    <LayerStage
       variant={variant}
       title={t('appsLayer')}
-      icon={<SquareIcon aria-hidden="true" className="size-4 text-text-2" />}
+      icon={<SquareIcon aria-hidden="true" className="size-7 text-text-2" />}
       count={t('apps.count', { tables: t('tables', { count: tables }), count: apps })}
       description={t('apps.intro')}
       company={company}
@@ -98,21 +98,12 @@ export function LayerCountCard(props: {
   const freshness = layerFreshness(layer, tables.map(freshnessOf))
   const behind = freshness.tone === 'danger' || freshness.tone === 'warning'
   return (
-    <LayerCard
+    <LayerStage
       variant={variant}
       title={layerName(layer)}
-      icon={
-        <span className="flex text-text-2">
-          <LayerRing layer={layer} />
-        </span>
-      }
-      count={
-        variant === 'overview' ? (
-          <BigCount count={tables.length} />
-        ) : (
-          t('tables', { count: tables.length })
-        )
-      }
+      icon={<LayerRing layer={layer} className="size-7" />}
+      linked={layer !== 'gold'}
+      count={<BigCount count={tables.length} />}
       state={freshness.state}
       tone={freshness.tone}
       current={
