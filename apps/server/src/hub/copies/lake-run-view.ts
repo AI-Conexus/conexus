@@ -1,6 +1,6 @@
 import type { ConnectionId, LakeCopyRunTable, LakeTableProgress } from '@conexus/hub-api'
 import { LakeColumnKind, LakeRun, LakeRunMachine, LakeTableId } from '@conexus/hub-api'
-import { and, eq, getTableColumns } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, isNull, or, sql } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -216,6 +216,28 @@ export function carriedTable(
   table: string,
 ): boolean {
   return own !== undefined || (run.outcome !== 'COMPLETE' && askedFor(run, table))
+}
+
+/** The newest round each of these tables was asked for (`askedFor`), by the database. */
+export function latestRounds(tx: ReadTx, tables: string[]) {
+  return tx
+    .selectDistinctOn([lakeTable.id], { id: lakeRun.id })
+    .from(lakeTable)
+    .innerJoin(
+      lakeRun,
+      and(
+        eq(lakeRun.companyId, lakeTable.companyId),
+        eq(lakeRun.connectionId, lakeTable.connectionId),
+      ),
+    )
+    .where(
+      and(
+        inArray(lakeTable.id, tables),
+        eq(lakeRun.discovery, false),
+        or(isNull(lakeRun.onlyTables), sql`${lakeRun.onlyTables} @> array[${lakeTable.name}]`),
+      ),
+    )
+    .orderBy(lakeTable.id, desc(lakeRun.startedAt))
 }
 
 /**
