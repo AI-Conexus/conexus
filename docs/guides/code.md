@@ -32,7 +32,8 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   by path. [dependency-cruiser]
 - **C6.** There **must not** be an import cycle, or a file loose in `platform` or
   `modules`, outside a subject, or a server file in a folder other than `infra`, `platform`, `modules` or `testing`. [dependency-cruiser]
-- **C7.** `infra/` as shared technical code **must not** import a subject or hold a subject file. [dependency-cruiser]
+- **C7.** `infra/` as shared technical code **must not** import a subject or hold a subject file.
+  `platform/` **must not** import a module, but for the debts the rule names. [dependency-cruiser]
 - **C8.** A module **must not** import another owner's table object; it calls the owner's
   operation, in the same transaction when needed. The exceptions are a foreign key and the file that
   gathers the schema for migrations. The tables of an owner leave by its tables door (`public-schema.ts`),
