@@ -8,7 +8,7 @@ import { runPublishKey, runResultObject, stateBucketName } from '../../platform/
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { PublicationsOf } from '../apps/public.ts'
-import type { CopyColumn, CopySource } from '../connectors/public.ts'
+import type { CopyColumn, CopySource, DictionaryRead } from '../connectors/public.ts'
 import type { CompanyScope } from './lake-close.ts'
 import { lakeOf } from './lake-close.ts'
 import type { PublishTable } from './lake-task.ts'
@@ -76,15 +76,15 @@ export async function readCopy(database: Database, at: CompanyScope, connection:
 }
 
 /** What the dictionary said of one table. */
-export type DictionaryAnswer =
-  | Readonly<{ kind: 'FOUND'; columns: readonly CopyColumn[] }>
+export type DictionaryAnswer<Columns = readonly CopyColumn[]> =
+  | Readonly<{ kind: 'FOUND'; columns: Columns }>
   | Readonly<{ kind: 'MISSING' }>
   | Readonly<{ kind: 'UNANSWERED' }>
 
-export function dictionaryAnswer(
-  read: Awaited<ReturnType<CopySource['columns']>>,
+export function dictionaryAnswer<Columns>(
+  read: DictionaryRead<Columns>,
   source: string,
-): DictionaryAnswer {
+): DictionaryAnswer<Columns> {
   if (read.kind !== 'READ') return { kind: 'UNANSWERED' }
   const columns = read.columns.get(source)
   if (columns !== undefined) return { kind: 'FOUND', columns }
