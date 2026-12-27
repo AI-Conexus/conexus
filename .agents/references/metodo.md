@@ -769,4 +769,4 @@ Documents only: `docs/guides/design.md`. The pieces and tokens that follow these
 
 ## Mudança de método: os endereços da reforma das pastas
 
-Em 2026-12-26, como mudança de método (L20), sobre os endereços de `.agents/` e de `docs/guides/` que a reforma das pastas muda de lugar, escritos para valer antes e depois de cada mudança e sem alterar regra alguma (em `{antes,depois}`, vale o que existir na hora), o fundador disse: "____".
+Em 2026-12-26, como mudança de método (L20), sobre os endereços de `.agents/` e de `docs/guides/` que a reforma das pastas muda de lugar, escritos para valer antes e depois de cada mudança e sem alterar regra alguma (em `{antes,depois}`, vale o que existir na hora). À pergunta "Você aprova trocar os endereços das pastas nos guias, num PR só de documentos e sem mudar nenhuma regra, com o merge depois da revisão e do CI verde?", o fundador respondeu "Sum", lido como "Sim" (ele tinha sido avisado de que um "sim" respondia tudo).
