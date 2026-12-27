@@ -775,3 +775,6 @@ This record states the consequence, with no new rule. The Projeto's own Integra�
 
 Documents only: `docs/guides/web.md` drops the Integrações line from W32, and the connector guide's two steps say Dados, Fontes. To merge after #2456.
 
+## Mudança de método: os endereços da reforma das pastas
+
+Em 2026-12-26, como mudança de método (L20), sobre os endereços de `.agents/` e de `docs/guides/` que a reforma das pastas muda de lugar, escritos para valer antes e depois de cada mudança e sem alterar regra alguma (em `{antes,depois}`, vale o que existir na hora). À pergunta "Você aprova trocar os endereços das pastas nos guias, num PR só de documentos e sem mudar nenhuma regra, com o merge depois da revisão e do CI verde?", o fundador respondeu "Sum", lido como "Sim" (ele tinha sido avisado de que um "sim" respondia tudo).
