@@ -17,13 +17,37 @@ import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { cn } from '../../../platform/cn.ts'
-import { sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
+import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { sendReconnect, sendSignInStart } from '../api/queries.ts'
 import { DatabaseLinkDialog } from './database-link.tsx'
-import { Fields, NAME, OtherAccount, schemaOf, suggestedName } from './link-fields.tsx'
+import type { SameAccount } from './account-question.tsx'
+import { AccountQuestion, OtherAccount } from './account-question.tsx'
+import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
-function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () => void }) {
+/** "É a mesma conta?": asked once the Hub says it cannot tell, then sent with the keys. */
+function useAccountQuestion() {
+  const [asked, setAsked] = useState(false)
+  const [same, setSame] = useState<SameAccount>('')
+  return {
+    asked,
+    same,
+    answer: setSame,
+    body: same === '' ? {} : { sameAccount: same === 'yes' },
+    askedBy(error: unknown) {
+      const unknown = error instanceof HubFailure && error.code === 'CONNECTION_ACCOUNT_UNKNOWN'
+      if (unknown) setAsked(true)
+      return unknown
+    },
+  }
+}
+
+function Buttons(props: {
+  entry: ConnectorEntry
+  leaving: boolean
+  unanswered?: boolean
+  onClose: () => void
+}) {
   const { t } = useTranslation('connectors')
   const { entry, leaving } = props
   const { formState } = useFormContext()
@@ -35,7 +59,7 @@ function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () =
           {t('signIn.continue', { name: entry.name })}
         </Button>
       ) : (
-        <SubmitButton idle={t('reconnect')} pending={t('linking')} />
+        <SubmitButton idle={t('reconnect')} pending={t('linking')} disabled={props.unanswered} />
       )}
       <Button type="button" disabled={busy} onClick={props.onClose}>
         {t('cancel')}
@@ -155,6 +179,7 @@ function LinkForm(props: {
   const go = useSignInStart(companyId)
   const oauth = entry.auth === 'oauth2_code'
   const [leaving, setLeaving] = useState(false)
+  const account = useAccountQuestion()
   const navigate = useNavigate()
   const form = useSchemaForm(schemaOf(entry), {
     [NAME]: reconnecting?.name ?? suggestedName(entry, props.connections),
@@ -164,7 +189,7 @@ function LinkForm(props: {
   async function reconnect(target: Connection, credential: Record<string, string>) {
     await resend.mutateAsync({
       params: { companyId, connectionId: target.id },
-      body: { credential },
+      body: { credential, ...account.body },
     })
     form.reset()
     props.onClose()
@@ -189,6 +214,7 @@ function LinkForm(props: {
         throw new RangeError('A first link by keys opens the window Ligar')
       await reconnect(reconnecting, credential)
     } catch (error) {
+      if (account.askedBy(error)) return
       setWriteError(form, error, unconfirmedText(t('unconfirmed.link'), t('unconfirmed.retry')), {
         CONNECTION_NAME_INVALID: NAME,
         CONNECTION_NAME_TAKEN: NAME,
@@ -208,12 +234,19 @@ function LinkForm(props: {
         >
           <Fields entry={entry} reconnecting={reconnecting} />
         </fieldset>
-        {reconnecting !== undefined && <OtherAccount className="mt-lg" />}
+        {account.asked && (
+          <AccountQuestion value={account.same} onValueChange={account.answer} />
+        )}
         {entry.filePick && <PickShared className="mt-lg" />}
       </DialogBody>
       <DialogFooter>
         <FormAlert />
-        <Buttons entry={entry} leaving={leaving} onClose={props.onClose} />
+        <Buttons
+          entry={entry}
+          leaving={leaving}
+          unanswered={account.asked && account.same === ''}
+          onClose={props.onClose}
+        />
       </DialogFooter>
     </Form>
   )
@@ -295,7 +328,7 @@ export function ReconnectButton(props: {
           entry={entry}
           connection={connection}
           title={t('reconnect')}
-          warning={<OtherAccount />}
+          warning={<OtherAccount companyId={companyId} connectionId={connection.id} />}
           onClose={() => setAsking(false)}
         />
       )}

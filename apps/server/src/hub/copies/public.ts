@@ -28,6 +28,7 @@ export {
   PARAMETER_MAX_BYTES,
   specText,
 } from './lake-task.ts'
+export { restartedSilverSince } from './lake-restart.ts'
 export { lakeCopiesOf } from './lake-wiring.ts'
 
 /** What the connectors ask of the copies, given at the Hub's start (subjects do not import each other). */

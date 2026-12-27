@@ -8,6 +8,7 @@ import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { connectionOf } from '../utils/test-fixtures.ts'
 import { copiedLake, readyLake } from '../utils/test-lake-fixtures.ts'
+import { copiedLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const BASE = `*/api/companies/${COMPANY.id}/connections`
@@ -108,6 +109,7 @@ test('num banco com o login recusado, Conectar de novo pede o banco de novo e n�
   const called: string[] = []
   open([{ ...databaseOf('CLOUDFLARE'), state: 'NEEDS_REAUTH' }])
   server.use(
+    http.get(`${BASE}/:id/lake-tables`, () => HttpResponse.json(copiedLake(['TGFCAB']))),
     http.put(`${BASE}/:id/credential`, async ({ request }) => {
       called.push(`credential ${String(Object(await request.json()).reach)}`)
       return HttpResponse.json({ connection: databaseOf('CLOUDFLARE') })
@@ -120,7 +122,7 @@ test('num banco com o login recusado, Conectar de novo pede o banco de novo e n�
   fireEvent.click(await screen.findByRole('button', { name: 'Conectar de novo' }))
   const dialog = within(await screen.findByRole('dialog'))
   expect(dialog.getByLabelText<HTMLInputElement>('Porta').value).toBe('5432')
-  expect(dialog.getByText(/a cópia recomeça do zero/)).toBeTruthy()
+  expect(await dialog.findByText(/a cópia recomeça do zero/)).toBeTruthy()
   for (const [label, value] of [
     ['Endereço', '10.0.0.5'],
     ['Banco', 'vendas'],

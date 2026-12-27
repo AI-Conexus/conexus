@@ -6,7 +6,7 @@
  * tables, their grants and the history of the rounds stay.
  */
 import type { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
-import { and, eq, exists, sql } from 'drizzle-orm'
+import { and, eq, exists, gt, sql } from 'drizzle-orm'
 import type { LakeTables } from '../../platform/aws.ts'
 import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { allowIdle, transactionLock } from '../../platform/database.ts'
@@ -63,6 +63,16 @@ export async function noteAccount(
     .update(lakeCopy)
     .set({ copiedAccount: sql`coalesce(${lakeCopy.copiedAccount}, ${before})`, ...said })
     .where(eq(lakeCopy.connectionId, connectionId))
+}
+
+/** The `silver` tables whose copy left for another account after `since`. */
+export async function restartedSilverSince(tx: ReadTx, since: Date): Promise<ReadonlySet<string>> {
+  const rows = await tx
+    .select({ name: lakeTable.name, silverName: lakeTable.silverName })
+    .from(lakeTable)
+    .innerJoin(lakeCopy, eq(lakeCopy.connectionId, lakeTable.connectionId))
+    .where(gt(lakeCopy.restartedAt, since))
+  return new Set(rows.map((row) => row.silverName ?? row.name))
 }
 
 /** What the rows are of against the login's account now. */
