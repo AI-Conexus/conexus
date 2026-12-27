@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
 import { COMPANY } from '../../../lib/fixtures.ts'
 import { hubServer, refusal } from '../../../lib/test-hub.tsx'
@@ -13,6 +14,7 @@ import {
   viewOf,
 } from '../test-hub.tsx'
 import { connectionOf, MERCADO_LIVRE, SANKHYA, workingOf } from '../utils/test-fixtures.ts'
+import { copiedLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 
@@ -69,22 +71,28 @@ test('CONNECTOR_NOT_CONFIGURED e nome já usado ficam na janela, e o navegador n
   )
 })
 
-test('Conectar de novo numa ligação OAuth recusada vai direto ao Mercado Livre, sem janela e sem campos', async () => {
+test('Conectar de novo numa ligação OAuth recusada avisa sobre outra conta e só então vai ao Mercado Livre, sem campos', async () => {
   const assign = assignSpy()
   const refused = connectionOf({
     connector: 'mercado-livre',
     state: 'NEEDS_REAUTH',
     name: 'Loja 2',
   })
-  const hub = connectionsHub(viewOf({ connectors: [MERCADO_LIVRE], connections: [refused] }))
+  const lake = copiedLake(['TGFCAB'])
+  const view = viewOf({ connectors: [MERCADO_LIVRE], connections: [refused], lake })
+  const hub = connectionsHub(view)
   server.use(...hub.handlers)
   mount(pageOf(refused))
   expect(await screen.findByText('O Mercado Livre pediu para conectar de novo.')).toBeTruthy()
   expect(screen.getByText('Pede para conectar de novo')).toBeTruthy()
   expect(screen.queryByText(/Sankhya|chaves/i)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Conectar de novo' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Conectar de novo' })
+  expect(await within(dialog).findByText(/a cópia recomeça do zero/)).toBeTruthy()
+  expect(within(dialog).queryByRole('textbox')).toBeNull()
+  expect(hub.sent).toEqual([])
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Continuar no Mercado Livre' }))
   await waitFor(() => expect(assign).toHaveBeenCalledWith(AUTHORIZE_URL))
-  expect(screen.queryByRole('dialog')).toBeNull()
   expect(hub.sent[0]?.body).toEqual({ connectionId: refused.id })
 })
 
@@ -97,6 +105,7 @@ test('um client_credentials NEEDS_REAUTH abre a janela das chaves com o nome tra
   const dialog = await screen.findByRole('dialog', { name: 'Conectar de novo' })
   expect(within(dialog).queryByLabelText('Nome da ligação')).toBeNull()
   expect(within(dialog).getByText('Comercial')).toBeTruthy()
+  expect(within(dialog).queryByText(/a cópia recomeça do zero/)).toBeNull()
   fill()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Conectar de novo' }))
   expect(await screen.findByRole('button', { name: 'Testando…' })).toBeTruthy()
@@ -174,4 +183,63 @@ test('a página da ligação mostra a conta do fornecedor', async () => {
   openSources(server, viewOf({ connectors: [MERCADO_LIVRE], connections: [one] }), {}, pageOf(one))
   expect(await screen.findByRole('heading', { name: 'Loja 2' })).toBeTruthy()
   expect(screen.getByText(/ · conta PADARIASOL/)).toBeTruthy()
+})
+
+test('chave que o Hub não sabe se é da mesma conta: pergunta sem resposta marcada, e a resposta vai com as chaves', async () => {
+  const refused = connectionOf({ state: 'NEEDS_REAUTH', name: 'Comercial' })
+  const hub = connectionsHub(viewOf({ connections: [refused] }))
+  const bodies: unknown[] = []
+  server.use(
+    http.put(`*/api/companies/${COMPANY.id}/connections/:id/credential`, async ({ request }) => {
+      bodies.push(await request.json())
+      return bodies.length === 1
+        ? refusal('CONNECTION_ACCOUNT_UNKNOWN')
+        : HttpResponse.json({ connection: refused })
+    }),
+    ...hub.handlers,
+  )
+  mount(pageOf(refused))
+  fireEvent.click(await screen.findByRole('button', { name: 'Conectar de novo' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Conectar de novo' })
+  fill()
+  const send = within(dialog).getByRole('button', { name: 'Conectar de novo' })
+  fireEvent.click(send)
+
+  expect(await within(dialog).findByText('É a mesma conta?')).toBeTruthy()
+  expect(within(dialog).queryByRole('radio', { checked: true })).toBeNull()
+  expect(send).toHaveProperty('disabled', true)
+  expect(within(dialog).queryByText(/a cópia recomeça do zero/)).toBeNull()
+  fireEvent.click(within(dialog).getByRole('radio', { name: 'Não, é outra conta.' }))
+  expect(within(dialog).getByText(/a cópia recomeça do zero/)).toBeTruthy()
+  fireEvent.click(send)
+
+  await waitFor(() => expect(bodies).toHaveLength(2))
+  expect(bodies[1]).toMatchObject({ sameAccount: false })
+})
+
+test('a resposta vale para as chaves perguntadas: trocar um campo tira a pergunta e a resposta', async () => {
+  const refused = connectionOf({ state: 'NEEDS_REAUTH', name: 'Comercial' })
+  const hub = connectionsHub(viewOf({ connections: [refused] }))
+  const bodies: unknown[] = []
+  server.use(
+    http.put(`*/api/companies/${COMPANY.id}/connections/:id/credential`, async ({ request }) => {
+      bodies.push(await request.json())
+      return refusal('CONNECTION_ACCOUNT_UNKNOWN')
+    }),
+    ...hub.handlers,
+  )
+  mount(pageOf(refused))
+  fireEvent.click(await screen.findByRole('button', { name: 'Conectar de novo' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Conectar de novo' })
+  fill()
+  const send = within(dialog).getByRole('button', { name: 'Conectar de novo' })
+  fireEvent.click(send)
+  fireEvent.click(await within(dialog).findByRole('radio', { name: /Sim, é a mesma conta/ }))
+
+  fireEvent.change(within(dialog).getByLabelText('Client ID'), { target: { value: 'outra-chave' } })
+
+  await waitFor(() => expect(within(dialog).queryByText('É a mesma conta?')).toBeNull())
+  fireEvent.click(send)
+  await waitFor(() => expect(bodies).toHaveLength(2))
+  expect(bodies[1]).not.toHaveProperty('sameAccount')
 })

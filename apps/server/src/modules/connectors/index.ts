@@ -41,7 +41,7 @@ export {
   treatedColumnType,
 } from '@conexus/connectors'
 export { connectorEntryOf, subjectsOf } from './catalog-subjects.ts'
-export type { CopyColumn, DictionaryRead } from './copy-columns.ts'
+export type { CopyColumn, CopyRefused, DictionaryRead } from './copy-columns.ts'
 export type {
   CopyConnection,
   CopySource,
@@ -92,6 +92,7 @@ export function createConnectors(deps: {
   recordRead: Deps['recordRead']
   leaveCopy: Deps['leaveCopy']
   emptyCopy: Deps['emptyCopy']
+  accounts: Deps['accounts']
   copiedColumns: Deps['copiedColumns']
   bridges: CloudflareBridges | null
   discovery: Deps['discovery']

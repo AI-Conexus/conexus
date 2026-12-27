@@ -62,6 +62,8 @@ export const sankhya = defineConnector({
       },
       headers: { 'X-Token': { field: 'xToken' } },
     },
+    // The token is the company's gateway and the client the integration; a new secret alone is the same.
+    identifiedBy: ['xToken', 'clientId'],
     // Ends the MGE session the login opened: idempotent, and refused (403) once the token expired.
     logout: {
       path: GATEWAY_SERVICE,

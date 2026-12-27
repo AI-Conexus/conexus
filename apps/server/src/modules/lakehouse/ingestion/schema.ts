@@ -74,6 +74,15 @@ export const lakeCopy = copies.table(
     fullDueAt: instant('full_due_at'),
     /** When the clock tries a failed round again; any start clears it (`lake-retry.ts`). */
     retryDueAt: instant('retry_due_at'),
+    // The account the rows are of, while the login may be of another; null: of the login's (`lake-restart.ts`).
+    copiedAccount: text('copied_account'),
+    /** What the person answered when the Hub could not tell the new login's account from the copied one. */
+    answeredAccount: text('answered_account'),
+    answeredSame: boolean('answered_same'),
+    answeredBy: uuid('answered_by'),
+    answeredAt: instant('answered_at'),
+    /** When the tables last left for another account. */
+    restartedAt: instant('restarted_at'),
   },
   (table) => [
     primaryKey({ columns: [table.companyId, table.connectionId] }),

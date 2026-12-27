@@ -115,6 +115,14 @@ export const CONNECTOR_FAILURES = {
     action: '',
     actionKind: 'NONE',
   },
+  CONNECTION_ACCOUNT_UNKNOWN: {
+    category: 'USER',
+    settles: true,
+    status: 409,
+    phrase: 'O Conexus não consegue saber se a chave nova é da mesma conta.',
+    action: '',
+    actionKind: 'NONE',
+  },
   CONNECTOR_NOT_CONFIGURED: {
     category: 'SYSTEM',
     settles: true,
