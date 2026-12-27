@@ -67,6 +67,10 @@ test('uma tabela da Prata que caiu diz o motivo e a linha do SQL na faixa', asyn
   expect(
     banner.getByText('A última rodada falhou: o motor de tratamento falhou, na linha 3'),
   ).toBeTruthy()
+  // The state line's dot takes the fall's colour.
+  expect(document.querySelector('[data-slot="state-dot"]')?.getAttribute('data-tone')).toBe(
+    'danger',
+  )
 })
 
 test('uma tabela da Prata que caiu sem nunca ter sido escrita não diz escrita às', async () => {
@@ -106,7 +110,8 @@ test('Execuções da Prata: cada rodada diz como ela terminou, não o frescor de
   const held = await page.findByText('Retida na última rodada')
   expect(page.getByText(/^128\.402 linhas · tratada às /)).toBeTruthy()
   // Only the runs: the header above them says today's freshness.
-  const runs = held.closest('ul, ol, table') as HTMLElement
+  const runs = held.closest<HTMLElement>('ul, ol, table')
+  if (runs === null) throw new Error('the run is not inside a list')
   expect(within(runs).getByText(/^128\.402 linhas/)).toBeTruthy()
   expect(within(runs).queryByText(/Em dia/)).toBeNull()
 })

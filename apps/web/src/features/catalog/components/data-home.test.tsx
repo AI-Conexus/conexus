@@ -170,8 +170,7 @@ test('uma proposta de Ouro espera aprovação em Precisa de você, com a versão
   expect(attention.getByText('Espera aprovação')).toBeTruthy()
   expect(attention.getByText(/Proposta: v2.* · por Ana/)).toBeTruthy()
   const link = attention.getByRole('link', { name: /Ver proposta/ })
-  const named = within(link).getByText('gold.venda')
-  expect(named.previousElementSibling?.getAttribute('data-layer')).toBe('gold')
+  expect(link.querySelector('[data-layer="gold"] + *')?.textContent).toBe('gold.venda')
   expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/treatments/venda`)
 })
 
