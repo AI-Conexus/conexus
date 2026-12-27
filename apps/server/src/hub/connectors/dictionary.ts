@@ -5,7 +5,7 @@ import type { SQL } from 'drizzle-orm'
 import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { databaseFailure } from '../../platform/database.ts'
 import { logFailure } from '../../platform/failure.ts'
-import type { CopyColumns, DictionaryRead } from './copy-columns.ts'
+import type { CopyColumn, CopyColumns, DictionaryRead } from './copy-columns.ts'
 import { systemMessageOf } from './copy-columns.ts'
 import type { CopyAsk } from './copy-dictionary.ts'
 import { dictionaryIn, readsFor } from './copy-dictionary.ts'
@@ -14,7 +14,6 @@ import { databaseColumns, scopeOf } from './copy-source-database.ts'
 import type { OpenedConnection } from './executor.ts'
 import { keyRefused } from './key-state.ts'
 import type { Deps } from './rows.ts'
-import type { StoredColumn } from './tables.ts'
 import { connection, discoveredTable } from './tables.ts'
 import type { ConnectionSession } from './tokens.ts'
 import { sessionFor } from './tokens.ts'
@@ -140,7 +139,7 @@ export async function readSource(
 
 /** What is kept of a connection's tables, and since when; nothing asks the source. */
 export async function storedDictionary(deps: Deps, at: Where) {
-  return kept(deps, at, sql<StoredColumn[] | null>`${discoveredTable.columns}`)
+  return kept(deps, at, sql<CopyColumn[] | null>`${discoveredTable.columns}`)
 }
 
 /** `storedDictionary` with each table's number of columns, counted by the database. */
