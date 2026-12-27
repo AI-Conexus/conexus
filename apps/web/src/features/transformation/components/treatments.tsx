@@ -83,10 +83,15 @@ const NARROWEST =
 function ListTable(props: { label: string; children: ReactNode }) {
   const { t } = useTranslation('treatment')
   const columns = [
-    { name: t('page.columnTreatment') },
+    { name: t('page.columnTreatment'), width: 'lg:w-44 xl:w-auto' },
     { name: t('page.columnReadsFrom'), leavesOnPhone: true },
     { name: t('page.columnVersion'), width: 'lg:w-36' },
-    { name: t('page.columnLast'), width: 'lg:w-64', leavesOnPhone: true, align: 'right' as const },
+    {
+      name: t('page.columnLast'),
+      width: 'lg:w-36 xl:w-64',
+      leavesOnPhone: true,
+      align: 'right' as const,
+    },
   ]
   return (
     <FramedTable aria-label={props.label} columns={columns} showHeader className={NARROWEST}>

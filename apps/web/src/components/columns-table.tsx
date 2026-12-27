@@ -24,6 +24,7 @@ export function ColumnsTable(props: {
   return (
     <FramedTable
       aria-label={props.label}
+      className="lg:@max-xl:table-auto"
       columns={[
         { name },
         { name: type, leavesOnPhone: true, width: 'lg:w-40' },

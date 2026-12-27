@@ -101,7 +101,7 @@ export function FramedTable({
   return (
     <div
       data-raised=""
-      className="overflow-hidden rounded-object border border-transparent bg-raised p-xs shadow-1"
+      className="@container overflow-hidden rounded-object border border-transparent bg-raised p-xs shadow-1"
     >
       <Table
         {...props}

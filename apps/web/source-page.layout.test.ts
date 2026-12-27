@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { listLakeCopyRuns } from '@conexus/contracts'
+import { LakeRun, listLakeCopyRuns } from '@conexus/contracts'
 import { createHarness, DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { pointAndClick } from './layout-pointer.ts'
 import { COMPANY } from './src/lib/fixtures.ts'
@@ -78,7 +78,12 @@ for (const width of [1024, 1180, 1280, DESKTOP.width]) {
         ...sourcePageReplies(DONE),
         [`GET /api/companies/${COMPANY.id}/connections/${SHOP.id}/lake-copy/runs`]: ok(
           listLakeCopyRuns,
-          [{ run: DONE, tables: [table] }],
+          [
+            {
+              run: LakeRun.parse({ ...DONE, endedAt: '2026-11-02T12:22:08.000Z' }),
+              tables: [table],
+            },
+          ],
         ),
       },
     })
@@ -95,6 +100,21 @@ for (const width of [1024, 1180, 1280, DESKTOP.width]) {
       spills.filter((spill) => spill > 0),
       [],
     )
+    // The list of rounds around it: beside the facts panel from 1024 px its date button covered the
+    // duration, and the last tab ran under the panel.
+    const rounds = page.getByRole('table', { name: 'Rodadas' })
+    const cramped = await rounds
+      .locator('th, td')
+      .evaluateAll((cells) => cells.map((cell) => cell.scrollWidth - cell.clientWidth))
+    assert.deepEqual(
+      cramped.filter((spill) => spill > 0),
+      [],
+    )
+    const tabs = await page
+      .getByRole('tablist')
+      .evaluate((list) => list.scrollWidth - list.clientWidth)
+    assert.ok(tabs <= 0, `the tabs run ${tabs}px past their rail`)
+    await page.getByRole('tab', { name: /^Acesso/ }).click({ trial: true, timeout: 2000 })
     // A column of no width cannot spill, since the name wraps a letter a line: measure it too.
     const column = await name.evaluate((element) => element.closest('td')?.clientWidth ?? 0)
     assert.ok(column >= 128, `the name column is ${column}px wide`)
