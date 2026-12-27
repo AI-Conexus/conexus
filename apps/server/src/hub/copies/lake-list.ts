@@ -16,8 +16,10 @@ import {
   inArray,
   isNull,
   or,
+  sql,
 } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
+import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import { readsRecords, readsTable } from '../identity/public.ts'
@@ -46,7 +48,42 @@ function whoOf(viewer: Viewer) {
   return { personId: viewer.person, companyId: viewer.companyId }
 }
 
-function storedOf(deps: Deps, viewer: Viewer) {
+/** The newest round each of these tables was asked for (`askedFor`), by the database. */
+function latestRounds(tx: ReadTx, tables: string[]) {
+  return tx
+    .selectDistinctOn([lakeTable.id], { id: lakeRun.id })
+    .from(lakeTable)
+    .innerJoin(
+      lakeRun,
+      and(
+        eq(lakeRun.companyId, lakeTable.companyId),
+        eq(lakeRun.connectionId, lakeTable.connectionId),
+      ),
+    )
+    .where(
+      and(
+        inArray(lakeTable.id, tables),
+        eq(lakeRun.discovery, false),
+        or(isNull(lakeRun.onlyTables), sql`${lakeRun.onlyTables} @> array[${lakeTable.name}]`),
+      ),
+    )
+    .orderBy(lakeTable.id, desc(lakeRun.startedAt))
+}
+
+async function storedColumnsOf(tx: ReadTx, tables: string[]) {
+  // Not asked at all for no table: the catalog names none, and its read carries no column.
+  if (tables.length === 0) return new Map<string, unknown>()
+  const rows = await tx
+    .select({ id: lakeTable.id, columns: lakeTable.columns })
+    .from(lakeTable)
+    .where(inArray(lakeTable.id, tables))
+  return new Map(rows.map((row) => [row.id, row.columns]))
+}
+
+/** Which tables' columns a reader shows, by name: the rest are not read from the database. */
+type ColumnsOf = (table: string) => boolean
+
+function storedOf(deps: Deps, viewer: Viewer, columnsOf: ColumnsOf) {
   return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx, proof) => {
     const copied = await tx
       .select({
@@ -54,7 +91,6 @@ function storedOf(deps: Deps, viewer: Viewer) {
         connectionId: lakeTable.connectionId,
         source: lakeTable.sourceTable,
         name: lakeTable.name,
-        columns: lakeTable.columns,
         rows: lakeTable.rows,
         bytes: lakeTable.bytes,
         ...CREATED_COLUMNS,
@@ -80,20 +116,24 @@ function storedOf(deps: Deps, viewer: Viewer) {
       copied.map((row) => LakeTableId.parse(row.id)),
     )
     const marked = copied.filter((row) => readsTable(read, LakeTableId.parse(row.id)))
-    const all = await tx
+    const runs = await tx
       .select(RUN_COLUMNS)
       .from(lakeRun)
-      .where(eq(lakeRun.discovery, false))
+      .where(
+        inArray(
+          lakeRun.id,
+          latestRounds(
+            tx,
+            marked.map((row) => row.id),
+          ),
+        ),
+      )
       .orderBy(desc(lakeRun.startedAt))
-    const latest = new Set(
-      marked.map((row) =>
-        all.find((run) => run.connectionId === row.connectionId && askedFor(run, row.name)),
-      ),
-    )
-    const runs = all.filter((run) => latest.has(run))
+    const shown = marked.filter((row) => columnsOf(row.name)).map((row) => row.id)
+    const columns = await storedColumnsOf(tx, shown)
     const beside = await besideRounds(tx, viewer.companyId, runs)
     const reader = { read, records: readsRecords(proof), copied }
-    return { reader, marked, runs, ...beside }
+    return { reader, marked, columns, runs, ...beside }
   })
 }
 
@@ -146,7 +186,7 @@ function summaryOf(
     rows: row.rows,
     bytes: row.bytes,
     created: createdOf(row),
-    columns: StoredColumns.parse(row.columns).map((column) => ({
+    columns: StoredColumns.parse(stored.columns.get(row.id) ?? []).map((column) => ({
       ...column,
       description: declaration.columnDescription(column),
     })),
@@ -252,8 +292,12 @@ function byConnectionThenName(a: LakeTableSummary, b: LakeTableSummary): number 
  * administrator every one, anyone else those granted to them), and the rounds of one table.
  */
 export function createLakeList(deps: Deps) {
-  async function tables(viewer: Viewer): Promise<LakeTableSummary[]> {
-    const stored = await storedOf(deps, viewer)
+  /** A summary's `columns` are empty for a table `columnsOf` leaves out. */
+  async function tables(
+    viewer: Viewer,
+    columnsOf: ColumnsOf = () => true,
+  ): Promise<LakeTableSummary[]> {
+    const stored = await storedOf(deps, viewer, columnsOf)
     const progress = await progressByRun(deps, stored)
     const summaries: LakeTableSummary[] = []
     const seen = new Map<string, Found | null>()

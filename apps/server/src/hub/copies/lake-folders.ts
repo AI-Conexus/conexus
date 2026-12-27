@@ -13,7 +13,7 @@ import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import type { IdentityPorts, LakeReach } from '../identity/public.ts'
 import { reachesFolder, reachesTable } from '../identity/public.ts'
-import { markedTablesOf } from './lake-marked.ts'
+import { markedRowsOf } from './lake-marked.ts'
 import { lakeFolder } from './tables.ts'
 
 /** The names of the `silver` and `gold` tables, which the treatment owns, given by the Hub's start. */
@@ -52,7 +52,7 @@ async function layerOf(
 ) {
   const names =
     layer === 'bronze'
-      ? (await markedTablesOf(tx)).map((table) => table.name)
+      ? (await markedRowsOf(tx)).map((table) => table.name)
       : (await deps.treatedNames(tx, companyId))[layer]
   return { names, folders: await foldersOf(tx, layer, names) }
 }
