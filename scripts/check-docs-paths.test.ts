@@ -123,7 +123,7 @@ test('aceita a pasta que existe, a rota, o pacote e a construção', () => {
   const run = check({
     'AGENTS.md':
       'See `modules/lakehouse/ingestion/`, `apps/server/src`, `/apps/open`, `@conexus/contracts`, `apps/web/dist` and `origin/main`.\n',
-    'apps/server/AGENTS.md': 'See `modules/lakehouse/ingestion/` and `apps/server/src/hub/`.\n',
+    'apps/server/AGENTS.md': 'See `modules/lakehouse/ingestion/` and `apps/server/src/modules/`.\n',
   })
   assert.equal(run.status, 0, run.stderr)
 })
