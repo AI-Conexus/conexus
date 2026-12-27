@@ -2,6 +2,7 @@ import type { LakeFolder, LakeLayer } from '@conexus/hub-api'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { folderLinks } from '../../../components/folder-links.tsx'
+import { LayerRing } from '../../../components/layer-glyph.tsx'
 import { ObjectPath } from '../../../components/object-page.tsx'
 import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
@@ -10,7 +11,6 @@ import { folderOf, stepsOf, tableCount } from '../../../platform/lake-folders.ts
 import { layerName } from '../../../platform/lake-layers.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderHeadPlate } from './layer-folders.tsx'
-import { TreeButton } from './tree-button.tsx'
 
 /** The line under a folder's name: empty, or that the folder was made today and holds nothing. */
 function FolderLine(props: { folder: LakeFolder; folders: LayerFolders }) {
@@ -48,11 +48,11 @@ export function usePathAndTitle(props: {
       ),
       header: {
         title: layerName(layer),
-        description: (
-          <>
-            <p className="mt-xs text-text-2">{t(`layers.${layer}.lead`)}</p>
-            <TreeButton className="mt-lg" />
-          </>
+        description: <p className="text-text-2">{t(`layers.${layer}.lead`)}</p>,
+        lead: (
+          <span className="grid size-9 shrink-0 place-items-center">
+            <LayerRing layer={layer} className="size-8" />
+          </span>
         ),
         actions: props.actions,
       },

@@ -38,7 +38,7 @@ export function LayerStage(props: {
   title: string
   icon: ReactNode
   linked?: boolean
-  /** The cable is lit while the next stage is neither running nor fallen. */
+  /** The cable is lit only up to a next stage that is well: held or fallen, it stays grey. */
   lit?: boolean
   count: ReactNode
   state?: string

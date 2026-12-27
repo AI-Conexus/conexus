@@ -89,37 +89,46 @@ export const CAPTURES: readonly Capture[] = [
       accepted: [COPY_AGAIN],
     },
   ),
-  desktop('p1-camada-bronze-claro-1366x900', 'Paridade, a camada Bronze', 'p1', {
+  desktop('p1-camada-bronze-claro-1366x900', 'Paridade, a camada Bronze', 'r4', {
     panel: TREE_P1,
     regions: {
-      title: title(393, 125, 58, 15),
-      list: inSheet(LAYER_LIST, box(391, 285, 936, 190)),
+      title: title(433, 77, 60, 26),
+      list: { ...inSheet(LAYER_LIST, box(385, 224, 949, 164)), grows: true },
     },
     sheet: ['Dados', 'Bronze', 'Acessos', 'Nome', 'Descrição', 'Frescor', 'Linhas'],
     accepted: [oneScale(['list'])],
   }),
-  desktop('p1-camada-prata-claro-1366x900', 'Paridade, a camada Prata', 'p1', {
+  desktop('p1-camada-prata-claro-1366x900', 'Paridade, a camada Prata', 'r4', {
     panel: TREE_P1,
-    regions: { title: title(393, 125, 45, 15), list: inSheet(LAYER_LIST, box(391, 197, 936, 238)) },
+    regions: {
+      title: title(433, 77, 47, 26),
+      list: { ...inSheet(LAYER_LIST, box(385, 144, 949, 204)), grows: true },
+    },
     sheet: ['Dados', 'Prata', 'Nova pasta', 'Acessos', 'Nome', 'Descrição', 'Frescor', 'Linhas'],
     accepted: [oneScale(['list'])],
   }),
-  desktop('p1-pasta-vendas-claro-1366x900', 'Paridade, uma pasta da Prata', 'p1', {
+  desktop('p1-pasta-vendas-claro-1366x900', 'Paridade, uma pasta da Prata', 'r4', {
     panel: TREE_P1,
-    regions: { title: title(448, 125, 64, 15), list: inSheet(LAYER_LIST, box(391, 197, 936, 190)) },
+    // A folder keeps the line under its name (the founder's "6. A"), which the prototype leaves
+    // out: the list stands 20 px lower, so only its left edge and width are compared.
+    regions: {
+      title: title(433, 79, 64, 26),
+      list: { ...inSheet(LAYER_LIST, box(385, 128, 949, 164)), across: true },
+    },
     sheet: ['Dados', 'Prata', 'Nova pasta', 'Acessos', 'Nome', 'Descrição', 'Frescor', 'Linhas'],
-    accepted: [oneScale(['list'])],
   }),
-  desktop('p1-pasta-sankhya-claro-1366x900', 'Paridade, uma pasta do Bronze', 'p1', {
+  desktop('p1-pasta-sankhya-claro-1366x900', 'Paridade, uma pasta do Bronze', 'r4', {
     panel: TREE_P1,
-    regions: { title: title(444, 125, 59, 18), list: inSheet(LAYER_LIST, box(391, 265, 936, 334)) },
+    regions: {
+      title: title(433, 79, 76, 26),
+      list: { ...inSheet(LAYER_LIST, box(385, 188, 949, 284)), across: true },
+    },
     sheet: ['Dados', 'Bronze', 'Acessos', 'Nome', 'Descrição', 'Frescor', 'Linhas'],
-    accepted: [oneScale(['list'])],
   }),
-  desktop('p1-pasta-vazia-claro-1366x900', 'Paridade, uma pasta vazia', 'p1', {
+  desktop('p1-pasta-vazia-claro-1366x900', 'Paridade, uma pasta vazia', 'r4', {
     // The empty folder is open in the tree, and says so under its name there too.
     panel: TREE_P1.flatMap((label) => (label === 'Prata' ? [label, 'Pasta vazia'] : [label])),
-    regions: { title: title(448, 125, 87, 15) },
+    regions: { title: title(433, 79, 87, 26) },
     sheet: [
       'Dados',
       'Prata',
@@ -131,10 +140,9 @@ export const CAPTURES: readonly Capture[] = [
     ],
     waiting: { 'panel:+Apps': '#2265' },
   }),
-  desktop('r3-pasta-falha-claro-1366x900', 'Paridade, uma pasta caída', 'r3', {
+  desktop('r3-pasta-falha-claro-1366x900', 'Paridade, uma pasta caída', 'r4', {
     panel: TREE_R3,
     sheet: ['Catálogo', 'Permissões', 'Religar', 'Nome', 'Descrição', 'Frescor', 'Criada'],
-    // The 10/12 round (p1) draws the folder's list without "Criada".
     accepted: [P1_ROOT, P1_ACCESS, FOLDER_WITHOUT_CREATED, COPY_AGAIN],
   }),
   ...TABLE_CAPTURES,

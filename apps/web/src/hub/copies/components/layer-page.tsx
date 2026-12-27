@@ -174,7 +174,7 @@ function LakeList(props: {
   const place = folder === null ? layerName(layer) : folders.faceOf(folder).name
   const total = folder === null ? rows.length : tableCount(folders.listed, folder)
   return (
-    <div className="flex flex-col gap-xl">
+    <div className="flex flex-col gap-lg">
       <FailedNotice layer={layer} failed={inScope.filter(isFailed)} connections={connections} />
       {layer === 'bronze' && <BronzeNote folder={folder} folders={folders} />}
       <LayerTable
@@ -230,9 +230,9 @@ function LakeLayerPage(props: {
   )
   const page = usePathAndTitle({ layer, folder, folders, actions })
   return (
-    <ListPage path={page.path} header={page.header}>
-      {/* Under the header: beside a folder's plate it would pull the plate off the name. */}
-      {folder !== null && <TreeButton />}
+    <ListPage path={page.path} header={page.header} close>
+      {/* Under the header: beside its plate it would pull the plate off the name. */}
+      <TreeButton />
       <WhoMoves />
       <LakeContent
         companyId={companyId}

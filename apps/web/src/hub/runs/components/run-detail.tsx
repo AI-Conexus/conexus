@@ -258,7 +258,7 @@ export function RunDetail(props: { companyId: CompanyId; company: CompanyNicknam
         <AlertBox>
           <div className="flex min-w-0 flex-col gap-xs">
             {sentences.map((sentence) => (
-              <Alert key={sentence} tone="danger">
+              <Alert key={sentence} tone="boxed">
                 {sentence}
               </Alert>
             ))}

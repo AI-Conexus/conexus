@@ -179,6 +179,21 @@ test('a linha aberta', async () => {
   const first = openReads(`?read=${mine.id}`)
   const panel = await screen.findByRole('complementary')
   const open = within(panel)
+  expect(open.getByRole('heading').textContent).toMatch(/^Leitura de hoje, \d\d:\d\d$/)
+  const facts = Array.from(panel.querySelectorAll('dt')).map((dt) => dt.textContent)
+  expect(facts).toEqual([
+    'Quem',
+    'Agente',
+    'Conversa',
+    'Tabelas',
+    'Consulta',
+    'Resultado',
+    'Linhas',
+    'Tempo',
+  ])
+  expect(open.getByText('no Início')).toBeTruthy()
+  expect(open.getByRole('button', { name: 'Copiar a consulta' })).toBeTruthy()
+  expect(open.getByText('40 ms')).toBeTruthy()
   first.unmount()
   const { unmount } = openReads(`?read=${theirs.id}`)
   const other = within(await screen.findByRole('complementary'))

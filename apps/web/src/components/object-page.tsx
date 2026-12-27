@@ -109,10 +109,12 @@ export function ObjectColumn(props: { path: ReactNode; children: ReactNode; fill
 export function ListPage(props: {
   path?: ReactNode
   header: PageHeaderProps
+  /** Its blocks stand closer, as a layer's notes and list do. */
+  close?: true
   children: ReactNode
 }) {
   return (
-    <div className={cn(PAGE, PAGE_INSET)}>
+    <div className={cn(PAGE, PAGE_INSET, props.close && 'gap-lg')}>
       {props.path}
       <PageHeader {...props.header} />
       {props.children}

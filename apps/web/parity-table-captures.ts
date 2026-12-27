@@ -117,9 +117,9 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     accepted: [P1_ROOT, COPY_AGAIN],
     waiting: {},
   }),
-  desktop('r3-tabela-negocio-claro-1366x900', 'Dados, a tabela do Ouro', 'r3', {
+  desktop('r3-tabela-negocio-claro-1366x900', 'Dados, a tabela do Ouro', 'r4', {
     panel: TREE_R3,
-    regions: { title: title(373, 134, 232, 16) },
+    regions: { title: title(377, 63, 174, 21) },
     sheet: ['Catálogo', ...TABS],
     accepted: [P1_ROOT],
     waiting: {},
@@ -127,18 +127,17 @@ export const TABLE_CAPTURES: readonly Capture[] = [
   desktop(
     'r3-tabela-qualidade-claro-1366x900',
     'Paridade, a Qualidade de uma tabela do Bronze caída',
-    'r3',
+    'r4',
     {
       panel: TREE_R3,
-      regions: { title: title(372, 134, 184, 16) },
+      regions: { title: title(377, 63, 300, 21) },
       sheet: ['Catálogo', 'Consultar', ...TABS, 'Religar'],
       accepted: [P1_ROOT, COPY_AGAIN],
       waiting: {},
     },
   ),
   // The founder took E1 "B" (2026-12-10, "Reescreve") over the "Recusa" and "Avisa" the prototype
-  // also drew, so the Hub moves a table its treatments read and refuses only SQL it cannot rewrite
-  // ().
+  // also drew, so the Hub moves a table its treatments read and refuses only SQL it cannot rewrite.
   ...(
     [
       [
@@ -211,8 +210,13 @@ export const TABLE_CAPTURES: readonly Capture[] = [
     regions: {
       top: TOP,
       sheet: PHONE_SHEET,
-      title: title(16, 162, 66, 15),
-      tree: inSheet(':is(a, button):has-text("Ver a árvore do catálogo")', box(15, 248, 360, 34)),
+      title: title(64, 137, 60, 26),
+      // The prototype draws this button 44 px tall; the Hub's one button is drawn 32 and
+      // touched 44, so only its left edge and width are compared.
+      tree: {
+        ...inSheet(':is(a, button):has-text("Ver a árvore do catálogo")', box(16, 284, 358, 44)),
+        across: true,
+      },
     },
     labels: { sheet: ['Catálogo', 'Ver a árvore do catálogo'] },
     anchor: 'title',
