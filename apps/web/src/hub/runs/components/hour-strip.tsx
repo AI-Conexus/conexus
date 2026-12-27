@@ -26,7 +26,13 @@ function anchorOf(hour: number) {
 export function HourStrip({ hours, now = new Date() }: { hours: readonly DayHour[]; now?: Date }) {
   const { t } = useTranslation('runs')
   const current = Number(HOUR.format(now))
-  const data = hours.map((hour, at) => ({ at, ...hour }))
+  // An hour with no run draws a low mark, so the day reads as 24 hours.
+  const tallest = Math.max(1, ...hours.map((hour) => hour.ok + hour.failed))
+  const data = hours.map((hour, at) => ({
+    at,
+    ...hour,
+    quiet: hour.ok + hour.failed === 0 ? tallest * 0.08 : 0,
+  }))
   const failed = hours.flatMap((hour, at) =>
     hour.failed > 0 ? [t('strip.failedAt', { hour: at, count: hour.failed })] : [],
   )
@@ -40,7 +46,11 @@ export function HourStrip({ hours, now = new Date() }: { hours: readonly DayHour
     <div role="img" aria-label={said}>
       <ChartContainer
         className="h-16"
-        config={{ ok: { color: 'var(--color-success)' }, failed: { color: 'var(--color-danger)' } }}
+        config={{
+          ok: { color: 'var(--color-success)' },
+          failed: { color: 'var(--color-danger)' },
+          quiet: { color: 'var(--color-line)' },
+        }}
       >
         <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barCategoryGap={2}>
           <XAxis
@@ -60,6 +70,7 @@ export function HourStrip({ hours, now = new Date() }: { hours: readonly DayHour
             )}
           />
           <YAxis hide />
+          <Bar dataKey="quiet" stackId="runs" fill="var(--color-quiet)" isAnimationActive={false} />
           <Bar dataKey="ok" stackId="runs" fill="var(--color-ok)" isAnimationActive={false} />
           <Bar
             dataKey="failed"

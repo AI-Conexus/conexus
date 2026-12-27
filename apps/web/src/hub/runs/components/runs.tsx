@@ -8,9 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { SearchField } from '../../../components/search-field.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
-import { Badge } from '../../../components/ui/badge.tsx'
 import { Button, buttonVariants } from '../../../components/ui/button.tsx'
-import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import {
   Table,
@@ -25,11 +23,19 @@ import { cn } from '../../../platform/cn.ts'
 import { clockOf, count } from '../../../platform/dates.ts'
 import { useMay } from '../../connectors/utils/may.ts'
 import { dataRunsQuery } from '../api/queries.ts'
-import { durationText, idOf, pillOf, searchedOf, startOf } from '../utils/run-sentences.ts'
+import {
+  durationMs,
+  durationText,
+  idOf,
+  pillOf,
+  searchedOf,
+  startOf,
+} from '../utils/run-sentences.ts'
 import type { RunsSearch } from '../utils/search.ts'
 import { HourStrip } from './hour-strip.tsx'
 import { RunDetail } from './run-detail.tsx'
 import { RunName } from './run-name.tsx'
+import { RunState } from './run-state.tsx'
 
 const companyRoute = getRouteApi('/_app/$company')
 
@@ -125,6 +131,8 @@ function RunsTable(props: {
   runs: readonly DataRun[]
   search: RunsSearch
   shown: string | undefined
+  /** The longest run of the day, which fills the duration bar. */
+  longest: number
 }) {
   const { t } = useTranslation('runs')
   if (props.runs.length === 0) return null
@@ -144,7 +152,7 @@ function RunsTable(props: {
             <TableHead className="w-36">{t('columns.state')}</TableHead>
             <TableHead>{t('columns.what')}</TableHead>
             <TableHead className="w-20">{t('columns.start')}</TableHead>
-            <TableHead className="w-24 max-sm:hidden">{t('columns.duration')}</TableHead>
+            <TableHead className="w-36 max-sm:hidden">{t('columns.duration')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -156,10 +164,10 @@ function RunsTable(props: {
               <TableRow
                 key={id}
                 data-state={selected ? 'selected' : undefined}
-                className={cn('relative', props.tone === 'danger' && 'bg-danger/10')}
+                className="relative"
               >
                 <TableCell>
-                  <Badge tone={pill.tone}>{pill.text}</Badge>
+                  <RunState pill={pill} />
                 </TableCell>
                 <TableCell className="max-w-0 w-full">
                   <Link
@@ -174,7 +182,17 @@ function RunsTable(props: {
                   </Link>
                 </TableCell>
                 <TableCell>{clockOf(startOf(run))}</TableCell>
-                <TableCell className="max-sm:hidden">{durationText(run)}</TableCell>
+                <TableCell className="max-sm:hidden">
+                  <span className="flex items-center justify-end gap-sm tabular-nums">
+                    <progress
+                      aria-hidden="true"
+                      max={props.longest}
+                      value={durationMs(run)}
+                      className="h-1 w-12 shrink-0 appearance-none overflow-hidden rounded-pill bg-surface-3 [&::-webkit-progress-bar]:bg-surface-3 [&::-webkit-progress-value]:bg-text-2"
+                    />
+                    {durationText(run)}
+                  </span>
+                </TableCell>
               </TableRow>
             )
           })}
@@ -232,17 +250,18 @@ function Listed(props: {
   // With none picked the wide screen opens the first failure, or else the newest run; a phone lists.
   const shown = picked ?? failed[0] ?? rest[0]
   const shownId = shown === undefined ? undefined : idOf(shown)
+  const longest = Math.max(1, ...runs.map((run) => durationMs(run)))
   return (
     <div className="flex min-h-0 flex-1">
       <div className={cn('min-w-0 flex-1 lg:overflow-y-auto', picked && 'max-lg:hidden')}>
         <RunsTable
-          {...{ companyId, company, search, shown: shownId }}
+          {...{ companyId, company, search, shown: shownId, longest }}
           title={t('needsYou')}
           tone="danger"
           runs={failed}
         />
         <RunsTable
-          {...{ companyId, company, search, shown: shownId }}
+          {...{ companyId, company, search, shown: shownId, longest }}
           title={t('rest')}
           runs={rest}
         />
@@ -252,7 +271,7 @@ function Listed(props: {
         <aside
           aria-label={t('detail.label')}
           className={cn(
-            'min-w-0 shrink-0 border-line p-lg lg:w-112 lg:overflow-y-auto lg:border-l',
+            'min-w-0 shrink-0 bg-surface-3 p-lg lg:w-112 lg:overflow-y-auto',
             picked ? 'max-lg:flex-1' : 'max-lg:hidden',
           )}
         >
@@ -337,10 +356,7 @@ export function Runs({ companyId, search }: { companyId: CompanyId; search: Runs
         (runs.length === 0 ? (
           <Nothing company={company} />
         ) : (
-          <>
-            <Separator />
-            <Listed companyId={companyId} company={company} runs={runs} search={search} />
-          </>
+          <Listed companyId={companyId} company={company} runs={runs} search={search} />
         ))}
     </div>
   )

@@ -224,7 +224,12 @@ function GoldRow(props: { model: Gold }) {
 
 /** The layers a list's title draws, "○ Bronze → ◐ Prata". */
 const GLYPHS = {
-  arrow: <ArrowRightIcon aria-hidden="true" className="mx-xs inline size-4 align-text-bottom text-text-2" />,
+  arrow: (
+    <ArrowRightIcon
+      aria-hidden="true"
+      className="mx-xs inline size-4 align-text-bottom text-text-2"
+    />
+  ),
   bronze: <LayerGlyph layer="bronze" />,
   silver: <LayerGlyph layer="silver" />,
   gold: <LayerGlyph layer="gold" />,

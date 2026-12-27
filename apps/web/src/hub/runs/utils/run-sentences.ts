@@ -80,16 +80,25 @@ export function pillOf(run: DataRun): Pill {
   return run.kind === 'copy' ? copyPill(run.run) : treatmentPill(run)
 }
 
+/** When the run ended, or now while it runs; null when the Hub recorded no end. */
+function endOf(run: DataRun, now: Date): string | null {
+  if (isRunning(run)) return now.toISOString()
+  if (run.kind === 'copy') return run.run.outcome === 'RUNNING' ? null : run.run.endedAt
+  return 'at' in run.run ? run.run.at : null
+}
+
 /** How long the run took, or for how long it has been running. */
 export function durationText(run: DataRun, now = new Date()): string {
-  const started = startOf(run)
-  if (isRunning(run)) {
-    return i18n.t('runs:since', { length: lengthText(started, now.toISOString()) })
-  }
-  if (run.kind === 'copy') {
-    return run.run.outcome === 'RUNNING' ? '—' : lengthText(started, run.run.endedAt)
-  }
-  return 'at' in run.run ? lengthText(started, run.run.at) : '—'
+  const end = endOf(run, now)
+  if (end === null) return '—'
+  const length = lengthText(startOf(run), end)
+  return isRunning(run) ? i18n.t('runs:since', { length }) : length
+}
+
+/** The same length in milliseconds, for the bar that compares the day's runs. */
+export function durationMs(run: DataRun, now = new Date()): number {
+  const end = endOf(run, now)
+  return end === null ? 0 : Math.max(0, Date.parse(end) - Date.parse(startOf(run)))
 }
 
 /** The rows the run wrote: none while it runs. */

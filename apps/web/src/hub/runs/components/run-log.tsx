@@ -1,6 +1,7 @@
 import type { CompanyId, DataRun, RunLogCode, RunLogLine } from '@conexus/hub-api'
 import { DAY_ZONE } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
+import { CircleIcon, CircleXIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../../platform/cn.ts'
 import { runLogQuery } from '../api/queries.ts'
@@ -80,22 +81,28 @@ export function RunLog(props: {
       </h3>
       {written.length === 0 && <p className="text-label text-text-2">{t('log.unavailable')}</p>}
       {lines.length > 0 && (
-        <ol className="flex flex-col overflow-hidden rounded-card bg-surface-3 py-sm font-mono text-fact">
+        <ol className="flex flex-col gap-md">
           {lines.map((line, at) => (
             <li
               // The lines of a run are never reordered, and two may be equal.
               // biome-ignore lint/suspicious/noArrayIndexKey: a log has no other key
               key={at}
               data-failed={line.failed || undefined}
-              className={cn(
-                'flex gap-md px-md py-xs',
-                line.failed && 'bg-danger/10 text-danger-text',
-              )}
+              className={cn('flex items-start gap-sm', line.failed && 'text-danger-text')}
             >
-              <time className="shrink-0 text-text-2" dateTime={line.at}>
+              {line.failed ? (
+                <CircleXIcon aria-hidden="true" className="mt-xs size-4 shrink-0" />
+              ) : (
+                <CircleIcon aria-hidden="true" className="mt-xs size-4 shrink-0 text-text-2" />
+              )}
+              {/* The time is read first and drawn at the end of the line. */}
+              <time
+                className="order-last shrink-0 font-mono text-fact text-text-2"
+                dateTime={line.at}
+              >
                 {TIME.format(new Date(line.at))}
               </time>
-              <span className="min-w-0 wrap-anywhere">{line.text}</span>
+              <span className="min-w-0 flex-1 wrap-anywhere">{line.text}</span>
             </li>
           ))}
         </ol>
