@@ -6,13 +6,13 @@ packages:
   - "@conexus/connectors"
   - "@conexus/app-contract"
 code:
-  - apps/server/src/hub/connectors/
+  - apps/server/src/modules/connectors/
 ---
 
 # The live path
 
 A [live call](../../docs/glossary.md#live-call) is a read or a write made while someone waits. Every one goes through the [kit](../../docs/glossary.md#kit). A bare
-file name here is in `apps/server/src/hub/connectors/`.
+file name here is in `apps/server/src/modules/connectors/`.
 
 ## How it works
 
@@ -87,7 +87,7 @@ notebook, which follows the read `consultar`. The answer `{ linhas, temMais }` i
 
 | Part | Where |
 | --- | --- |
-| Executor, session, limits | [`hub/connectors`](../../apps/server/src/hub/connectors/) |
+| Executor, session, limits | [`modules/connectors`](../../apps/server/src/modules/connectors/) |
 | The release of a connection to a [Projeto](../../docs/glossary.md#project) | `grants.ts` |
 | Publish check | `publish-check.ts` |
 

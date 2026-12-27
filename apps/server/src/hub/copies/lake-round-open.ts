@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import type { Writer } from '../../infra/database/database.ts'
 import { violatedConstraint, violatedReference } from '../../infra/database/database.ts'
 import { currentTraceParent } from '../../infra/tracing/trace.ts'
-import { isRemoving } from '../connectors/public.ts'
+import { isRemoving } from '../../modules/connectors/index.ts'
 import { takeRetry } from './lake-retry.ts'
 import { lakeRun } from './tables.ts'
 

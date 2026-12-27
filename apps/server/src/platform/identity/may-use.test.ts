@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, ConnectionId, ConnectorId, OperationId } from '@conexus/contracts'
-import { appCalls } from '../../hub/connectors/test-app-calls.ts'
 import { grantsOf, OTHER_READ, READ, usesOn, WRITE } from '../../modules/access/test-grants.ts'
+import { appCalls } from '../../modules/connectors/test-app-calls.ts'
 import { memberOn } from './test-library.ts'
 
 async function companyOn(t: Parameters<typeof appCalls>[0]) {

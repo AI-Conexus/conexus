@@ -9,7 +9,7 @@ code:
   - packages/app-contract/
   - apps/app-dispatcher/
   - apps/server/src/hub/apps/
-  - apps/server/src/hub/connectors/
+  - apps/server/src/modules/connectors/
 ---
 
 # The app contract and the dispatcher
@@ -145,14 +145,14 @@ typed from `@conexus/connectors/calls`, which holds types only (`packages/app-sd
 A call travels from the app to the dispatcher's `Connectors` stub, then to the Hub's
 `POST /api/app-connector-calls` with the app session (`apps/app-dispatcher/src/connectors.ts`). The Hub
 admits the session again and reads the manifest of the session's version
-(`apps/server/src/hub/connectors/app-calls.ts`). It answers `NOT_GRANTED` when the version did not
+(`apps/server/src/modules/connectors/app-calls.ts`). It answers `NOT_GRANTED` when the version did not
 declare that read, the operation is not a read, or the Project has no usable [connection](../../docs/glossary.md#connection) of that
 connector. Otherwise it opens the sealed credential in a short transaction, holds no database
 connection during the call (D22), and reads through `readThrough`
-(`apps/server/src/hub/connectors/read.ts`), which waits for the connection's turn and calls the
+(`apps/server/src/modules/connectors/read.ts`), which waits for the connection's turn and calls the
 executor. The executor is the one place the Hub opens a credential and talks to a provider: it
 sends to the connector's pinned origin, follows no redirect and redacts secrets from the reply
-(`apps/server/src/hub/connectors/executor.ts`).
+(`apps/server/src/modules/connectors/executor.ts`).
 
 An app reaches reads only; publishing refuses a version that declares anything else
 (`ungranted()`). `OfferedRead` keeps its label and summary as Portuguese strings.
@@ -168,7 +168,7 @@ the content security policy allows only the app's own origin (`packages/app-cont
 The contract is in [`packages/app-contract/src/`](../../packages/app-contract/src/), the dispatcher
 and its stubs in [`apps/app-dispatcher/src/`](../../apps/app-dispatcher/src/), the Hub's side in
 [`handoff.ts`](../../apps/server/src/hub/apps/handoff.ts) and
-[`app-calls.ts`](../../apps/server/src/hub/connectors/app-calls.ts).
+[`app-calls.ts`](../../apps/server/src/modules/connectors/app-calls.ts).
 
 ## What exists today
 

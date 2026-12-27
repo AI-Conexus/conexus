@@ -46,12 +46,12 @@ const REFUSED: [string, string, string][] = [
   [STANDS_ALONE, 'packages/connector-sdk/src/uses-an-app.ts', '../../../apps/server/src/main.ts'],
   // The driver does not resolve in the planted folder; one that resolves leaves the main graph.
   [STANDS_ALONE, 'packages/connector-sdk/src/uses-a-driver.ts', 'pg'],
-  [DOUBLES_ONLY, 'apps/server/src/hub/connectors/uses-double.ts', CORE_TESTING],
+  [DOUBLES_ONLY, 'apps/server/src/modules/connectors/uses-double.ts', CORE_TESTING],
   [DOUBLES_ONLY, 'packages/connectors/src/acme/definition.ts', CORE_TESTING],
 ]
 
 const ACCEPTED: Record<string, string> = {
-  'apps/server/src/hub/connectors/executor.ts': CORE,
+  'apps/server/src/modules/connectors/executor.ts': CORE,
   'packages/connectors/src/acme/operations.ts': CORE,
   'packages/connectors/src/acme/fake.ts': CORE_TESTING,
   'packages/connectors/src/acme/acme.test.ts': CORE_TESTING,

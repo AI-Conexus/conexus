@@ -2,7 +2,7 @@
 import type { ConnectorId, LakeCopyState, LakeFullRead, LakeInterval } from '@conexus/contracts'
 import type { Sent } from '../../infra/edit/edit.ts'
 import { Failure } from '../../infra/failure.ts'
-import type { CopySource, CopyTable } from '../connectors/public.ts'
+import type { CopySource, CopyTable } from '../../modules/connectors/index.ts'
 import type { Added } from './lake-copy-rows.ts'
 import type { Plan, Row } from './lake-copy-write.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'

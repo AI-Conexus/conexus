@@ -10,12 +10,12 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { connection } from '../../hub/connectors/public-tables.ts'
 import { lakeTable } from '../../hub/copies/public-tables.ts'
 import { treatmentModel } from '../../hub/treatment/public-tables.ts'
 import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
 import { policy } from '../../platform/identity/index.ts'
 import { company, member, team } from '../../platform/identity/public-schema.ts'
+import { connection } from '../connectors/public-schema.ts'
 
 // The access's own schema: what a company lets a person, a group or everyone use. A grant only
 // adds; none denies. Not the connectors' project_connection, which releases a connection to a Projeto.

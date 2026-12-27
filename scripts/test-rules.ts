@@ -169,7 +169,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'packages/connectors/src/sankhya/definition.ts': PUBLIC },
   ],
   'kit-doubles-only-in-tests': [
-    'apps/server/src/hub/connectors/uses-double.ts',
+    'apps/server/src/modules/connectors/uses-double.ts',
     '../../../../../packages/connectors/src/testing.ts',
     { 'packages/connectors/src/testing.ts': PUBLIC },
   ],
@@ -229,12 +229,12 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'knowledge-reaches-platform-and-identity-only': [
     'apps/server/src/hub/ontology/versions/x.ts',
-    '../../connectors/public.ts',
-    { 'apps/server/src/hub/connectors/public.ts': PUBLIC },
+    '../../../modules/connectors/index.ts',
+    { 'apps/server/src/modules/connectors/index.ts': PUBLIC },
   ],
   'describe-lists-only-through-access': [
     'apps/server/src/hub/data/catalog.ts',
-    '../connectors/public.ts',
-    { 'apps/server/src/hub/connectors/public.ts': PUBLIC },
+    '../../modules/connectors/index.ts',
+    { 'apps/server/src/modules/connectors/index.ts': PUBLIC },
   ],
 }

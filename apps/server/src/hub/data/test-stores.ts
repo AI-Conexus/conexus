@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
-import { linkMercadoLivre, mercadoLivreOn, testOf } from '../connectors/test-connections.ts'
+import {
+  linkMercadoLivre,
+  mercadoLivreOn,
+  testOf,
+} from '../../modules/connectors/test-connections.ts'
 
 export const STORE_A = { ref: '111000111', label: 'LOJA_A' }
 export const STORE_B = { ref: '222000222', label: 'LOJA_B' }

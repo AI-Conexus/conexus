@@ -7,10 +7,10 @@ import {
   ProjectId as ProjectIdSchema,
 } from '@conexus/contracts'
 import type { Config } from '../../infra/config/config.ts'
+import { linkSankhya, testOf } from '../../modules/connectors/test-connections.ts'
+import { sankhyaFake } from '../../modules/connectors/test-sales.ts'
 import { memberOn, plantCompany } from '../../platform/identity/test-library.ts'
 import { ANA_OWNER, BRUNO, CARLA, hubWithLog, personOn, post } from '../../testing/test-hub.ts'
-import { linkSankhya, testOf } from '../connectors/test-connections.ts'
-import { sankhyaFake } from '../connectors/test-sales.ts'
 
 /** A company with Ana, its owner, Carla, a member, a Projeto, and the Sankhya double linked and tested. */
 export async function companyOn(

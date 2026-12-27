@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import type { Database } from '../../infra/database/database.ts'
-import type { CopyConnection, CopySource, CopyTable } from '../connectors/public.ts'
-import { databaseTableOf } from '../connectors/public.ts'
+import type { CopyConnection, CopySource, CopyTable } from '../../modules/connectors/index.ts'
+import { databaseTableOf } from '../../modules/connectors/index.ts'
 import { companyScope } from './lake-close.ts'
 import { lakeTable, stillMarked } from './tables.ts'
 

@@ -3,8 +3,8 @@ import type { CompanyId, ConnectionId, PersonId } from '@conexus/contracts'
 import { LakeCopyState } from '@conexus/contracts'
 import type { CommandTx } from '../../infra/database/database.ts'
 import type { EditTx } from '../../infra/edit/edit.ts'
-import type { CopyTable } from '../connectors/public.ts'
-import { portugueseOf } from '../connectors/public.ts'
+import type { CopyTable } from '../../modules/connectors/index.ts'
+import { portugueseOf } from '../../modules/connectors/index.ts'
 import { lakeTable } from './tables.ts'
 
 export type Added = Readonly<{ declaration: CopyTable; source: string; name: string }>

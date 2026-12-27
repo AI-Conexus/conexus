@@ -25,7 +25,7 @@ const BAD: Record<string, [string, string]> = {
   'subject-only-through-public': [`${SRC}/hub/a/nested.ts`, '../b/mail/public.ts'],
   'agents-and-apps-reach-data-only-through-the-contract': [
     'packages/agents/src/builder/x.ts',
-    '../../../../apps/server/src/hub/connectors/public.ts',
+    '../../../../apps/server/src/modules/connectors/index.ts',
   ],
   'data-read-only-through-the-recorder': [`${SRC}/hub/data/other.ts`, './tables.ts'],
 }
@@ -48,8 +48,8 @@ before(() => {
     [`${SRC}/hub/b/mail/public.ts`]: PUBLIC,
     [`${SRC}/hub/b/test-thing.ts`]: PUBLIC,
     [`${SRC}/hub/c/inner.ts`]: PUBLIC,
-    [`${SRC}/hub/connectors/public.ts`]: PUBLIC,
-    [`${SRC}/hub/connectors/test-connections.ts`]: PUBLIC,
+    [`${SRC}/modules/connectors/index.ts`]: PUBLIC,
+    [`${SRC}/modules/connectors/test-connections.ts`]: PUBLIC,
     [`${SRC}/hub/data/tables.ts`]: PUBLIC,
   }
   for (const [file, target] of [...Object.values(BAD), ...Object.entries(GOOD)]) {

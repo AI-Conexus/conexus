@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ActAnswer, Catalog } from '@conexus/contracts'
-import { LANCAR, ORDER, placedAnswer } from '../connectors/test-write.ts'
+import { LANCAR, ORDER, placedAnswer } from '../../modules/connectors/test-write.ts'
 import { turnWorld } from './test-turn.ts'
 
 test('agir pelo contrato passa pelo funil e envia a ação', async (t) => {

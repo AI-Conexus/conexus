@@ -4,10 +4,10 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import type { DataGrantTarget } from '@conexus/contracts'
 import { ConnectionAccess, LAKE_LAYERS, LakeAccess } from '@conexus/contracts'
-import { appCalls } from '../../hub/connectors/test-app-calls.ts'
 import { queued, withOwnerLock } from '../../testing/test-database.ts'
 import type { Person } from '../../testing/test-hub.ts'
 import { call } from '../../testing/test-hub.ts'
+import { appCalls } from '../connectors/test-app-calls.ts'
 import { grantsOf, NO_LAKE, OTHER_READ, READ, usesOn, WRITE } from './test-grants.ts'
 
 const NONE = { kind: 'NONE' } as const

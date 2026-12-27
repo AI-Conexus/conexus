@@ -13,9 +13,9 @@
     "apps/server/src/hub/apps/company-app-tables.test.ts",
     "apps/server/src/hub/apps/read-notice.test.ts",
     "apps/server/src/platform/audit/routes.test.ts",
-    "apps/server/src/hub/connectors/connections-oauth-logs.test.ts",
-    "apps/server/src/hub/connectors/hubspot-door.test.ts",
-    "apps/server/src/hub/connectors/app-preview-role.test.ts",
+    "apps/server/src/modules/connectors/connections-oauth-logs.test.ts",
+    "apps/server/src/modules/connectors/hubspot-door.test.ts",
+    "apps/server/src/modules/connectors/app-preview-role.test.ts",
     "apps/server/src/hub/copies/lake-copy-concurrent.test.ts",
     "apps/server/src/hub/copies/lake-copy-saved.test.ts",
     "apps/server/src/hub/copies/lake-day-runs-records.test.ts",
@@ -259,75 +259,75 @@
       "name": "o envio com GRANT não entra"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port-note.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port-note.test.ts",
       "name": "a anotação recusada"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port-operation.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port-operation.test.ts",
       "name": "operationOf: uma leitura de uma ligação que o Projeto recebeu dá a entrada do kit; uma operação que não é leitura, uma ligação não recebida e outra empresa, nada; o membro lê como a dona"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port.test.ts",
       "name": "a lista: no Início cada ACTIVE da empresa, num Projeto só as liberadas, com a escolha; NEW, NEEDS_REAUTH e outra empresa ficam de fora; o membro recebe a mesma lista, sem leitura alguma"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port.test.ts",
       "name": "o Início: a dona e a administradora leem uma ligação ACTIVE escolhida, sem liberação de Projeto, e o membro dá NOT_IN_ROLE; NEEDS_REAUTH, outra empresa e uma apagada dão a mesma resposta"
     },
     {
-      "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
+      "file": "apps/server/src/modules/connectors/assistant-port.test.ts",
       "name": "quem saiu da empresa recebe a lista vazia e NOT_GRANTED"
     },
     {
-      "file": "apps/server/src/hub/connectors/connection-link-table.test.ts",
+      "file": "apps/server/src/modules/connectors/connection-link-table.test.ts",
       "name": "o link: a empresa o faz, o lê e o gasta, e nunca lê o resumo nem o link de outra"
     },
     {
-      "file": "apps/server/src/hub/connectors/connection-link-table.test.ts",
+      "file": "apps/server/src/modules/connectors/connection-link-table.test.ts",
       "name": "o link: o login do Hub o acha só por connectors.link_of, vivo, pelo resumo"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections-bridge.test.ts",
+      "file": "apps/server/src/modules/connectors/connections-bridge.test.ts",
       "name": "um registro que aponta para o recurso de outro não apaga nada"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections-database.test.ts",
+      "file": "apps/server/src/modules/connectors/connections-database.test.ts",
       "name": "só dono ou administrador liga um banco; outra empresa não o encontra"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections-several.test.ts",
+      "file": "apps/server/src/modules/connectors/connections-several.test.ts",
       "name": "o id de outra empresa dá 404 no Testar, no Desligar e no getConnection"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections.test.ts",
+      "file": "apps/server/src/modules/connectors/connections.test.ts",
       "name": "a dona de outra empresa não testa nem desliga a ligação de Ana"
     },
     {
-      "file": "apps/server/src/hub/connectors/connections.test.ts",
+      "file": "apps/server/src/modules/connectors/connections.test.ts",
       "name": "ligar: quem pode, e as recusas"
     },
     {
-      "file": "apps/server/src/hub/connectors/executor.test.ts",
+      "file": "apps/server/src/modules/connectors/executor.test.ts",
       "name": "a origem, o redirecionamento e o teto"
     },
     {
-      "file": "apps/server/src/hub/connectors/project-connection.test.ts",
+      "file": "apps/server/src/modules/connectors/project-connection.test.ts",
       "name": "a liberação: a empresa lê, libera e tira as suas, e nenhuma de outra empresa"
     },
     {
-      "file": "apps/server/src/hub/connectors/sign-ins.test.ts",
+      "file": "apps/server/src/modules/connectors/sign-ins.test.ts",
       "name": "outra empresa: a mesma conta, sem nomear quem a tem"
     },
     {
-      "file": "apps/server/src/hub/connectors/write-grant.test.ts",
+      "file": "apps/server/src/modules/connectors/write-grant.test.ts",
       "name": "uma ligação de outro Projeto ou de outra empresa dá NOT_GRANTED, sem pedido ao dublê \\(T10\\)"
     },
     {
-      "file": "apps/server/src/hub/connectors/write-returned.test.ts",
+      "file": "apps/server/src/modules/connectors/write-returned.test.ts",
       "name": "o token que ele ecoa"
     },
     {
-      "file": "apps/server/src/hub/connectors/write.test.ts",
+      "file": "apps/server/src/modules/connectors/write.test.ts",
       "name": "o pedido sem resposta \\(a\\): uma linha SENDING de outra chamada faz WRITE_OPEN com a marca dela, sem gravar nem enviar"
     },
     {

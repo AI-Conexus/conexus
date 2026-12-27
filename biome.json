@@ -130,7 +130,7 @@
         "apps/extraction/tap/src/source.ts",
         "apps/extraction/tap/src/tries.ts",
         "apps/server/src/modules/agents/model-accounts/subscription-store.ts",
-        "apps/server/src/hub/connectors/test-app-calls.ts",
+        "apps/server/src/modules/connectors/test-app-calls.ts",
         "apps/server/src/hub/copies/lake-run-oauth.test.ts",
         "apps/server/src/modules/agents/mastra/logger.ts",
         "apps/server/src/infra/mail/mail.ts",
@@ -357,7 +357,7 @@
       "includes": [
         "**/*.test.ts",
         "**/*.test.tsx",
-        "!apps/server/src/hub/connectors/limits.test.ts",
+        "!apps/server/src/modules/connectors/limits.test.ts",
         "!scripts/test-reporter.test.ts"
       ],
       "plugins": ["./scripts/test-waits.grit"]

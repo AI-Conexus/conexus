@@ -1,6 +1,6 @@
 import type { ConnectionId, LakeTableName, ModelRunView } from '@conexus/contracts'
 import { TestView, TreatTest } from '@conexus/contracts'
-import type { MoldTest } from '../connectors/public.ts'
+import type { MoldTest } from '../../modules/connectors/index.ts'
 
 /** A copied table that has a mold, as `models.ts` reads it. */
 export type MoldedTable = Readonly<{

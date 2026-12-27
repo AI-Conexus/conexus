@@ -18,7 +18,7 @@ description: The connector kit and the Hub executor that runs live reads and wri
 packages:
   - "@conexus/server"
 code:
-  - apps/server/src/hub/connectors/
+  - apps/server/src/modules/connectors/
 ---
 ```
 

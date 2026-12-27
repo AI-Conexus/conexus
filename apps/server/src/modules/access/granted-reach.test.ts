@@ -3,11 +3,11 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { CompanyId, LakeTableId, PersonId } from '@conexus/contracts'
 import { plantLakeTable } from '../../hub/apps/test-versions.ts'
-import type { AppCalls, Person } from '../../hub/connectors/test-app-calls.ts'
-import { appCalls } from '../../hub/connectors/test-app-calls.ts'
 import { Summaries } from '../../hub/copies/test-lake-list.ts'
 import { groupsOf } from '../../platform/identity/test-teams.ts'
 import { call } from '../../testing/test-hub.ts'
+import type { AppCalls, Person } from '../connectors/test-app-calls.ts'
+import { appCalls } from '../connectors/test-app-calls.ts'
 import { grantsOf, NO_LAKE } from './test-grants.ts'
 
 const TABLES = [

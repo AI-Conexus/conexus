@@ -31,9 +31,9 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
+import { connection } from '../../modules/connectors/public-schema.ts'
 import { policy } from '../../platform/identity/index.ts'
 import { company } from '../../platform/identity/public-schema.ts'
-import { connection } from '../connectors/public-tables.ts'
 
 export const copies = pgSchema('copies')
 

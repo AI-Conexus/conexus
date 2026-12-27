@@ -126,7 +126,7 @@ module.exports = {
     {
       name: 'describe-lists-only-through-access',
       comment:
-        'hub/data/catalog.ts imports nothing of hub/connectors or hub/copies, the path issue 1138 took; that it reads only the access door is held by catalogOf taking only access and log.',
+        'hub/data/catalog.ts imports nothing of modules/connectors or hub/copies, the path issue 1138 took; that it reads only the access door is held by catalogOf taking only access and log.',
       severity: 'error',
       from: { path: `${SERVER}/(hub|modules)/data/catalog\\.ts$` },
       to: { path: `${SERVER}/(hub|modules)/(connectors|copies|lakehouse/ingestion)/` },

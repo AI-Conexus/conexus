@@ -14,7 +14,7 @@ code:
   - apps/server/src/infra/aws/aws-copy.ts
   - apps/server/src/infra/aws/aws-session.ts
   - apps/server/src/infra/aws/lake-areas.ts
-  - apps/server/src/hub/connectors/copy-source.ts
+  - apps/server/src/modules/connectors/copy-source.ts
   - apps/extraction/
   - infra/aws/lib/
   - packages/contracts/src/data/company-data.ts
@@ -149,7 +149,7 @@ the app's Neon schema ([reading](reading.md)).
   `bronze` and creates tables in `silver` and `gold`; the reader reads `bronze`, `silver` and `gold`.
 - **Which connectors copy.** A connector with an exclusive credential or no declared tables is
   refused (`unavailableFor` in
-  [`copy-source.ts`](../../apps/server/src/hub/connectors/copy-source.ts)). Today that leaves
+  [`copy-source.ts`](../../apps/server/src/modules/connectors/copy-source.ts)). Today that leaves
   Sankhya and Agenda Google; the Hub renews an OAuth login at a round's start and gives the task only
   its access key.
 

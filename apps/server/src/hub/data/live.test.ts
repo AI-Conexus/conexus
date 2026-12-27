@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CONNECTOR_CALLS_PER_TURN } from '../connectors/public.ts'
+import { CONNECTOR_CALLS_PER_TURN } from '../../modules/connectors/index.ts'
 import { EMPRESAS, turnWorld } from './test-turn.ts'
 
 const READ = { input: { page: 0 } }

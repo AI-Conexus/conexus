@@ -17,7 +17,7 @@ import {
 import { z } from 'zod'
 import { taskOutcome } from '../../infra/aws/task-outcome.ts'
 import { AwsRegion } from '../../infra/config/aws.ts'
-import { AccountRef, DATABASE_DIALECTS } from '../connectors/public.ts'
+import { AccountRef, DATABASE_DIALECTS } from '../../modules/connectors/index.ts'
 
 /** One lake table into one app's published data (N3): which, where, and the rows its window keeps. */
 export const PublishTable = z.object({

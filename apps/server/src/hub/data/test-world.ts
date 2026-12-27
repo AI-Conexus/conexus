@@ -8,15 +8,15 @@ import { LAWS_AT } from '@conexus/contracts/conformance'
 import { Failure } from '../../infra/failure.ts'
 import type { Place } from '../../modules/access/index.ts'
 import { principalFor } from '../../modules/access/index.ts'
-import { personOf } from '../../platform/identity/index.ts'
-import { TurnKey } from '../connectors/public.ts'
+import { TurnKey } from '../../modules/connectors/index.ts'
 import {
   kitOf,
   linkMercadoLivre,
   linkSankhya,
   mercadoLivreServed,
   testOf,
-} from '../connectors/test-connections.ts'
+} from '../../modules/connectors/test-connections.ts'
+import { personOf } from '../../platform/identity/index.ts'
 import { copiedTablesOf, lakeOf } from '../copies/public.ts'
 import { tablesNamedIn } from '../treatment/public.ts'
 import type { DataDeps } from './public.ts'

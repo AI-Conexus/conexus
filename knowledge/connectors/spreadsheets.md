@@ -7,7 +7,7 @@ code:
   - packages/connector-sdk/src/tables-account.ts
   - packages/connector-sdk/src/grid.ts
   - packages/connector-sdk/src/request.ts
-  - apps/server/src/hub/connectors/copy-source.ts
+  - apps/server/src/modules/connectors/copy-source.ts
   - apps/server/src/hub/copies/gone-tables.ts
 ---
 

@@ -43,7 +43,7 @@ module.exports = [
     from: {
       pathNot: [
         KIT,
-        '^apps/server/src/hub/connectors/',
+        '^apps/server/src/modules/connectors/',
         '^tests/',
         '^packages/app-sdk/src/',
         // The extraction's adapter reads the kit's index (the next two rules).

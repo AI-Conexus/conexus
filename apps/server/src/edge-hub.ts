@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import type { Apps } from './hub/apps/public.ts'
-import type { Connectors } from './hub/connectors/public.ts'
 import type { Config } from './infra/config/config.ts'
 import { createEdgeServer } from './infra/http/edge-server.ts'
+import type { Connectors } from './modules/connectors/index.ts'
 
 /** The listener on `HUB_EDGE_PORT`: the apps' dispatcher's calls and nothing else (security S48). */
 export async function createEdgeHub(

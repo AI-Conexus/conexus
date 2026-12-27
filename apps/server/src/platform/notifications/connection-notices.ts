@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import type { CompanyId, PersonId } from '@conexus/contracts'
-import type { Fall } from '../../hub/connectors/public.ts'
 import type { Database } from '../../infra/database/database.ts'
 import { databaseFailure, memberScope } from '../../infra/database/database.ts'
 import type { FailureLog } from '../../infra/failure.ts'
 import { logFailure } from '../../infra/failure.ts'
+import type { Fall } from '../../modules/connectors/index.ts'
 import type { IdentityPorts } from '../identity/index.ts'
 import { notification } from './schema.ts'
 

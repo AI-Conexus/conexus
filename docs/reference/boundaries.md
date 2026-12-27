@@ -1104,7 +1104,7 @@ sealed credential, so both rows of the card's reference table that read "remendo
   deadline (`AbortSignal.timeout`), and has no cap on the body. Nango's `buildValuesToFilter`
   removes a credential's values from what it logs; Mastra Connect's proxy keeps the credential
   outside the caller. Neither runs inside the Hub.
-- **Hand-made piece.** `createExecutor` in `apps/server/src/hub/connectors/executor.ts`. `bodyOf`
+- **Hand-made piece.** `createExecutor` in `apps/server/src/modules/connectors/executor.ts`. `bodyOf`
   reads the answer in pieces up to 2 MiB (`RESPONSE_CAP_BYTES`, `wire.ts`) and cancels past it; `redacted` replaces every secret of
   the request, as it is and as JSON writes it, in every body before the answer is read;
   `unreachableCause` turns only what `fetch` documents for an unreachable provider into
@@ -1136,7 +1136,7 @@ read and not installed: the copy task's Python runs it, and no Node library hold
   `RENEW_BEFORE_MS` (60 s) before its end with the old one logged out first, opens a new token and
   repeats once when the provider ends one (a second end is `NEEDS_REAUTH`), and logs out at `close`.
   A token source says where tokens come from: the kit's login of pasted fields, or the Hub's leased
-  refresh of an exclusive grant (`oauthSource` in `apps/server/src/hub/connectors/tokens.ts`), whose
+  refresh of an exclusive grant (`oauthSource` in `apps/server/src/modules/connectors/tokens.ts`), whose
   renewal serves once. The Hub keeps one session per pasted-key connection and ends each token before
   it expires (`createSessions` in `limits.ts`).
 - **Why.** An expired Sankhya token's logout is refused and its session hangs (measured 2026-10-30),

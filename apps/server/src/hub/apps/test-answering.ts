@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { APP_SESSION_HEADER } from '@conexus/contracts'
 import { grantsOf } from '../../modules/access/test-grants.ts'
+import { appCalls } from '../../modules/connectors/test-app-calls.ts'
 import { changeRoleOf, memberOn } from '../../platform/identity/test-library.ts'
 import { call } from '../../testing/test-hub.ts'
-import { appCalls } from '../connectors/test-app-calls.ts'
 
 /**
  * Ana's published Pedidos, which reads the Sankhya Matriz, with Dora a developer who may be given

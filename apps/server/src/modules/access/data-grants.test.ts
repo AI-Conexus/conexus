@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { answering } from '../../hub/apps/test-answering.ts'
-import { appCalls } from '../../hub/connectors/test-app-calls.ts'
 import { codeOf, memberOn, removeMemberOf } from '../../platform/identity/test-library.ts'
 import { groupsOf } from '../../platform/identity/test-teams.ts'
+import { appCalls } from '../connectors/test-app-calls.ts'
 import { grantsOf, NO_LAKE, OTHER_READ, READ, usesOn, WRITE } from './test-grants.ts'
 
 async function companyOn(t: TestContext) {

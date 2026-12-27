@@ -8,7 +8,7 @@ packages:
 code:
   - infra/aws/lib/copy.ts
   - apps/server/src/infra/aws/aws-copy.ts
-  - apps/server/src/hub/connectors/send.ts
+  - apps/server/src/modules/connectors/send.ts
   - apps/server/src/infra/cloudflare/cloudflare-bridges.ts
   - packages/connector-sdk/src/definition.ts
 ---
@@ -19,7 +19,7 @@ code:
 
 A [connector](../../docs/glossary.md#connector) says what to read from a system, and it declares its
 `https` origins. Two things reach them. A live call leaves the Hub's server
-(`sendRead` in `apps/server/src/hub/connectors/send.ts`, over `fetch`). A [copy](../../docs/glossary.md#copy)
+(`sendRead` in `apps/server/src/modules/connectors/send.ts`, over `fetch`). A [copy](../../docs/glossary.md#copy)
 runs as one Fargate task per round ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md))
 and reaches the system from AWS over the internet.
 
@@ -40,7 +40,7 @@ Cloudflare bridge into the company's network, on `conexus.fun` in the current ac
 ([0092](../../docs/decisions/connectors/0092-connectors-do-not-know-how-they-are-reached.md), "Account and domain").
 
 - `apps/server/src/infra/cloudflare/cloudflare-bridges.ts`: makes and removes a bridge.
-- `apps/server/src/hub/connectors/database-reach.ts`: what the Hub keeps of each connection's reach.
+- `apps/server/src/modules/connectors/database-reach.ts`: what the Hub keeps of each connection's reach.
 - `apps/extraction/src/conexus_extraction/reach.py`: how the task opens the path.
 
 Enterprise VPNs, SSH and agents inside the company are not built.

@@ -18,8 +18,6 @@ import {
   neonTransport,
   versionNumbersOf,
 } from './hub/apps/public.ts'
-import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
-import { createConnectors } from './hub/connectors/public.ts'
 import { copiedColumns, discoveryOf, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
@@ -60,6 +58,8 @@ import type { BuilderDeps } from './modules/agents/mastra/index.ts'
 import { mountStudio } from './modules/agents/mastra/index.ts'
 import { createModelAccounts, signInFlows } from './modules/agents/model-accounts/index.ts'
 import { createNetwork } from './modules/agents/network/index.ts'
+import type { Connectors, ConnectorTuning } from './modules/connectors/index.ts'
+import { createConnectors } from './modules/connectors/index.ts'
 import { createAudit } from './platform/audit/index.ts'
 import type { Identity } from './platform/identity/index.ts'
 import { createIdentity } from './platform/identity/index.ts'

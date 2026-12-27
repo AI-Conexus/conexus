@@ -17,7 +17,7 @@ Use this family when a system is read by its database, not by an API. Decisions:
 4. Run the tap's tests (`apps/extraction/tests/test_database.py`) against the new database.
 5. Through the internet, open its port in the copy network (`copyNetwork` in
    `infra/aws/lib/copy.ts`) and in the Hub's port check
-   (`apps/server/src/hub/connectors/database-address.ts`). Through the bridge, no port opens.
+   (`apps/server/src/modules/connectors/database-address.ts`). Through the bridge, no port opens.
 
 Ask the company for a read-only user. Through the internet, also TLS and a public IPv4 address.
 
@@ -27,7 +27,7 @@ Ask the company for a read-only user. Through the internet, also TLS and a publi
 - **Through the Cloudflare bridge:** the Hub makes a service token, a tunnel whose one rule is
   `tcp://<host>:<port>`, a `CNAME` `ponte-<connection id>`, an Access policy and an application
   (`apps/server/src/infra/cloudflare/cloudflare-bridges.ts`). It keeps their ids in
-  `connectors.database_reach` (`apps/server/src/hub/connectors/database-reach.ts`) and the service
+  `connectors.database_reach` (`apps/server/src/modules/connectors/database-reach.ts`) and the service
   token sealed with the login. The task runs `cloudflared access tcp`
   (`apps/extraction/src/conexus_extraction/reach.py`).
 - A bridge that is off or a connection that drops is retried; a first load is not.

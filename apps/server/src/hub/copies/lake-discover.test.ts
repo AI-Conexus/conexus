@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { SourceTableId } from '@conexus/contracts'
+import type { Discovered } from '../../modules/connectors/index.ts'
 import { codeOf } from '../../platform/identity/test-library.ts'
 import { call } from '../../testing/test-hub.ts'
-import type { Discovered } from '../connectors/public.ts'
 import { discovering } from './test-lake-database.ts'
 import { sentOf } from './test-lake-run.ts'
 

@@ -4,7 +4,7 @@ import type { Database } from '../../infra/database/database.ts'
 import { databaseFailure } from '../../infra/database/database.ts'
 import type { FailureLog } from '../../infra/failure.ts'
 import { logFailure } from '../../infra/failure.ts'
-import type { CopySource } from '../connectors/public.ts'
+import type { CopySource } from '../../modules/connectors/index.ts'
 import { lakeRun } from './tables.ts'
 
 /** What the reading owed asks of the connectors. */

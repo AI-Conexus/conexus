@@ -1,7 +1,7 @@
 import type { CompanyId } from '@conexus/contracts'
 import { LakeTableName, TreatmentModelId } from '@conexus/contracts'
 import type { ReadTx } from '../../infra/database/database.ts'
-import type { CopySource } from '../connectors/public.ts'
+import type { CopySource } from '../../modules/connectors/index.ts'
 import { markedRowsOf } from '../copies/public.ts'
 import { markedAndTemplatesOf } from './models.ts'
 import { treatmentModel } from './tables.ts'

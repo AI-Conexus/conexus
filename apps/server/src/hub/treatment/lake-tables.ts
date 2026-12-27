@@ -6,7 +6,7 @@ import type {
   TableRef,
 } from '@conexus/contracts'
 import type { ReadTx } from '../../infra/database/database.ts'
-import { portugueseOf } from '../connectors/public.ts'
+import { portugueseOf } from '../../modules/connectors/index.ts'
 import { businessModelsOf, readsIt, same } from './business-models.ts'
 import { lastBuiltOf, lastModelRunsOf, lastRunOf, modelRunViewOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'

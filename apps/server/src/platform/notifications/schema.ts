@@ -11,8 +11,8 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { connection } from '../../hub/connectors/public-tables.ts'
 import { SCOPE_ROLES, scoped } from '../../infra/database/database.ts'
+import { connection } from '../../modules/connectors/public-schema.ts'
 import { policy } from '../identity/index.ts'
 import { company, member } from '../identity/public-schema.ts'
 
