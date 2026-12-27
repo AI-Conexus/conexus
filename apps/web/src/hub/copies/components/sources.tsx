@@ -127,10 +127,10 @@ export function Sources(props: {
           <TabsTrigger value="linked">{t('sources.views.linked')}</TabsTrigger>
           <TabsTrigger value="connectors">{t('sources.views.connectors')}</TabsTrigger>
         </TabsList>
-        <TabsContent value="linked" className="pt-md">
+        <TabsContent value="linked" className="mt-md">
           <LinkedSources companyId={companyId} onLink={() => props.onView('connectors')} />
         </TabsContent>
-        <TabsContent value="connectors" className="pt-md">
+        <TabsContent value="connectors" className="mt-md">
           <LinkedCatalog companyId={companyId} />
         </TabsContent>
       </Tabs>
