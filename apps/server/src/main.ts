@@ -20,7 +20,7 @@ import {
 import { createAudit } from './hub/audit/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors } from './hub/connectors/public.ts'
-import { copiedColumns, discoveryOf, lakeCopiesOf, markedTablesOf, oweRestart } from './hub/copies/public.ts'
+import { copyPorts, discoveryOf, lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
 import type { Identity } from './hub/identity/public.ts'
@@ -206,8 +206,7 @@ export function subjectsOf(deps: SubjectDeps) {
     connectionRefused: notifications.notify.connectionRefused,
     leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
     emptyCopy: (at, door) => lakeCopies.empty(at, door),
-    accountChanged: oweRestart,
-    ...{ markedTablesOf, copiedColumns, bridges, discovery: discoveryOf(() => lakeRuns) },
+    ...{ ...copyPorts, markedTablesOf, bridges, discovery: discoveryOf(() => lakeRuns) },
   })
   // The treatment comes below, over the copies' queue; a copy ends long after.
   const { lakeRuns, lakeCopies, lakeClock, lakeFolders } = lakeCopiesOf({

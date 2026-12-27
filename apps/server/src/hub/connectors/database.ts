@@ -16,6 +16,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { allowIdle, memberScope, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
+import { noteOtherDatabase } from './account-changed.ts'
 import { categoryOf } from './catalog-subjects.ts'
 import { recordConnection } from './connection-records.ts'
 import type { DatabaseLogin } from './database-address.ts'
@@ -257,9 +258,7 @@ export async function relinkDatabase(
       const token = Object.fromEntries(BRIDGE_FIELDS.map((name) => [name, before[name] ?? '']))
       fields = { ...pasted, ...token }
     } else await assertPublic(deps, pasted)
-    // Another database; another user or password of the same one reads the same tables.
-    const same = ['host', 'port', 'database'] as const
-    if (same.some((name) => pasted[name] !== before[name])) await deps.accountChanged(tx, id)
+    await noteOtherDatabase(deps, tx, id, { before, after: pasted })
     await tx
       .update(connection)
       .set({

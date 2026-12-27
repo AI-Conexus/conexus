@@ -2,9 +2,7 @@
   "version": "8",
   "dialect": "postgres",
   "id": "d2025121-b349-4e09-8781-e9be14b8e032",
-  "prevIds": [
-    "62eab658-3621-4548-8e87-5aacbe7941e1"
-  ],
+  "prevIds": ["62eab658-3621-4548-8e87-5aacbe7941e1"],
   "ddl": [
     {
       "name": "builder",

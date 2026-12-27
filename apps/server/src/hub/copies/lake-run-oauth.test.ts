@@ -113,7 +113,21 @@ async function agendaCopyOn(t: TestContext) {
     const done = await completeOf(hub, ana, companyId, answer.signInId, { code: answer.code })
     assert.equal(done.statusCode, 200, done.body)
   }
-  return { signInAgain, hub, aws, fake, token, runs, lines, at, companyId, connection, round, stateOf, testar }
+  return {
+    signInAgain,
+    hub,
+    aws,
+    fake,
+    token,
+    runs,
+    lines,
+    at,
+    companyId,
+    connection,
+    round,
+    stateOf,
+    testar,
+  }
 }
 
 type On = Awaited<ReturnType<typeof agendaCopyOn>>

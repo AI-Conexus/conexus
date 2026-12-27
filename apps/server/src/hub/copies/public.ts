@@ -4,6 +4,10 @@ export { companyScope, lakeOf } from './lake-close.ts'
 export { discoveryOf } from './lake-discover.ts'
 export { COPY_TIMEZONE } from './lake-due.ts'
 export { lakeFolderExists } from './lake-folders.ts'
+
+import { copiedColumns } from './lake-marked.ts'
+import { oweRestart } from './lake-restart.ts'
+
 export {
   copiedColumns,
   copiedTablesOf,
@@ -13,7 +17,6 @@ export {
   markedTablesOf,
   renameSilverTable,
 } from './lake-marked.ts'
-export { oweRestart } from './lake-restart.ts'
 export type { LakeRuns } from './lake-run.ts'
 export { requestTaskStop } from './lake-stop.ts'
 export {
@@ -25,3 +28,6 @@ export {
   specText,
 } from './lake-task.ts'
 export { lakeCopiesOf } from './lake-wiring.ts'
+
+/** What the connectors ask of the copies, given at the Hub's start (subjects do not import each other). */
+export const copyPorts = { copiedColumns, accountChanged: oweRestart }
