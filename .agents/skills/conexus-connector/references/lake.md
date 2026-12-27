@@ -35,7 +35,7 @@ A date column that exists proves nothing. The founder approved on 2026-12-08, fo
 The 200 calls are for one table in one round. A table with no date and no month is read whole
 ([0080](../../../../docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md)). The
 weekly whole read is built ([#1460](https://github.com/AI-Conexus/conexus/issues/1460),
-`apps/server/src/hub/copies/lake-due.ts#NEXT_FULL`). Among the reads by date,
+`lake-due.ts#NEXT_FULL`). Among the reads by date,
 [sync strategies](sync-strategies.md) chooses which.
 
 **An offset list needs the source's total or next mark.** In a copy, an empty page after the first is

@@ -10,9 +10,9 @@ which read by date, and how a deleted row leaves.
 `connector-sdk/src/tables-child.ts#childFilters`, as
 `sankhya/copy-children.ts#ORDER_OF_A_LINKED_NOTE`); the removal list
 (`connector-sdk/src/tables-deletes.ts#TableDeletes`, kind `LISTED`, as `sankhya/copy-tables-removals.ts#REMOVAL_TABLES`);
-and the weekly whole read (`apps/server/src/hub/copies/lake-due.ts#NEXT_FULL`). A row leaves
-`bronze` through a whole pass or a reread month (`conexus_extraction/update.py#_leaving`) or through
-a removal list (`conexus_extraction/update.py#_removes`). Each table declares how its deleted rows leave
+and the weekly whole read (`lake-due.ts#NEXT_FULL`). A row leaves
+`bronze` through a whole pass or a reread month (`update.py#_leaving`) or through
+a removal list (`update.py#_removes`). Each table declares how its deleted rows leave
 (`deletes`, four kinds); the import refuses one without. The key comparison, a delete mark the copy
 acts on, and change capture are **not built**
 ([#1961](https://github.com/AI-Conexus/conexus/issues/1961)). A table that needs one is a stop.
