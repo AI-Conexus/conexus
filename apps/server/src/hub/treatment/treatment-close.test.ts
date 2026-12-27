@@ -258,3 +258,28 @@ test('com a AWS recusando apagar a tabela tirada, a rodada fica aberta, e o fech
   assert.equal((await on.treatRuns())[0]?.state, 'DONE')
   assert.deepEqual(silverIn(on), [])
 })
+
+// What a swap leaves beside `notas` when its task stops half way (`swap.py`).
+const HALF_SWAPPED = ['silver/0n_sankhya__notas', 'silver/0v_sankhya__notas']
+
+for (const [when, unmarkedFirst] of [
+  ['com o tratamento aberto', true],
+  ['depois que a tarefa morreu', false],
+] as const) {
+  test(`tirar da cópia ${when} não deixa no lago a candidata nem a antiga renomeada da tabela`, async (t) => {
+    const on = await treatmentOn(t)
+    const run = await openRun(on)
+    async function unmark() {
+      assert.equal((await on.put(on.connection, { tables: [PARCEIROS], ...DAILY })).statusCode, 200)
+    }
+    on.aws.seedTables(...HALF_SWAPPED)
+    if (unmarkedFirst) await unmark()
+
+    on.aws.endTask(on.taskOf(run.id).arn, 'EXITED', 137)
+    await on.hub.treatment.sweepAll()
+    assert.equal((await on.treatRuns())[0]?.state, 'FAILED')
+    if (!unmarkedFirst) await unmark()
+
+    assert.deepEqual(silverIn(on), [])
+  })
+}
