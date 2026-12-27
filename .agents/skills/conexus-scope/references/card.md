@@ -33,6 +33,8 @@ precisa existir antes do merge da nota de publicação, com cada variável nova 
 
 **Orçamento de código alterado.** U<k>: <linhas, sem testes nem gerados>. Total da etapa: <linhas>.
 
+**O módulo dono.** <qual; a interface que ganha; o que o `main.ts` ganha>
+
 ### Os critérios de aceite
 
 | # | Unidade | Critério, observável de fora, com a recusa | Teste que o prova | Nível |
@@ -134,7 +136,6 @@ What the builder does not touch, and what stops it: the points only a test revea
   unit that adds a package lists the shared root files it changes (`package.json`,
   `pnpm-lock.yaml`, `biome.json`, `ci.yml`). A check the step needs is no unit
   ([delivery L20](../../../references/delivery.md)).
-- A contract is a signature to compare with the diff, not a design to re-derive.
 - A criterion about a provider's behaviour cites the installed provider's code.
 - The founder's page holds only his real decisions: a product choice, references diverging on what
   a person sees, a remendo row of his ([delivery L6](../../../references/delivery.md)), a

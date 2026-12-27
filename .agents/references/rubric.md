@@ -102,20 +102,18 @@ Enforced by: the reviewer.
 Rules C3 to C8, W4 to W6.
 
 - a. `pnpm run deps` has no violation.
-- b. Applies once the folders move to decision 0095's layout (pull request 2387): nothing in `infra`
-  imports `platform` or `modules`, and nothing in `platform` imports `modules`. A foreign key is an
-  import like any other.
+- b. Nothing in `infra` imports `platform` or `modules`, and nothing in `platform` imports `modules`.
+  A foreign key is an import like any other.
 - c. No cycle.
 - d. On the server, another subject or module only through its door (C4). The web keeps no door: it
   follows W4.
 
-Passes: the server's `platform` folder (`infra` after the restructure): no production file there imports a subject, the Builder or `mastra`
-(`platform-does-not-import-subject` in `.dependency-cruiser.cjs`). Fails:
-`notifications/treatment-notices.ts`, once b applies: `notifications`, which
-decision 0095 puts in the platform, imports `portugueseOf` from the door of `connectors`, a product
-module (b).
+Passes: the server's `infra` folder: no production file there imports a subject
+(`infra-does-not-import-subject` in `.dependency-cruiser.cjs`). Fails:
+`notifications/treatment-notices.ts`: `notifications`, in `platform`, imports `portugueseOf` from the
+door of `connectors`, a product module (b), a debt `platform-does-not-import-module` lists.
 
-Enforced by: dependency-cruiser for a, c and d; b, its rule lands with the folder moves.
+Enforced by: dependency-cruiser.
 
 ## R6. Each fact is written in one place
 
@@ -144,14 +142,11 @@ Rules C69, W1.
 - a. One subject has the same folder name in the server, the web and the contract: compare
   the server's subject folders with the web's.
 - b. A file sits where its guide puts it: is a web file outside the tree of W1, or a file loose in
-  a folder of subjects (C6)? Yes fails. Once the folders move to decision 0095's layout (pull request
-  2387), also: is a file of `apps/server/src` outside `testing`, `infra`, `platform` and `modules`,
-  other than `main.ts` and the files that wire it? Yes fails.
+  a folder of subjects (C6)? Yes fails. Also: is a file of `apps/server/src` outside `testing`,
+  `infra`, `platform` and `modules`, other than `main.ts` and the files that wire it? Yes fails.
 - c. No file carries another module's prefix in its name.
 
-Passes: the treatment subject on the web and on the server (`transformation` after the restructure). Fails:
-the saved queries' folder, `queries` on the web (`saved-queries` after the restructure) against `saved-queries` on the server (a);
-the server's `lake-` files of the copies, beside a lake subject of its own (c).
+Passes: the `transformation` subject on the web and in the server's `lakehouse` module.
 
 Enforced by: dependency-cruiser for loose files in a folder of subjects; the rest, the reviewer, with
 [the glossary](../../docs/glossary.md) owning the words.

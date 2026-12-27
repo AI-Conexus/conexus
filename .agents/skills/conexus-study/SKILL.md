@@ -29,8 +29,9 @@ in the recommendation after.
    native how beside it ([delivery L6](../../references/delivery.md)).
 5. **Two really different ways**, structurally distinct (pstack `architect`; its panel of
    reviewers only when the founder asks), with the recommended one: what to write from zero and what of `main` it deletes.
-6. **The contract for the cartão.** The screen test that proves it done, the blast radius, what
-   stays out, and the founder's questions.
+6. **The contract for the cartão.** The screen test that proves it done, the module that owns the
+   change, the interface it gains and what `main.ts` gains, the blast radius, what stays out, and the
+   founder's questions.
 
 ## Origin on every claim
 

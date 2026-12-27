@@ -19,3 +19,11 @@ On the same day, to the questions of the review, he answered "Inglês na skill",
 agentes" (pstack) and "Sim, corrigir" (L6, L13, L14: firstmate records his words and merges only
 with his yes, an approved review and green CI). His round 3 choice, "Decisão separada, merge
 junto", and the restriction while production is parked are written in L6, L13 and L17 (L20).
+
+## Mudança de método: quatro ajustes da auditoria do M2
+
+Em 2026-12-27, perguntado se aprovava quatro ajustes antes de construir o Lab (limpar os restos
+antigos, postar os vereditos de review nos pull requests, dizer em cada card qual módulo é dono da
+mudança, ligar as duas verificações contra código ruim), o fundador disse: "Aprovo fazer os quatro
+ajuste". Aqui entram os nomes que já não existem em `.agents/` e `docs/guides/`, as linhas do módulo
+dono no cartão, no estudo e na review, e o veredito sempre postado no pull request (L20).

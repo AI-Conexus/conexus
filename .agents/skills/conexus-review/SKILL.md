@@ -38,7 +38,8 @@ The verdict answers two questions apart, so that one does not hide the other.
 ### Reading 1: what was asked
 
 4. Per criterion and founder-page line: what is missing, what is extra, and what looks right and is
-   wrong. **Run it**: the changed path on the base and on the head with the same input, then make it
+   wrong. Check the diff against the cartão's owning module, its new interface and what `main.ts`
+   gains. **Run it**: the changed path on the base and on the head with the same input, then make it
    fail once. Try a counterexample to each criterion and run the refusal criteria on
    `teste.conexus.fun` or a real database, saying what you ran (a claim not run is "read").
 5. **A change a person sees is used**: run the head on the local Hub and click each new or changed
@@ -88,7 +89,8 @@ The pull request already has a verdict and its head changed: follow
 
 ## What it produces
 
-One verdict posted on the pull request, in [the template](references/compare.md#the-verdict-template).
+One verdict posted on the pull request with its head commit, always, also when firstmate keeps a
+copy, in [the template](references/compare.md#the-verdict-template).
 Without "Meu desenho", both readings and "Comparação com as referências" it is incomplete and
 approves no head.
 

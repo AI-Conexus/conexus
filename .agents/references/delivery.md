@@ -24,9 +24,9 @@ own each stage's procedure.
 - **L30.** Firstmate **must** class every card at intake, on its body's first line,
   `Risk: low` or `Risk: full`, by the files it will change. **Low** only when each is in:
   - `apps/web/`, except `AGENTS.md`, `index.html`, `vite.config.ts`, `package.json`, `src/routes/`,
-    `src/{platform,lib}/{auth-client,auth-failures,hub,storage}.ts`,
-    `src/{hub,features}/{access,apps,connectors,identity,model-accounts,network,operations,projects,queries,saved-queries,treatment,transformation}/`,
-    and `src/{hub,features}/data/components/export-reads.tsx`;
+    `src/lib/{auth-client,auth-failures,hub,storage}.ts`,
+    `src/features/{access,apps,connectors,identity,model-accounts,network,operations,projects,saved-queries,transformation}/`,
+    and `src/features/data/components/export-reads.tsx`;
   - `docs/` outside `docs/guides/`, `knowledge/`, `DESIGN.md`, `PRODUCT.md` or `README.md`.
 
   The list alone decides: any other or unknown file, or no `Risk:` line, makes it **full**. A
@@ -150,6 +150,6 @@ own each stage's procedure.
 - **L27.** After its first milestone, a full-risk Dados card **must** use the light method of
   [the pattern card](../skills/conexus-scope/references/pattern-card.md). Dados owns
   `packages/connectors/src/<provider>/` and its fakes, and a change to a shared contract
-  (`packages/{hub-api,contracts}`, migrations, `knowledge/llms.txt`, guides) **must** be read by the Agentes e Apps track.
+  (`packages/contracts`, migrations, `knowledge/llms.txt`, guides) **must** be read by the Agentes e Apps track.
   [review]
 
