@@ -29,12 +29,22 @@ export function useStagger(index: number) {
   } as const
 }
 
-/** `grow`: a bar filling once, by scale. */
-export function useGrow(share: number) {
+/** `grow`: a bar filling once, by scale; `delay` in seconds, for one of several. */
+export function useGrow(share: number, delay = 0) {
   const still = useReducedMotion()
   return {
     initial: still ? false : { scaleX: 0 },
     animate: { scaleX: share },
-    transition: { type: 'spring', stiffness: 120, damping: 22 },
+    transition: { type: 'spring', stiffness: 120, damping: 22, delay },
+  } as const
+}
+
+/** `spring`: a piece sliding to its place from `x` pixels aside. */
+export function useSlide(x: number, delay = 0) {
+  const still = useReducedMotion()
+  return {
+    initial: still ? false : { opacity: 0, x },
+    animate: { opacity: 1, x: 0 },
+    transition: { type: 'spring', stiffness: 420, damping: 36, delay },
   } as const
 }

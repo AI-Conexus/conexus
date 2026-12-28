@@ -6,14 +6,14 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { useStagger } from '../../../brand/motion.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
-import { Empty } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../lib/cn.ts'
 import { dayAndMonth } from '../../../lib/dates.ts'
 import { sentenceOf } from '../../../lib/hub.ts'
-import { comparisonQuery, comparisonsQuery } from '../api/queries.ts'
+import { comparisonQuery, comparisonsQuery, questionSetQuery } from '../api/queries.ts'
 import type { Tone } from '../utils/sentence.ts'
 import { changeOf, costOf, rowSentenceOf, toneOf } from '../utils/sentence.ts'
+import { NoComparison } from './no-comparison.tsx'
 
 const TONES: Record<Tone, string> = {
   good: 'bg-success',
@@ -77,11 +77,17 @@ function ComparisonRow({ comparisonId, createdAt, draft, index }: Listed & { ind
 export function ComparisonsPage() {
   const { t } = useTranslation('lab')
   const { data: comparisons } = useSuspenseQuery(comparisonsQuery)
+  const set = useQuery(questionSetQuery)
   return (
-    <section className="flex flex-col gap-lg">
-      <PageHeader title={t('title')} />
+    <section className="mx-auto flex w-full max-w-page flex-col gap-lg">
+      <PageHeader
+        title={set.data?.name ?? t('title')}
+        description={
+          set.data && <p className="text-text-2">{t('questions', { count: set.data.questions })}</p>
+        }
+      />
       {comparisons.length === 0 ? (
-        <Empty>{t('empty')}</Empty>
+        <NoComparison sentence={t('empty')} />
       ) : (
         <div className="overflow-hidden rounded-card bg-raised shadow-1">
           <ul aria-label={t('comparisons')}>

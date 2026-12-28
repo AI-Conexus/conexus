@@ -28,5 +28,8 @@
   "row.discard": "Descartada",
   "changed.instructions": "mudou a instrução",
   "changed.model": "mudou o modelo",
-  "changed.both": "mudou a instrução e o modelo"
+  "changed.both": "mudou a instrução e o modelo",
+  "questions_one": "{{count}} pergunta com gabarito",
+  "questions_other": "{{count}} perguntas com gabarito",
+  "answers": "{{answered}} de {{total}} respostas"
 }

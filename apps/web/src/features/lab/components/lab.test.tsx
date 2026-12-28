@@ -71,6 +71,12 @@ function labHub(comparisons: Record<string, LabComparison>) {
         },
       }),
     ),
+    http.get('*/api/lab/mastra/datasets', () =>
+      HttpResponse.json({ datasets: [{ id: 'set-1', name: 'Perguntas de teste' }] }),
+    ),
+    http.get('*/api/lab/mastra/datasets/:datasetId/items', () =>
+      HttpResponse.json({ items: [], pagination: { total: 40 } }),
+    ),
     http.get('*/api/lab/comparisons/:comparisonId', ({ params }) => {
       const found = comparisons[String(params.comparisonId)]
       return found
@@ -86,6 +92,8 @@ test('sem rodada: "Nenhuma comparação ainda."', async () => {
   open('/operations/lab')
   const page = await sheet()
   expect(await page.findByText('Nenhuma comparação ainda.')).toBeTruthy()
+  expect(await page.findByRole('heading', { name: 'Perguntas de teste' })).toBeTruthy()
+  expect(page.getByText('40 perguntas com gabarito')).toBeTruthy()
 })
 
 test('a lista diz o que cada comparação deu, e abre a comparação', async () => {

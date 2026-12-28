@@ -34,6 +34,24 @@ export const comparisonsQuery = queryOptions({
   },
 })
 
+const Sets = z.object({ datasets: z.array(z.object({ id: z.string(), name: z.string() })) })
+const Items = z.object({ pagination: z.object({ total: z.number().int() }) })
+
+/** The set of questions the Lab holds: its name and how many it asks. None before the first seed. */
+export const questionSetQuery = queryOptions({
+  queryKey: ['listDatasets'],
+  queryFn: async ({ signal }) => {
+    const [set] = Sets.parse(
+      await readLabMastra(signal, (client) => client.listDatasets()),
+    ).datasets
+    if (!set) return null
+    const items = await readLabMastra(signal, (client) =>
+      client.listDatasetItems(set.id, { perPage: 1 }),
+    )
+    return { name: set.name, questions: Items.parse(items).pagination.total }
+  },
+})
+
 /** How often a running comparison is read again. */
 const WHILE_RUNNING = 3_000
 

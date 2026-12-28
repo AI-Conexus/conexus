@@ -28,5 +28,8 @@
   "row.discard": "Discarded",
   "changed.instructions": "changed the instruction",
   "changed.model": "changed the model",
-  "changed.both": "changed the instruction and the model"
+  "changed.both": "changed the instruction and the model",
+  "questions_one": "{{count}} question with an answer key",
+  "questions_other": "{{count}} questions with an answer key",
+  "answers": "{{answered}} of {{total}} answers"
 }
