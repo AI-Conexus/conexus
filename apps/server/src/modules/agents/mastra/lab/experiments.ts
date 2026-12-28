@@ -1,5 +1,5 @@
 import type { LabComparisonId, LabDatasetId } from '@conexus/contracts'
-import { LabDraft, ModelId } from '@conexus/contracts'
+import { LabDecision, LabDraft, ModelId } from '@conexus/contracts'
 import type { ComparisonReport } from '@conexus/evals'
 import type { Mastra } from '@mastra/core/mastra'
 import { z } from 'zod'
@@ -32,6 +32,8 @@ const Metadata = z.looseObject({
   lab: LabAsked.optional(),
   // Written by this module only, from the runner's own report.
   outcome: z.custom<LabOutcome>().optional(),
+  // The draft is not copied: `lab` holds it.
+  decision: LabDecision.omit({ draft: true }).optional(),
 })
 export type LabMetadata = z.infer<typeof Metadata>
 
@@ -73,20 +75,20 @@ export async function answeredSoFar(
 }
 
 /**
- * The outcome goes on the baseline's experiment. `@mastra/pg` 1.41.1 replaces the whole `metadata` on update, so this
+ * The outcome and the decision go on the baseline's experiment. `@mastra/pg` 1.41.1 replaces the whole `metadata` on update, so this
  * module is its one writer and merges what is held.
  */
-export async function writeOutcome(
+export async function writeMetadata(
   mastra: Mastra,
   datasetId: LabDatasetId,
   comparisonId: LabComparisonId,
-  outcome: LabOutcome,
+  change: Pick<LabMetadata, 'outcome' | 'decision'>,
 ): Promise<boolean> {
   const dataset = await datasetOf(mastra, datasetId)
   const experimentId = experimentIdOf(comparisonId, 'current')
   const held = await dataset.getExperiment({ experimentId })
   if (!held) return false
-  await dataset.updateExperiment({ experimentId, metadata: { ...metadataOf(held), outcome } })
+  await dataset.updateExperiment({ experimentId, metadata: { ...metadataOf(held), ...change } })
   return true
 }
 

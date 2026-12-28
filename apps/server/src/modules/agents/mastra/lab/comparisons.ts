@@ -1,16 +1,25 @@
 import { createHash } from 'node:crypto'
-import type { LabDatasetId, LabEstimate, LabFailureCode } from '@conexus/contracts'
+import type {
+  LabComparison,
+  LabDatasetId,
+  LabDecision,
+  LabEstimate,
+  LabFailureCode,
+} from '@conexus/contracts'
 import { LabComparisonId } from '@conexus/contracts'
 import { databaseFailure } from '../../../../infra/database/database.ts'
 import { Failure, logFailure } from '../../../../infra/failure.ts'
-import { experimentsOf, metadataOf, writeOutcome } from './experiments.ts'
+import { experimentsOf, metadataOf, writeMetadata } from './experiments.ts'
 import type { JobDeps } from './job.ts'
 import { runComparison } from './job.ts'
 import type { Asked, Ready } from './preflight.ts'
 import { preflight } from './preflight.ts'
 import { labQuestions } from './questions.ts'
+import { readComparison } from './read.ts'
 
 export type ComparisonDeps = JobDeps
+
+type Made = Pick<LabDecision, 'kind' | 'reason' | 'by'>
 
 type Job = { id: LabComparisonId; fingerprint: string; ready: Promise<Ready> }
 
@@ -29,7 +38,7 @@ export function createComparisons(deps: ComparisonDeps) {
   /** An accepted comparison broke: the experiment holds it, or this process when none opened. */
   async function failed(id: LabComparisonId, set: LabDatasetId, error: unknown): Promise<void> {
     logFailure(deps.log, databaseFailure(error), { comparisonId: id }, 'LAB_COMPARISON_FAILED')
-    const kept = await writeOutcome(deps.mastra, set, id, { kind: 'failed' }).catch(
+    const kept = await writeMetadata(deps.mastra, set, id, { outcome: { kind: 'failed' } }).catch(
       (cause: unknown) => {
         const about = { comparisonId: id }
         logFailure(deps.log, databaseFailure(cause), about, 'LAB_OUTCOME_WRITE_FAILED')
@@ -61,7 +70,19 @@ export function createComparisons(deps: ComparisonDeps) {
     return held || failures.has(id) ? Promise.resolve() : null
   }
 
-  return {
+  let lastDecision: Promise<unknown> = Promise.resolve()
+
+  async function mark(id: LabComparisonId, made: Made): Promise<LabComparison> {
+    const held = await readComparison(deps.mastra, comparisons, id)
+    if (held.state !== 'finished') throw new Failure('LAB_NOT_FINISHED')
+    if (held.decision) throw new Failure('LAB_ALREADY_DECIDED')
+    const decision = { ...made, at: new Date().toISOString() }
+    await writeMetadata(deps.mastra, (await labQuestions()).id, id, { decision })
+    deps.log.info({ comparisonId: id, kind: made.kind }, 'LAB_DECISION')
+    return readComparison(deps.mastra, comparisons, id)
+  }
+
+  const comparisons = {
     failures,
     running: (): LabComparisonId | undefined => running?.id,
     async estimate(asked: Asked): Promise<LabEstimate> {
@@ -94,7 +115,14 @@ export function createComparisons(deps: ComparisonDeps) {
         })
       return id
     },
+    /** The mark is final. Decisions take turns in this process, so of two at once the first stays. */
+    decide(id: LabComparisonId, made: Made): Promise<LabComparison> {
+      const turn = lastDecision.then(() => mark(id, made))
+      lastDecision = turn.catch(() => undefined)
+      return turn
+    },
   }
+  return comparisons
 }
 
 export type Comparisons = ReturnType<typeof createComparisons>

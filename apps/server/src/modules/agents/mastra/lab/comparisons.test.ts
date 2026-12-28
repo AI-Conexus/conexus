@@ -195,3 +195,40 @@ test('a model no account serves refuses before any call', async (t) => {
   )
   await assert.rejects(on.comparisons.estimate(on.asked), refusedWith('LAB_NO_MODEL_ACCOUNT'))
 })
+
+const FOLLOW = { kind: 'follow', reason: 'Acertou mais.', by: 'Ana' } as const
+const DISCARD = { kind: 'discard', reason: 'Mudei de ideia.', by: 'Ana' } as const
+
+test('a finished comparison takes one decision, the first stays, and a follow keeps the draft', async (t) => {
+  const release = Promise.withResolvers<void>()
+  const on = await labOn(t, { hold: release.promise })
+  const id = await on.comparisons.start(KEY, on.asked, 15)
+  await assert.rejects(on.comparisons.decide(id, FOLLOW), refusedWith('LAB_NOT_FINISHED'))
+  release.resolve()
+  assert.equal((await ended(on, on.comparisons, id)).state, 'finished')
+
+  const [first, second] = await Promise.allSettled([
+    on.comparisons.decide(id, FOLLOW),
+    on.comparisons.decide(id, DISCARD),
+  ])
+  assert.equal(first.status, 'fulfilled')
+  assert.equal(second.status === 'rejected' && second.reason.code, 'LAB_ALREADY_DECIDED')
+  await assert.rejects(on.comparisons.decide(id, DISCARD), refusedWith('LAB_ALREADY_DECIDED'))
+
+  const restarted = createComparisons(on.deps)
+  await assert.rejects(restarted.decide(id, DISCARD), refusedWith('LAB_ALREADY_DECIDED'))
+  const read = await readComparison(on.mastra, restarted, id)
+  assert.equal(read.state, 'finished')
+  if (read.state !== 'finished') return
+  const { at, ...decision } = read.decision ?? { at: '' }
+  assert.deepEqual(decision, { ...FOLLOW, draft: on.asked.draft })
+  assert.ok(Date.parse(at) > 0)
+})
+
+test('a comparison nobody started takes no decision', async (t) => {
+  const on = await labOn(t)
+  await assert.rejects(
+    on.comparisons.decide(LabComparisonId.parse(OTHER), FOLLOW),
+    refusedWith('NOT_FOUND'),
+  )
+})

@@ -1,5 +1,10 @@
 import type { PersonId } from '@conexus/contracts'
-import { estimateLabComparison, getLabComparison, startLabComparison } from '@conexus/contracts'
+import {
+  decideLabComparison,
+  estimateLabComparison,
+  getLabComparison,
+  startLabComparison,
+} from '@conexus/contracts'
 import { Mastra } from '@mastra/core/mastra'
 import { MastraCompositeStore } from '@mastra/core/storage'
 import { ObservabilityStoragePostgresVNext, PostgresStore } from '@mastra/pg'
@@ -110,6 +115,11 @@ export function createLab(deps: Deps) {
     serve(api, getLabComparison, async ({ person, params }) => {
       await admit(deps, person.id)
       return answer(await readComparison(mastra, comparisons, params.comparisonId))
+    })
+    serve(api, decideLabComparison, async ({ person, params, body }) => {
+      await admit(deps, person.id)
+      const made = { ...body, by: person.name }
+      return answer(await comparisons.decide(params.comparisonId, made))
     })
   }
   return Object.freeze({

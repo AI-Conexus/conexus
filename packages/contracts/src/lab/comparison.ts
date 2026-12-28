@@ -70,6 +70,8 @@ export const LabDecision = z.object({
   reason: z.string().min(1),
   by: z.string().min(1),
   at: z.iso.datetime(),
+  /** The draft that was decided on, which a follow turns into a change. */
+  draft: LabDraft,
 })
 export type LabDecision = z.infer<typeof LabDecision>
 
