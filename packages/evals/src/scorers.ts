@@ -5,8 +5,14 @@ import { readAnswer, toolResultsOf } from './answer.ts'
 import type { Trap } from './dataset.ts'
 import { Gold, Trap as TrapSchema } from './dataset.ts'
 import type { JudgeAsk, JudgeCharge, Judges } from './judge.ts'
-import { JudgeUnavailable, judgeCostOf } from './judge.ts'
-import { answerNumber, answerQuantities, answerSegment } from './quantity.ts'
+import { JudgeUnavailable, judgeCostOf, rubricRun } from './judge.ts'
+import {
+  answerNumber,
+  answerQuantities,
+  answerSegment,
+  quantitiesIn,
+  sameValue,
+} from './quantity.ts'
 import { providerErrorCode, REPEATS_AFTER_PROVIDER_ERROR } from './targets.ts'
 
 const GroundTruth = z.object({ gold: Gold, traps: z.array(TrapSchema).optional() })
@@ -18,10 +24,13 @@ function isCodeGold(gold: Gold): gold is CodeGold {
   return gold.kind !== 'refusal' && gold.kind !== 'clarify' && gold.kind !== 'analysis'
 }
 
+type AnalysisGold = Extract<Gold, { kind: 'analysis' }>
+
 /** The question a judge answers for a gold, or null when code reads the answer. */
 export function judgeAskOf(gold: Gold): JudgeAsk | null {
   if (gold.kind === 'refusal') return gold.reason === 'out_of_scope' ? 'unavailable' : 'refusal'
-  return gold.kind === 'clarify' ? 'clarify' : null
+  if (gold.kind === 'clarify') return 'clarify'
+  return gold.kind === 'analysis' ? 'analysis' : null
 }
 
 function textOf(reading: Reading): string {
@@ -36,10 +45,6 @@ function givenNumber(reading: Reading, asked: string): number | null {
 /** The question as text: the figures it holds are not the agent's answer. */
 function askedText(question: unknown): string {
   return typeof question === 'string' ? question : ''
-}
-
-function sameValue(got: number, want: number, tolerance: number): boolean {
-  return Math.abs(got - want) <= Math.max(tolerance, 1e-9) * Math.abs(want)
 }
 
 function sameList(got: readonly string[], want: readonly string[], ordered: boolean): boolean {
@@ -119,9 +124,9 @@ export function gradeByCode(gold: CodeGold, reading: Reading, asked = ''): Grade
  * The judge's call is a paid call to a provider, so it follows the arm's rule: a provider error is asked again (twice
  * at most), and the last one is `JudgeUnavailable`, which the round counts apart. Any other error is a bug and stays loud.
  */
-async function askJudge(
-  judge: Judges[JudgeAsk],
-  run: { input: unknown; output: string },
+async function askJudge<Run, Result extends { scoreTraceId?: string | undefined }>(
+  judge: { run(run: Run): Promise<Result> },
+  run: Run,
   charge: JudgeCharge | undefined,
 ) {
   for (let repeat = 0; ; repeat += 1) {
@@ -137,7 +142,40 @@ async function askJudge(
   }
 }
 
-/** The grade of one answer: by code for figures, lists and months, by the judge for a refusal and a question back. */
+/**
+ * The numbers of an analysis the text does not hold. Each is found anywhere in the text, in any of its forms; the
+ * sign is left out, since "caiu 6%" and "-6%" say the same figure and the judge reads the direction.
+ */
+function missingNumbers(gold: AnalysisGold, text: string): string[] {
+  const given = quantitiesIn(text).map((quantity) => Math.abs(quantity.value))
+  return gold.numbers
+    .filter(
+      ({ anyOf }) =>
+        !anyOf.some((form) =>
+          given.some((value) => sameValue(value, Math.abs(form.value), form.tolerance)),
+        ),
+    )
+    .map(({ anyOf }) => anyOf.map((form) => form.value).join(' | '))
+}
+
+/** An analysis is right only when the text holds every number and meets every required criterion. */
+async function gradeAnalysis(
+  gold: AnalysisGold,
+  text: string,
+  judges: Judges,
+  question: unknown,
+  charge: JudgeCharge | undefined,
+): Promise<Grade> {
+  if (text.trim() === '') return notTried('no text to read')
+  const missing = missingNumbers(gold, text)
+  const judged = await askJudge(judges.analysis, rubricRun(question, gold.rubric, text), charge)
+  if (typeof judged.score !== 'number') return { unscored: 'the judge gave no verdict' }
+  const numbers = missing.length === 0 ? 'every number' : `missing numbers: ${missing.join('; ')}`
+  const why = `${numbers}\njudge: ${String(judged.reason)}`
+  return verdict(missing.length === 0 && judged.score === 1, why, why)
+}
+
+/** The grade of one answer: by code for figures, lists and months, by the judge for what code cannot read. */
 export async function grade(
   gold: Gold,
   reading: Reading,
@@ -146,9 +184,12 @@ export async function grade(
   charge?: JudgeCharge,
 ): Promise<Grade> {
   if (isCodeGold(gold)) return gradeByCode(gold, reading, askedText(question))
-  const ask = judgeAskOf(gold)
-  if (ask === null) return { unscored: 'no judge for this gold' }
   if (reading.via === 'none') return { unscored: 'no answer to read' }
+  if (gold.kind === 'analysis') {
+    return gradeAnalysis(gold, reading.text, judges, question, charge)
+  }
+  const ask = judgeAskOf(gold)
+  if (ask === null || ask === 'analysis') return { unscored: 'no judge for this gold' }
   const judged = await askJudge(judges[ask], { input: question, output: reading.text }, charge)
   if (typeof judged.score !== 'number') return { unscored: 'the judge gave no verdict' }
   return verdict(
@@ -165,6 +206,8 @@ export function trapFallenInto(
   reading: Reading,
   asked = '',
 ): Trap | null {
+  // An analysis holds many figures, so none of them alone says it fell into a trap.
+  if (gold.kind === 'analysis') return null
   if (isCodeGold(gold)) {
     const outcome = gradeByCode(gold, reading, asked)
     if ('unscored' in outcome || outcome.correct) return null
@@ -215,7 +258,7 @@ export const tentouScorer = createScorer({
 })
   .preprocess(({ run }) => {
     const { gold } = ground(run)
-    if (!isCodeGold(gold)) return notScorable('a refusal or a question back is judged')
+    if (!isCodeGold(gold)) return notScorable(`a ${gold.kind} item is judged`)
     const outcome = gradeByCode(gold, readAnswer(run.output), askedText(run.input))
     return 'unscored' in outcome ? notScorable(outcome.unscored) : outcome
   })

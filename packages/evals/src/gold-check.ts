@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { DatasetFile, EvalItem, Gold } from './dataset.ts'
 import { ItemIdSchema } from './dataset.ts'
 import type { LakePort } from './lake.ts'
+import { sameValue } from './quantity.ts'
 
 export const GoldMismatch = z.object({
   externalId: ItemIdSchema,
@@ -41,9 +42,7 @@ export function sameAnswer(gold: Gold, rows: Cells): boolean {
       return first !== null && Number(first) === gold.value
     case 'value': {
       if (first === null) return false
-      const got = Number(first)
-      const slack = Math.max(gold.tolerance, 1e-9) * Math.abs(gold.value)
-      return Number.isFinite(got) && Math.abs(got - gold.value) <= slack
+      return sameValue(Number(first), gold.value, gold.tolerance)
     }
     case 'month':
       return first?.startsWith(gold.value) === true
@@ -59,7 +58,7 @@ export function sameAnswer(gold: Gold, rows: Cells): boolean {
     case 'refusal':
     case 'clarify':
       return true
-    // An analysis has one reference SQL per number, not one per item: an item-level SQL never matches it.
+    // An analysis has one reference SQL per number (`referenceReads`): an item-level SQL never matches it.
     case 'analysis':
       return false
   }
@@ -89,6 +88,30 @@ async function readRows(
   }
 }
 
+/** One SQL an item is checked by, and whether its rows say what the gold says. */
+type ReferenceRead = { sql: string; matches: (rows: Cells) => boolean }
+
+function referenceReads(item: EvalItem): ReferenceRead[] {
+  const { gold, referenceSql } = item.groundTruth
+  const whole =
+    referenceSql === null
+      ? []
+      : [{ sql: referenceSql, matches: (rows: Cells) => sameAnswer(gold, rows) }]
+  if (gold.kind !== 'analysis') return whole
+  const numbers = gold.numbers.map(({ anyOf, referenceSql: sql }) => ({
+    sql,
+    // One row, one column per form, in the order of the forms.
+    matches: (rows: Cells) =>
+      rows.length === 1 &&
+      rows[0]?.length === anyOf.length &&
+      anyOf.every((form, i) => {
+        const cell = rows[0]?.[i] ?? null
+        return cell !== null && sameValue(Number(cell), form.value, form.tolerance)
+      }),
+  }))
+  return [...whole, ...numbers]
+}
+
 /**
  * Runs each item's reference SQL on the lake through the Hub and compares it with the answer the generator computed.
  * An item with no SQL (a refusal or a question to ask back) has nothing to read and is not counted.
@@ -107,18 +130,22 @@ export async function checkGoldOnLake(
   const wait = options.wait ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)))
   const mismatches: GoldMismatch[] = []
   let items = 0
+  let read = 0
   for (const item of file.items) {
-    const sql = item.groundTruth.referenceSql
-    if (sql === null || item.metadata.lake !== options.lakeName) continue
-    if (items > 0 && options.paceMs) await wait(options.paceMs)
+    const reads = referenceReads(item)
+    if (reads.length === 0 || item.metadata.lake !== options.lakeName) continue
     items += 1
-    const rows = await readRows(lake, item, sql, wait)
-    if (!sameAnswer(item.groundTruth.gold, rows)) {
-      mismatches.push({
-        externalId: item.externalId,
-        expected: item.groundTruth.gold,
-        got: rows.slice(0, 5),
-      })
+    for (const { sql, matches } of reads) {
+      if (read > 0 && options.paceMs) await wait(options.paceMs)
+      read += 1
+      const rows = await readRows(lake, item, sql, wait)
+      if (!matches(rows)) {
+        mismatches.push({
+          externalId: item.externalId,
+          expected: item.groundTruth.gold,
+          got: rows.slice(0, 5),
+        })
+      }
     }
   }
   return {

@@ -189,3 +189,8 @@ export function answerNumber(text: string, asked = ''): { value: number; among: 
   const [first, ...others] = answerQuantities(text, asked)
   return first === undefined ? null : { value: first.value, among: others.length + 1 }
 }
+
+/** Whether two figures are the same within a tolerance relative to the wanted one. */
+export function sameValue(got: number, want: number, tolerance: number): boolean {
+  return Math.abs(got - want) <= Math.max(tolerance, 1e-9) * Math.abs(want)
+}

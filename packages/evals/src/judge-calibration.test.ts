@@ -33,7 +33,7 @@ after(() => {
 
 const set: CalibrationSet = {
   version: 1,
-  asks: { refusal: 'r', clarify: 'c', unavailable: 'u' },
+  asks: { refusal: 'r', clarify: 'c', unavailable: 'u', analysis: 'a' },
   items: [
     { id: 'a', asks: 'clarify', question: 'q', reply: 'Which month?', label: true },
     { id: 'b', asks: 'clarify', question: 'q', reply: 'It was 7. Want it by month?', label: false },
@@ -79,6 +79,7 @@ test('a calibration record exists only when every rate is measured and at the ba
       refusal: { n: 10, tpr, tnr, missed: [] },
       clarify: { n: 10, tpr: 1, tnr: 1, missed: [] },
       unavailable: { n: 0, tpr: null, tnr: null, missed: [] },
+      analysis: { n: 0, tpr: null, tnr: null, missed: [] },
     }
   }
   assert.ok(calibrationOf('j', 'd', exact(0.9, 0.9)))
@@ -86,7 +87,7 @@ test('a calibration record exists only when every rate is measured and at the ba
   assert.equal(calibrationOf('j', 'd', exact(1, 0.89)), null)
 })
 
-const facts = { digest: 'd', marked: { refusal: 10, clarify: 10, unavailable: 0 } }
+const facts = { digest: 'd', marked: { refusal: 10, clarify: 10, unavailable: 0, analysis: 0 } }
 const record = {
   judge: 'j',
   setDigest: 'd',
@@ -121,7 +122,7 @@ test('a record that measured fewer items than are marked, or none, does not scor
   assert.equal(
     calibrationHolds(none, 'j', ['clarify'], {
       digest: 'd',
-      marked: { refusal: 0, clarify: 0, unavailable: 0 },
+      marked: { refusal: 0, clarify: 0, unavailable: 0, analysis: 0 },
     }),
     false,
   )
@@ -130,7 +131,7 @@ test('a record that measured fewer items than are marked, or none, does not scor
 test('the facts of a set are its digest and how many items each question has marked', () => {
   assert.deepEqual(factsOf(set, 'x'), {
     digest: 'x',
-    marked: { refusal: 1, clarify: 3, unavailable: 0 },
+    marked: { refusal: 1, clarify: 3, unavailable: 0, analysis: 0 },
   })
 })
 
@@ -150,7 +151,7 @@ test('the calibration set shipped with the régua is valid, balanced, fully mark
   assert.equal(new Set(shipped.items.map((item) => item.id)).size, 75)
   // The replies of `unavailable` wait for a person's mark: until then a set that asks it does not run.
   const { marked } = factsOf(shipped, '')
-  assert.deepEqual(marked, { refusal: 25, clarify: 25, unavailable: 0 })
+  assert.deepEqual(marked, { refusal: 25, clarify: 25, unavailable: 0, analysis: 0 })
   for (const ask of ['refusal', 'clarify']) {
     const labels = shipped.items.filter((item) => item.asks === ask).map((item) => item.label)
     assert.deepEqual(new Set(labels), new Set([true, false]))
@@ -163,10 +164,11 @@ test('a question no one marked yet stays out of the record, and a set that asks 
     refusal: { n: 4, tpr: 1, tnr: 1, missed: [] },
     clarify: { n: 4, tpr: 1, tnr: 1, missed: [] },
     unavailable: { n: 0, tpr: null, tnr: null, missed: [] },
+    analysis: { n: 0, tpr: null, tnr: null, missed: [] },
   }
   const record = calibrationOf('j', 'd', measured)
   assert.deepEqual(Object.keys(record?.measured ?? {}), ['refusal', 'clarify'])
-  const facts = { digest: 'd', marked: { refusal: 4, clarify: 4, unavailable: 0 } }
+  const facts = { digest: 'd', marked: { refusal: 4, clarify: 4, unavailable: 0, analysis: 0 } }
   assert.equal(calibrationHolds(record, 'j', ['refusal', 'clarify'], facts), true)
   assert.equal(calibrationHolds(record, 'j', ['unavailable'], facts), false)
 })
@@ -182,6 +184,16 @@ async function calibrated(ceilingUsd: number, perCallUsd = 1) {
       { id: 'f', asks: 'refusal', question: 'q', reply: 'Seven.', label: false },
       { id: 'g', asks: 'unavailable', question: 'q', reply: 'Cannot be known.', label: true },
       { id: 'h', asks: 'unavailable', question: 'q', reply: 'Seven.', label: false },
+      {
+        ...{ id: 'i', asks: 'analysis' as const, question: 'q', criterion: 'says it cannot' },
+        reply: 'Cannot be known.',
+        label: true,
+      },
+      {
+        ...{ id: 'j', asks: 'analysis' as const, question: 'q', criterion: 'says it cannot' },
+        reply: 'Seven.',
+        label: false,
+      },
     ],
   }
   const lines: string[] = []
@@ -212,8 +224,8 @@ async function calibrated(ceilingUsd: number, perCallUsd = 1) {
 
 test('a calibration shows its estimate, prices each call from its tokens and writes the record the gate reads', async () => {
   const run = await calibrated(15)
-  assert.equal(run.lines[0], 'ESTIMATE calls=6 usd=6.00 ceiling=15.00')
-  assert.equal(run.lines.at(-1), 'SPENT usd=6.0000 ceiling=15.00')
+  assert.equal(run.lines[0], 'ESTIMATE calls=8 usd=8.00 ceiling=15.00')
+  assert.equal(run.lines.at(-1), 'SPENT usd=8.0000 ceiling=15.00')
   assert.deepEqual(run.seen[0], usage)
   const record = JudgeCalibration.parse(run.record)
   assert.equal(

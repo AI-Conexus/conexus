@@ -6,6 +6,9 @@ import type { GuardedLake } from './lake-tools.ts'
 export const VariantId = z.string().min(1).brand<'VariantId'>()
 export type VariantId = z.infer<typeof VariantId>
 
+/** The most steps one question may take, and the most tool calls before it is scored as too many. */
+export const MAX_STEPS = 40
+
 /** A question asked again after a provider error, at most this many times; the judge's call follows the same rule. */
 export const REPEATS_AFTER_PROVIDER_ERROR = 2
 
@@ -68,7 +71,7 @@ export function labAgentTarget(id: VariantId, agent: Agent, lake: GuardedLake): 
         const result = await agent.generate(item.input, {
           memory: { thread: context.threadId, resource: context.resourceId },
           returnScorerData: true,
-          maxSteps: 20,
+          maxSteps: MAX_STEPS,
         })
         traceId = result.traceId ?? null
         const events = lake.take()
