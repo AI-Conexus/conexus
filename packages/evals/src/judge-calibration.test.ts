@@ -3,6 +3,7 @@ import { after, mock, test } from 'node:test'
 import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
 import {
+  JUDGE_ASKS,
   JUDGE_BAR,
   JUDGE_MODEL,
   JUDGE_QUESTIONS,
@@ -14,9 +15,11 @@ import type { CalibrationSet } from './judge-calibration.ts'
 import {
   agreement,
   CalibrationFailed,
+  calibrate,
   calibrationHolds,
   calibrationOf,
   factsOf,
+  JudgeCalibration,
   judgeTheSet,
   readCalibrationSet,
 } from './judge-calibration.ts'
@@ -166,4 +169,83 @@ test('a question no one marked yet stays out of the record, and a set that asks 
   const facts = { digest: 'd', marked: { refusal: 4, clarify: 4, unavailable: 0 } }
   assert.equal(calibrationHolds(record, 'j', ['refusal', 'clarify'], facts), true)
   assert.equal(calibrationHolds(record, 'j', ['unavailable'], facts), false)
+})
+
+const usage = { inputTokens: 10, outputTokens: 5 }
+
+/** The marked set with one marked item on every question, judged under `ceilingUsd` at 1 dollar a call. */
+async function calibrated(ceilingUsd: number, perCallUsd = 1) {
+  const marks: CalibrationSet = {
+    ...set,
+    items: [
+      ...set.items.filter((item) => item.id !== 'b'),
+      { id: 'f', asks: 'refusal', question: 'q', reply: 'Seven.', label: false },
+      { id: 'g', asks: 'unavailable', question: 'q', reply: 'Cannot be known.', label: true },
+      { id: 'h', asks: 'unavailable', question: 'q', reply: 'Seven.', label: false },
+    ],
+  }
+  const lines: string[] = []
+  const seen: (typeof usage)[] = []
+  let record: unknown
+  let failure: unknown
+  try {
+    record = await calibrate({
+      mastra: new Mastra({ storage: new InMemoryStore(), logger: false }),
+      model: ruleJudgeModel((reply, ask) =>
+        ask === 'clarify' ? reply.includes('?') : reply.includes('Cannot'),
+      ),
+      set: marks,
+      digest: 'digest',
+      ceilingUsd,
+      perCallUsd,
+      callUsd: (call) => {
+        seen.push(call)
+        return 1
+      },
+      log: (line) => lines.push(line),
+    })
+  } catch (error) {
+    failure = error
+  }
+  return { record, failure, lines, seen, marks }
+}
+
+test('a calibration shows its estimate, prices each call from its tokens and writes the record the gate reads', async () => {
+  const run = await calibrated(15)
+  assert.equal(run.lines[0], 'ESTIMATE calls=6 usd=6.00 ceiling=15.00')
+  assert.equal(run.lines.at(-1), 'SPENT usd=6.0000 ceiling=15.00')
+  assert.deepEqual(run.seen[0], usage)
+  const record = JudgeCalibration.parse(run.record)
+  assert.equal(
+    calibrationHolds(record, record.judge, JUDGE_ASKS, factsOf(run.marks, 'digest')),
+    true,
+  )
+})
+
+test('the ceiling refuses before any call, and stops the calls once reached', async () => {
+  const over = await calibrated(2)
+  assert.match(String(over.failure), /BUDGET_ESTIMATE_OVER_CEILING/)
+  assert.equal(over.seen.length, 0)
+  const reached = await calibrated(2, 0.1)
+  assert.match(String(reached.failure), /BUDGET_REACHED/)
+  assert.equal(reached.seen.length, 2)
+  assert.equal(reached.lines.at(-1), 'SPENT usd=2.0000 ceiling=2.00')
+})
+
+test('a question with no mark is refused before any call', async () => {
+  const lines: string[] = []
+  await assert.rejects(
+    calibrate({
+      mastra: new Mastra({ storage: new InMemoryStore(), logger: false }),
+      model: ruleJudgeModel(() => true),
+      set,
+      digest: 'digest',
+      ceilingUsd: 15,
+      perCallUsd: 1,
+      callUsd: () => 1,
+      log: (line) => lines.push(line),
+    }),
+    /UNMARKED unavailable/,
+  )
+  assert.deepEqual(lines, [])
 })

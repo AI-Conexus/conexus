@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { CompanyId, ModelId, PersonId } from '@conexus/contracts'
+import { judgeFingerprint } from '@conexus/evals'
 import { MastraLanguageModelV2Mock } from '@mastra/core/test-utils/llm-mock'
 import { plantCompany } from '../../../../platform/identity/test-library.ts'
 import { plantAnthropic } from '../../../../testing/test-anthropic.ts'
 import { ANA_OWNER, hubWithLog, personOn, post } from '../../../../testing/test-hub.ts'
 import type { QueueDeps } from '../../model-accounts/index.ts'
-import { labDataAgent, labModels } from '../index.ts'
+import { labCalibration, labDataAgent, labModels } from '../index.ts'
 
 const MODEL = ModelId.parse('anthropic/claude-sonnet-4-6')
 
@@ -46,6 +47,15 @@ test("the model is served by the company's account only, never the person's own"
   await on.link('company')
   const served = await labModels(on.deps, on.who, MODEL)
   assert.equal(served.length, 1)
+})
+
+test("a calibration judges with the company's account, under the name the gate looks for", async (t) => {
+  const on = await setup(t)
+  await assert.rejects(labCalibration(on.deps, on.who), noAccount)
+  await on.link('company')
+  const arms = await labCalibration(on.deps, on.who)
+  assert.equal(judgeFingerprint(arms.model), judgeFingerprint())
+  assert.ok(arms.perCallUsd > 0 && arms.perCallUsd < 0.05)
 })
 
 test('the data agent takes the draft instructions, and the current ones without a draft', async () => {
