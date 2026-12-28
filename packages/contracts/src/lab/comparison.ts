@@ -125,7 +125,12 @@ export const LabComparison = z.discriminatedUnion('state', [
     providerErrors: z.number().int().positive(),
     questions: z.number().int().positive(),
   }),
-  z.object({ state: z.literal('failed'), code: LabFailureCode }),
+  z.object({
+    state: z.literal('failed'),
+    code: LabFailureCode,
+    /** What the stored answers' traces price, as `costUsd` of a stopped one. */
+    costUsd: Money.nullable(),
+  }),
   z.object({
     state: z.literal('finished'),
     baseline: LabScore,

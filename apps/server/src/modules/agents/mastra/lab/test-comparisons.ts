@@ -1,10 +1,20 @@
 import { readFile } from 'node:fs/promises'
+import type { TestContext } from 'node:test'
 import type { CompanyData, ModelId, ReadAnswer } from '@conexus/contracts'
+import { CompanyId, LabDraft, PersonId } from '@conexus/contracts'
 import { judgeFingerprint, parseDatasetFile } from '@conexus/evals'
 import { rubricAnswer } from '@conexus/evals/judge-kit'
 import { MastraLanguageModelV2Mock, simulateReadableStream } from '@mastra/core/test-utils/llm-mock'
+import { createTestDatabase, silent } from '../../../../testing/test-database.ts'
 import type { AccountModel } from '../../model-accounts/index.ts'
-import { labQuestions } from '../index.ts'
+import {
+  createComparisons,
+  createDecide,
+  createLabMastra,
+  labQuestions,
+  readComparison,
+  seedQuestions,
+} from '../index.ts'
 
 /** Stand-ins for the Lab's job: the company's lake and its model accounts. No call leaves the machine. */
 
@@ -177,4 +187,44 @@ export async function judgeRecord() {
     },
     marks: { digest, marked: { refusal: 1, clarify: 1, unavailable: 1, analysis: 1 } },
   }
+}
+
+export const KEY = '0b6c1a52-7c1f-4a7e-9a55-000000000001'
+
+export async function labOn(t: TestContext, behaviour: Behaviour = {}, extra: object = {}) {
+  const database = await createTestDatabase(t)
+  const mastra = createLabMastra(database.mastraPool, silent)
+  await seedQuestions(mastra)
+  const standIn = standInModels(behaviour)
+  const deps = {
+    mastra,
+    models: standIn.models,
+    data: () => lakeData(),
+    lab: { companyId: CompanyId.parse('c'.repeat(32)), personId: PersonId.parse('p'.repeat(32)) },
+    version: '1.0.0',
+    judgeRecord,
+    log: silent,
+    ...extra,
+  }
+  const comparisons = createComparisons(deps)
+  const decide = createDecide(mastra, comparisons, silent)
+  const asked = {
+    datasetId: (await labQuestions()).id,
+    draft: LabDraft.parse({ instructions: 'DRAFT: answer the question.' }),
+  }
+  return { mastra, deps, comparisons, decide, asked, calls: standIn.calls }
+}
+
+export async function ended(
+  on: { mastra: Parameters<typeof readComparison>[0] },
+  comparisons: ReturnType<typeof createComparisons>,
+  id: Parameters<typeof readComparison>[2],
+) {
+  for (let tries = 0; tries < 600; tries += 1) {
+    const state = await readComparison(on.mastra, comparisons, id)
+    if (state.state !== 'running') return state
+    // biome-ignore lint/plugin: the job has no event to await, and a shorter poll drains the database pool
+    await new Promise((done) => setTimeout(done, 1_000))
+  }
+  throw new Error('the comparison did not end')
 }
