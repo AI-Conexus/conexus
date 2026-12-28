@@ -51,7 +51,9 @@ test('num Sankhya em SQL Server a lista diz por quê, nos dois idiomas, e não o
   const connection = await on.linked()
   await database(on, 'SQL_SERVER')
   const view = await on.readDictionary(connection)
-  assert.deepEqual(view.lake, { kind: 'NOT_SERVED', reason: REASON })
+  // A `READY` here has no cause in the answer: only the Hub's log says which call or reading failed.
+  const seen = `lake ${JSON.stringify(view.lake)}; Hub log ${JSON.stringify(on.hub.lines)}`
+  assert.deepEqual(view.lake, { kind: 'NOT_SERVED', reason: REASON }, seen)
   assert.deepEqual(view.tables, [])
 })
 
