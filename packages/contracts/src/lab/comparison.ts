@@ -88,10 +88,29 @@ export type LabDecision = z.infer<typeof LabDecision>
 export const LabFailureCode = z.enum(['GOLD_MISMATCH', 'RUN_FAILED'])
 export type LabFailureCode = z.infer<typeof LabFailureCode>
 
-const Progress = { answered: z.number().int().nonnegative(), total: z.number().int().positive() }
+/** An answer already scored; `error` is a provider or harness failure, counted apart. */
+export const LabScored = z.object({
+  itemId: ItemIdSchema,
+  version: z.enum(['current', 'draft']),
+  outcome: z.enum(['right', 'wrong', 'not_attempted', 'error']),
+})
+export type LabScored = z.infer<typeof LabScored>
+
+const Progress = {
+  answered: z.number().int().nonnegative(),
+  total: z.number().int().positive(),
+  scored: z.array(LabScored),
+  /** What the traces of the answers stored so far price: not the judge, not a repeated attempt. */
+  costUsd: Money.nullable(),
+}
 
 export const LabComparison = z.discriminatedUnion('state', [
-  z.object({ state: z.literal('running'), ...Progress }),
+  z.object({
+    state: z.literal('running'),
+    ...Progress,
+    /** The question being asked; which version is not stored. */
+    asking: ItemIdSchema.nullable(),
+  }),
   z.object({ state: z.literal('stopped'), why: z.enum(['maximum', 'interrupted']), ...Progress }),
   z.object({
     state: z.literal('invalid'),

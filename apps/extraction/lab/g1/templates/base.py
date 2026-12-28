@@ -12,6 +12,7 @@ from random import Random
 
 import duckdb
 
+from ..failure import G1Failure
 from ..model import START, TODAY, World
 from ..projections import PROJECTIONS
 from ..vocabularies import VOCABULARIES
@@ -29,7 +30,6 @@ Band = t.Literal[
 Domain = t.Literal["purchasing", "sales", "inventory"]
 Params = Mapping[str, str]
 Answer = Callable[[World, Params], float]
-Code = t.Literal["TRAP_NOT_DISCRIMINATING", "REFERENCE_SQL_NOT_PORTABLE", "TWO_PATHS_DISAGREE"]
 # The kind of gold and its one detail: a unit, a refusal reason or what is missing (U1's union).
 GoldShape = (
     tuple[t.Literal["count"], None]
@@ -48,17 +48,13 @@ NOT_PORTABLE = (
     (r"\bstr[fp]time\s*\(", "strftime or strptime"),
     (r"::", "a :: cast"),
     (r"\bilike\b", "ilike"),
+    (r"\busing\b", "USING"),
 )
 CLOCK = r"\btoday\b|\blast \d+ days\b"
 FLOATING = {"DOUBLE", "FLOAT", "REAL", "DECIMAL", "NUMERIC"}
 AS_OF = f"As of {TODAY.day} {TODAY:%B %Y}: "
-
-
-class G1Failure(Exception):
-    def __init__(self, code: Code, external_id: str, detail: str) -> None:
-        super().__init__(f"{code} {external_id}: {detail}")
-        self.code = code
-        self.external_id = external_id
+PT_AS_OF = f"Hoje é {TODAY:%d/%m/%Y}. "
+PT_LAKE = "g1-clean"
 
 
 @dataclass(frozen=True)
@@ -149,7 +145,7 @@ def _floating(node: dict[str, t.Any]) -> bool:
     return False
 
 
-def _portable(sql: str, external_id: str) -> None:
+def portable(sql: str, external_id: str) -> None:
     """Refuses what Trino and DuckDB read differently; only this list. Athena proves the rest.
     Trino divides integers as integers and DuckDB does not, so one side of every division must be
     cast to a floating or decimal type; DuckDB's own parser finds the divisions."""
@@ -168,7 +164,7 @@ def _portable(sql: str, external_id: str) -> None:
             raise G1Failure("REFERENCE_SQL_NOT_PORTABLE", external_id, "integer division")
 
 
-def _gold(shape: GoldShape, value: float | None) -> dict[str, t.Any]:
+def value_gold(shape: GoldShape, value: float | None) -> dict[str, t.Any]:
     kind, detail = shape
     if kind == "count":
         assert value is not None and value == int(value)
@@ -189,6 +185,50 @@ def _discriminates(gold: dict[str, t.Any], naive: float) -> bool:
     if gold["kind"] == "value":
         return bool(abs(naive - gold["value"]) > gold["tolerance"] * abs(gold["value"]))
     return True
+
+
+def check_trap(
+    gold: dict[str, t.Any], external_id: str, trap_id: str, description: str, naive: float
+) -> dict[str, t.Any]:
+    """The trap as the item carries it, refused when a wrong reading gives the right answer."""
+    if not _discriminates(gold, naive):
+        raise G1Failure("TRAP_NOT_DISCRIMINATING", external_id, f"{trap_id} gives {naive}")
+    return {"id": trap_id, "description": description, "naiveValue": naive}
+
+
+def pt_item(
+    external_id: str,
+    question: str,
+    gold: dict[str, t.Any],
+    reference_sql: str | None,
+    traps: list[dict[str, t.Any]],
+    *,
+    band: str,
+    domain: Domain,
+    seed: int,
+    lake: str,
+) -> ItemDraft:
+    """A Portuguese question over the clean lake: it always says which day today is."""
+    return ItemDraft(
+        external_id,
+        question,
+        gold,
+        reference_sql,
+        [],
+        traps,
+        {
+            "source": "g1",
+            "template": external_id.split(".")[2],
+            "band": band,
+            "domain": domain,
+            "projection": "clean",
+            "vocabulary": "pt",
+            "seed": seed,
+            "heldOut": False,
+            "lake": lake,
+            "asOf": TODAY.isoformat(),
+        },
+    )
 
 
 def build_items(
@@ -230,15 +270,13 @@ def _item(
     sql = None
     if template.sql is not None:
         sql = projection.sql(template.sql.format(today=TODAY, **params))
-        _portable(sql, external_id)
+        portable(sql, external_id)
     answer = template.answer(world, params) if template.answer else None
-    gold = _gold(template.gold, answer)
-    traps = []
-    for trap in template.traps:
-        naive = trap.naive(world, params)
-        if not _discriminates(gold, naive):
-            raise G1Failure("TRAP_NOT_DISCRIMINATING", external_id, f"{trap.id} gives {naive}")
-        traps.append({"id": trap.id, "description": trap.description, "naiveValue": naive})
+    gold = value_gold(template.gold, answer)
+    traps = [
+        check_trap(gold, external_id, trap.id, trap.description, trap.naive(world, params))
+        for trap in template.traps
+    ]
     question = template.question.format(**vocabulary.words, **params)
     # The model's clock is fixed; a question that reads it says which day it is.
     dated = f"'{TODAY}'" in (sql or "") or re.search(CLOCK, question) is not None
