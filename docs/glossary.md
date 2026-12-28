@@ -1,208 +1,230 @@
 ---
 title: Glossary
-description: The words of Conexus, each defined in one or two sentences with a link to the page that owns it.
+description: The words of Conexus, one meaning each, with the words to avoid.
 ---
 
 # Glossary
 
-The words this documentation uses for Conexus, in alphabetical order. Each entry links to the page
-that owns the subject. Where the Hub's screens show the word in Portuguese, the line "On screen"
-gives the exact text.
+One word, one meaning. _Avoid_ lists words we do not use for that meaning. `(open)` marks a name
+the founder has not settled. A word in `code` is an identifier that keeps its old spelling.
 
-## Agent Builder
+## The product
 
-The agent that builds a company's agents and tools. A tool it writes is code it wrote and tested,
-beside a tool that reads one connection. Owner: [the vision](/VISION.md).
+**Conexus**: The whole product: the web app, the server, the edge and the sync tasks. Screens, code
+and documents still say "Hub" for parts of it.
+_Avoid_: Hub.
 
-On screen: "Conexus em Agentes", in the record of data reads.
+**Web app**: The screens of Conexus that run in the browser, for the people who prepare a company and
+who build.
+_Avoid_: Hub, dashboard, studio.
+
+**Server**: The one program behind the web app: it serves the API and runs the agents.
+_Avoid_: Hub, backend.
+
+**Platform**: What comes with every Solution and is not sold alone: identity, companies, Projects,
+publishing, the edge and metering. Metering is not built yet.
+_Avoid_: core, Hub. Never a name for the whole product or for the AWS base stack.
+
+**Solution**: One of the three products sold on the Platform: Data & Context, Agents or Apps.
+_Avoid_: module, plan.
+
+**Data & Context**: The Solution that owns the access contract, by which agents and apps describe,
+read and act on company data.
+
+**Agents**: The Solution that puts AI to work on a company's context.
+
+**Apps**: The Solution that turns a company's processes into apps built by conversation.
+
+**Operator console**: Where the operator manages client companies and watches the installation.
+`/operations` in addresses; the screens and code say "Central".
+_Avoid_: Central, Operations Central, admin console.
+
+## People and access
+
+**Company**: One client of Conexus, with its people, connections, data and apps.
+_Avoid_: client, tenant, organization, workspace. `/api/clients` keeps its path.
+
+**Person**: One human with an account.
+_Avoid_: user (except the sign-in library's `user` table).
+
+**Member**: A person in a company.
+_Avoid_: collaborator.
+
+**Role**: What a member may do in a company: owner, admin, developer or member.
+_Avoid_: profile, level.
+
+**Group**: A named set of a company's members that receives grants.
+_Avoid_: team (the library's `team` table).
+
+**Operator**: The person the installation marks as its administrator. Never a role in a company.
+_Avoid_: super admin, Conexus admin.
+
+**Invitation**: How a person gets an account. The first operator is the exception, created by a
+server command.
+_Avoid_: sign-up.
+
+**Grant**: What a company allows a person, a group or everyone to use. A grant only adds.
+_Avoid_: permission entry, policy.
+
+**Action**: A named thing a role may do, declared by an API operation.
+_Avoid_: permission.
+
+## Connecting systems
+
+**System**: Software a company already uses, such as an ERP or a CRM.
+_Avoid_: provider (that is who authorizes), integration.
+
+**Connector**: The one definition of a system: sign-in, operations and tables.
+_Avoid_: integration, plugin.
+
+**Connector SDK**: The package a connector is written on. Code and documents still say "kit".
+_Avoid_: kit, connector kit, Factory.
+
+**Connector catalog**: The set of connectors that ship with Conexus.
+_Avoid_: kit, catalog (alone).
+
+**Connection**: A company's authorized link to one system through a connector.
+_Avoid_: link, integration, source (for the link).
+
+**Source**: The system a sync reads from.
+_Avoid_: origin.
+
+**Live call**: A read or write through a connector while someone waits.
+_Avoid_: action, door.
+
+**Executor**: The one server part that performs a connector operation. Some documents say "door" for
+the ways into it.
+_Avoid_: door.
+
+## Data
+
+**Lakehouse**: A company's copy of its systems, as Iceberg tables in a cloud storage bucket of its own.
+`lake` in identifiers.
+_Avoid_: data lake, data warehouse.
+
+**Sync**: The scheduled or manual loading of a connection's selected tables into the lakehouse.
+_Avoid_: copy, extraction, replication. `copies` stays as the database schema.
+
+**Run**: One execution of a sync or of a transformation, with a state the server records. The screens
+and some code say "round".
+_Avoid_: round, job.
+
+**Transformation**: A versioned, approved step that builds Silver or Gold tables. `treatment` in the
+database, code and screens; `treated` in API paths.
+_Avoid_: treatment.
+
+**Bronze / Silver / Gold**: The lakehouse layers: loaded as read, cleaned, and ready for business use.
+_Avoid_: raw, staging.
+
+**Selected table**: A source table a person chose to sync. The screens and code say "marked".
+_Avoid_: marked table.
+
+**Folder**: The start of a lakehouse table's name, used to group tables.
+_Avoid_: schema, directory.
+
+**Data catalog**: The list of a company's tables and what each holds.
+_Avoid_: catalog (alone).
+
+**Saved query**: A query a person keeps to run again.
+_Avoid_: report.
+
+**Ontology**: The approved meaning of a company's data: concepts and rules over the data catalog. Only
+its database tables exist today.
+_Avoid_: knowledge, brain, semantic layer.
+
+**Concept**: One business term in the Ontology, approved by a person.
+_Avoid_: note.
+
+**Proposal**: A change an agent or person suggests, with no effect until a person approves it.
+_Avoid_: draft, suggestion.
 
 ## Agents
 
-The Solution that puts AI to work on a company's context: it asks, analyses, automates and
-writes. Owner: [the vision](/VISION.md).
+The names in this section stay open until the founder's talk on agents.
 
-## App
+**Agent**: An AI that follows instructions and uses tools, with the role of whoever asks.
+_Avoid_: bot, AI.
 
-A program that the Builder, or a person who writes code, makes for a company inside a
-[Project](#project). The Hub stores each [version](#version), and one Worker on Cloudflare runs each
-version. Owner: [apps and the Builder](../knowledge/apps/overview.md).
+**Agent definition** (open): One agent's name, instructions, model, tools and skills.
+_Avoid_: ficha.
+
+**Assistant** (open): The company's conversational agent, not built yet. The screens say "Conexus".
+
+**App Builder** (open): The agent that writes a Project's app.
+_Avoid_: Builder (alone).
+
+**Agent Builder** (open): The agent that builds a company's agents and tools, not built yet.
+
+**Tool**: One thing an agent can call.
+_Avoid_: function, action.
+
+**Skill**: A folder with a `SKILL.md` an agent loads to learn one task.
+
+**Conversation**: One thread between a person and an agent. `thread` is Mastra's storage word.
+_Avoid_: chat, session.
+
+**Sandbox**: The isolated machine where an agent runs code.
+_Avoid_: machine.
+
+**Model account**: A company's or person's credential for a model provider.
+_Avoid_: provider account.
 
 ## Apps
 
-The Solution that turns a company's processes into screens, built by talking to the
-[Builder](#builder). Owner: [the vision](/VISION.md).
+**Project**: The place in a company where one app is built, with its conversations and people.
+_Avoid_: workspace.
 
-## Assistant
+**App**: A program built for a company inside a Project.
 
-The company's conversational agent, which answers with the role of the person who asks. Its door
-to the connectors is built, and no code calls it yet. Owner:
-[live calls through connectors](../knowledge/connectors/live.md).
+**Version**: One build of an app that the server stores.
+_Avoid_: release (that is Conexus's own), deploy.
 
-On screen: "Conexus em Conversas", in the record of data reads.
+**Preview**: The address where the latest version runs before publishing.
+_Avoid_: test app, staging.
 
-## Builder
+**Publish**: To put a version in front of the app's users. A person does it, never Conexus; the
+Builder's `publish` tool reaches only the preview.
+_Avoid_: deploy.
 
-The coding agent that writes a Project's [app](#app). It runs inside the server program on Mastra,
-with one E2B machine for each Project. Owner: [the Builder](../knowledge/apps/builder.md).
+**Dispatcher**: The Cloudflare Worker that routes a browser request to the right app version.
+_Avoid_: edge, gateway.
 
-On screen: "Construir", the Project's entry where a person builds the app.
+## Evaluation (the Lab)
 
-## Central
+**Lab**: Where the operator measures agents against datasets. It has no screen yet and runs from a
+terminal.
 
-The Operations Central: Conexus's own side of the Hub, with the record of client companies. Only
-the [operator](#operator) uses it. Owner: [the Central](../knowledge/platform/central.md).
+**Dataset**: A versioned set of questions with their expected answers.
+_Avoid_: question set, benchmark.
 
-## Company
+**Dataset item**: One question with its expected answer and traps.
+_Avoid_: case.
 
-One client of Conexus, with its people, connections, data and apps. A company never reads another
-company's rows. Owner: [access](../knowledge/access/overview.md).
+**Experiment**: Running the variants over one dataset and comparing them. The evals code says
+"round".
+_Avoid_: round.
 
-On screen: "empresa", as in "Sua empresa".
+**Variant**: One agent configuration measured in an experiment. `arm` in the evals code.
+_Avoid_: arm.
 
-## Connection
+**Scorer**: What grades one answer; a judge is a scorer that uses a model.
 
-A company's link to one of its systems through a [connector](#connector): pasted keys or an
-authorization at the provider, which the Hub seals. Owner:
-[connectors](../knowledge/connectors/overview.md).
+## Code
 
-## Connector
+**Module**: A server folder that owns one product theme, with its routes, tables, tests and
+`index.ts`. Code and documents still say "subject".
+_Avoid_: subject, domain, feature (that is the web app's folder).
 
-The one definition of a system, such as an ERP or a CRM, in the [kit](#kit). The Hub's live calls
-and the copies to the [lake](#lake) both use it. Owner:
-[connectors](../knowledge/connectors/overview.md).
+**Public interface**: What a module's `index.ts` exports. Code and documents still say "door".
+_Avoid_: door.
 
-On screen: "Fontes", in Dados, the place where a company links its systems.
+**Guard**: The check that admits or refuses a request before its handler works. The code says
+"admission" or "door".
+_Avoid_: door, gate.
 
-## Copy
+**API operation**: One route of the API, declared once in the contracts package.
+_Avoid_: endpoint, route (in prose).
 
-A run that reads a connector's tables and writes the rows into the company's [lake](#lake). It
-runs as a task on AWS Fargate, on a clock or by hand. Owner:
-[the lakehouse](../knowledge/lakehouse/overview.md).
+**Scope**: What a database transaction runs as: a company, an invitation or the operator.
 
-On screen: "Bronze", the layer of copied tables.
-
-## Data & Context
-
-The Solution that owns the access contract: every agent and every app reaches a company's data only
-through it. Owner: [the vision](/VISION.md).
-
-On screen: "Dados".
-
-## Dispatcher
-
-The Worker on Cloudflare that receives a browser request for an app and routes it to the right
-[version](#version). Owner:
-[the app contract and the dispatcher](../knowledge/apps/app-contract-and-dispatcher.md).
-
-## Door
-
-The one entry that a caller goes through to reach a subject or a package, which admits the caller
-or refuses it. For example, identity's doors admit a person before a company's data is read. Owner:
-[Conexus from the inside](../knowledge/start/index.md).
-
-## Ficha
-
-The settings of one agent: its name, instructions, tools and model. Owner:
-[the vision](/VISION.md).
-
-## Grant
-
-What a company allows a person, one of the person's groups or the whole company to use of a
-connection or of the lake. A grant only adds. Owner:
-[permissions](../knowledge/access/permissions.md).
-
-## Hub
-
-The part of the server program that owns companies, people, connectors, data and apps, and serves
-the screens where people manage them. Owner: [Conexus from the inside](../knowledge/start/index.md).
-
-## Kit
-
-Two packages: `@conexus/connector-sdk`, the core a connector is written on, and
-`@conexus/connectors`, with one folder for each system. It is the only definition of a
-system, and it can be a layer over open-source code. Owner: [the connector kit](../knowledge/connectors/kit.md).
-
-## Lake
-
-Each company's copy of the systems it connects, kept on AWS as Iceberg tables. The documentation
-also calls it the lakehouse. Owner: [the lakehouse](../knowledge/lakehouse/overview.md).
-
-On screen: "Lake", after the name of a connection; "Lakehouse", the title of the block on a client's page in the Central.
-
-## Live call
-
-A read or a write made through a [connector](#connector) while someone waits, through the Hub's one
-executor. Owner: [live calls through connectors](../knowledge/connectors/live.md).
-
-## Ontology
-
-The meaning of a company's data, on top of the catalog, made of concepts and rules a person
-approves. On `main`, its subject holds only its tables. Owner:
-[the ontology decision](decisions/memory/0064-company-ontology-in-hub-tables-by-approved-proposals.md).
-
-## Operation
-
-One route of the Hub's API, declared once with `defineOperation` in `@conexus/contracts` and read by
-both the screen and the server. Owner: [the Hub's API](../knowledge/platform/hub-api.md).
-
-## Operator
-
-The person the installation marks as its administrator. The operator uses the [Central](#central),
-and is a fact of the installation, not a [role](#role) in a company. Owner: [permissions](../knowledge/access/permissions.md).
-
-## Platform
-
-What comes with every Solution and is not sold alone: identity, companies, Projects, publishing, the
-edge and metering. Owner: [the vision](/VISION.md).
-
-## Preview
-
-The test address where a Project's latest [version](#version) runs before it is published. Owner:
-[apps in the Hub](../knowledge/apps/hub-apps.md).
-
-On screen: "Prévia".
-
-## Project
-
-The place in a company where one [app](#app) is built, with its conversations, its people and the
-connections released to it. Owner: [apps in the Hub](../knowledge/apps/hub-apps.md).
-
-On screen: "Projeto".
-
-## Role
-
-What a member may do in a company: one of `owner`, `admin`, `developer` and `member`. Owner:
-[permissions](../knowledge/access/permissions.md).
-
-On screen: "Papel", with the four roles shown as "Dono", "Administrador", "Desenvolvedor" and
-"Membro".
-
-## Scope
-
-What a database transaction runs as: a company, an invitation or the operator. The scope picks a
-Postgres role, and row policies read its ids. Owner:
-[Conexus from the inside](../knowledge/start/index.md).
-
-## Skill
-
-A folder with a `SKILL.md` file that an agent loads to learn one task, in the
-Agent Skills format. Agents that work on this repository load the skills
-in `.agents/skills/`. Owner: [app authoring](../knowledge/apps/app-authoring.md).
-
-## Solution
-
-One of the three products Conexus sells on the [Platform](#platform):
-[Data & Context](#data--context), [Agents](#agents) and [Apps](#apps). Owner:
-[the vision](/VISION.md).
-
-## Subject
-
-A folder of the server that holds one product theme: its routes, tables, tests and an `index.ts`.
-Owner: [add a subject to the Hub](how-to/add-a-subject.md).
-
-## Version
-
-One build of an [app](#app) that the Hub stores. The Hub sends a version to the
-[Preview](#preview) and publishes it. Owner: [apps in the Hub](../knowledge/apps/hub-apps.md).
-
-On screen: "Versão".
+**Release**: A published version of Conexus itself.

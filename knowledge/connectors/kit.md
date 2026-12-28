@@ -15,23 +15,23 @@ code:
 ## How it works
 
 Each section's piece is in `packages/connector-sdk/src/`. Most pieces name their reference and say
-whether the situation is the same or how Conexus differs. The [kit](../../docs/glossary.md#kit) imports only `zod` and Node. In the
+whether the situation is the same or how Conexus differs. The [kit](../../docs/glossary.md#connecting-systems) imports only `zod` and Node. In the
 server, only `apps/server/src/modules/connectors/` imports it; `.dependency-cruiser-connectors.cjs` also lets in
-the extraction's adapter, tests, the [app](../../docs/glossary.md#app) SDK's types (`calls.ts`) and the recorders, and
+the extraction's adapter, tests, the [app](../../docs/glossary.md#apps) SDK's types (`calls.ts`) and the recorders, and
 `pnpm run deps` holds that wall
 ([0056](../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md)).
 
 The references are the local checkouts at these commits: Nango `c607ff39`, dlt `8fa90a97`, n8n
 `7a384b35`, Airbyte `82db089b`, Mastra with `@mastra/core` 1.83.0. The singer-sdk 0.54.9 is read
-through the [lake](../../docs/glossary.md#lake) studies, not at the source. NK is the Nekt documentation text saved on
+through the [lake](../../docs/glossary.md#data) studies, not at the source. NK is the Nekt documentation text saved on
 2026-11-19, cited by line.
 
 ### The definition
 
-`definition.ts`, `defineConnector`. One [connector](../../docs/glossary.md#connector) in one place:
+`definition.ts`, `defineConnector`. One [connector](../../docs/glossary.md#connecting-systems) in one place:
 id, name, version, its `https` origins, login, account kind, catalog fields, `perProject`,
 `callLimit`, subjects, operations, `readDoor`, `writes`, `tables`, `refusals`, `check`, `numbers`
-and written [skill](../../docs/glossary.md#skill). It throws at import on duplicate ids, subjects with no
+and written [skill](../../docs/glossary.md#agents). It throws at import on duplicate ids, subjects with no
 operation or table, `from` dependencies that are not earlier, checks with dependencies, uncapped
 list reads, reported accounts without OAuth and skills naming their own tools.
 
@@ -41,7 +41,7 @@ including on copy-only reads. `portugueseOf` serves agents, lake writers and tre
 
 Reference: Nango keeps one declarative entry per provider with a `verification` call
 (packages/providers/providers.yaml:5-14); Airbyte's manifest carries a `check`. Here the
-[Hub](../../docs/glossary.md#hub) runs the check live, and the kit checks the definition at load.
+[Hub](../../docs/glossary.md#the-product) runs the check live, and the kit checks the definition at load.
 
 ### The operation
 
@@ -71,11 +71,11 @@ failure (`REFUSED`, `AUTH_REFUSED`, `TOKEN_EXPIRED`, `UNREADABLE`, `BUSY`), each
 ### The request
 
 `request.ts`, `toRequest`. The one place a URL is built: a declared origin (or `token.origin`), no redirect, and a
-path with `..`, `@` or `\` refused. Nango builds the URL from the [connection](../../docs/glossary.md#connection)'s base
+path with `..`, `@` or `\` refused. Nango builds the URL from the [connection](../../docs/glossary.md#connecting-systems)'s base
 (packages/shared/lib/services/proxy/utils.ts:440-490) and follows redirects up to a policy's
 `maxRedirects` (packages/shared/lib/utils/http.ts:18, :67;
 packages/shared/lib/services/proxy/outbound-policy.ts:146). Different situation: the
-credential travels on a [live call](../../docs/glossary.md#live-call), so the kit is stricter (S36). Only a double overrides the origin.
+credential travels on a [live call](../../docs/glossary.md#connecting-systems), so the kit is stricter (S36). Only a double overrides the origin.
 
 ### The answer shape
 
@@ -84,7 +84,7 @@ credential travels on a [live call](../../docs/glossary.md#live-call), so the ki
 
 ### The login by pasted fields
 
-`auth.ts`, `clientCredentials`. The [company](../../docs/glossary.md#company) pastes its keys; the kit builds the token request,
+`auth.ts`, `clientCredentials`. The [company](../../docs/glossary.md#people-and-access) pastes its keys; the kit builds the token request,
 reads the token and declares the logout. Nango's `TWO_STEP` with a `client_credentials` grant is the
 same situation (packages/providers/providers.yaml:143-149). The logout, with `ended` for a 200 that
 refuses inside, is in no reference: it comes from the Sankhya, whose session hangs when a token
@@ -109,7 +109,7 @@ from one file the founder holds ([0057](../../docs/decisions/connectors/0057-con
 ### The credential class
 
 `credential-class.ts`, `SHAREABLE` or `EXCLUSIVE`, required on every login. It says whether a second
-session kills the first, which is what decides who renews in the [copy](../../docs/glossary.md#copy) task
+session kills the first, which is what decides who renews in the [copy](../../docs/glossary.md#data) task
 ([0077](../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md));
 today an exclusive connector is not copied. No reference declares it: Nango serializes refreshes with a lock per connection
 (packages/shared/lib/services/connections/credentials/refresh.ts:445-457), and Airbyte stores the
@@ -140,7 +140,7 @@ skill must say it (Mercado Livre's does).
 
 ### The generated skill
 
-`skill.ts`, `readSkill`, `connectorSkill`. The agent [doors](../../docs/glossary.md#door) give the written frontmatter, then a part generated from the definition and the connection's copied tables, then the written body; nothing on `main` calls those doors. Neither part names a tool. The generated part lists no operations; HubSpot's written body does. Nekt states the
+`skill.ts`, `readSkill`, `connectorSkill`. The agent [doors](../../docs/glossary.md#code) give the written frontmatter, then a part generated from the definition and the connection's copied tables, then the written body; nothing on `main` calls those doors. Neither part names a tool. The generated part lists no operations; HubSpot's written body does. Nekt states the
 rule: live tool names "can change, so an agent should resolve them at run time rather than
 hardcoding them into a skill" (NK:12598-12600). Mastra's `ToolSearchProcessor` gives the agent
 `search_tools` and `load_tool` (packages/core/src/processors/processors/tool-search.ts:171). Same
