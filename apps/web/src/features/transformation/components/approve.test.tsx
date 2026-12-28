@@ -65,7 +65,7 @@ test('Aprovar abre o cartão com o SQL, as tabelas que ele lê e o que acontece 
   expect(card.getByText('Tabelas que o SQL lê')).toBeTruthy()
   expect(card.getByText('Bronze › sankhya__notas')).toBeTruthy()
   expect(
-    card.getByText('A rodada seguinte passa a gravar esta tabela com este SQL. Nada roda agora.'),
+    card.getByText('A execução seguinte passa a gravar esta tabela com este SQL. Nada roda agora.'),
   ).toBeTruthy()
 })
 

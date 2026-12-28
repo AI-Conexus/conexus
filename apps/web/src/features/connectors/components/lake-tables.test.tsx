@@ -24,7 +24,7 @@ test('a seção: as tabelas copiadas com o nome fixo, o intervalo, a última rod
   expect(view.getByText('sankhya__tgfcab')).toBeTruthy()
   expect(view.getAllByText('Em dia')).toHaveLength(2)
   expect(view.getByRole('combobox', { name: 'Intervalo' }).textContent).toContain('24 h')
-  expect(view.getByText(/^Última rodada /)).toBeTruthy()
+  expect(view.getByText(/^Última execução /)).toBeTruthy()
   expect(view.getByRole('button', { name: 'Rodar agora' })).toBeTruthy()
   expect(view.getByRole('button', { name: 'Salvar' }).hasAttribute('disabled')).toBe(true)
   expect(view.queryByText('Parceiros')).toBeNull()
@@ -198,7 +198,7 @@ test('a seção: a rodada aberta no Hub aparece como Rodando…, e a recusa por 
   )
   expect(
     await within(section).findByText(
-      'A ligação está copiando agora. Desmarque quando a rodada terminar.',
+      'A ligação está copiando agora. Desmarque quando a execução terminar.',
     ),
   ).toBeTruthy()
 })

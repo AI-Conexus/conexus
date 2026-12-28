@@ -99,7 +99,7 @@ test('pé da grade: total, mostrando, frescor, escrita e a célula escolhida', a
   })
   const page = await main()
   expect(await page.findByText(/128\.402 linhas · mostrando 3/)).toBeTruthy()
-  expect(page.getAllByText(/Retida na última rodada/).length).toBeGreaterThan(0)
+  expect(page.getAllByText(/Retida na última execução/).length).toBeGreaterThan(0)
   expect(page.getByRole('link', { name: /Ver mais em Consultas/ })).toBeTruthy()
   const [first] = await page.findAllByRole('gridcell', { name: 'pix' })
   if (first === undefined) throw new Error('the grid has no pix cell')
@@ -122,7 +122,7 @@ test('abas: as seis, a aba no endereço, Execuções, Linhagem e Permissões da 
   }
   fireEvent.click(page.getByRole('tab', { name: 'Execuções' }))
   await waitFor(() => expect(history.location.search).toContain('tab=runs'))
-  expect(await page.findByText(/Retida na última rodada/)).toBeTruthy()
+  expect(await page.findByText(/Retida na última execução/)).toBeTruthy()
   fireEvent.click(page.getByRole('tab', { name: 'Linhagem' }))
   expect(await page.findByText('De onde vem')).toBeTruthy()
   expect(page.getByText('Lida por')).toBeTruthy()

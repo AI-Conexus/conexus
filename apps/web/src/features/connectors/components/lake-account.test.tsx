@@ -107,7 +107,7 @@ test('a tabela copiada diz o que mudou no cabeçalho e quantas ficam de fora', a
   const view = within(await section())
   expect(
     view.getByText(
-      /^As colunas mudaram na rodada de .+\. Entraram: valor\. Saíram: preco\. Elas ficam vazias nas linhas novas\.$/,
+      /^As colunas mudaram na execução de .+\. Entraram: valor\. Saíram: preco\. Elas ficam vazias nas linhas novas\.$/,
     ),
   ).toBeTruthy()
   expect(view.getByText(/^3 colunas depois de um título vazio/)).toBeTruthy()

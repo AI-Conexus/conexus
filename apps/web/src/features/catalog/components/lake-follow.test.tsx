@@ -34,7 +34,7 @@ test('Rodadas da tabela: a rodada aberta é seguida e a linha passa a Completa q
   await screen.findByRole('tab', { name: 'Linhas' })
   const main = within(screen.getByRole('main'))
   fireEvent.click(main.getByRole('tab', { name: 'Execuções' }))
-  const table = await main.findByRole('table', { name: 'Rodadas da tabela' })
+  const table = await main.findByRole('table', { name: 'Execuções da tabela' })
   expect(within(table).getByText('Rodando…')).toBeTruthy()
   held.runs = { [TABLE.id]: [lakeRun()] }
   await tick()
@@ -109,7 +109,7 @@ test('Rodadas da tabela em dia: a rodada que a lista de Dados vê aparece na aba
   await screen.findByRole('tab', { name: 'Linhas' })
   const main = within(screen.getByRole('main'))
   fireEvent.click(main.getByRole('tab', { name: 'Execuções' }))
-  const table = await main.findByRole('table', { name: 'Rodadas da tabela' })
+  const table = await main.findByRole('table', { name: 'Execuções da tabela' })
   held.tables = [lakeTable({ lastRun: lakeRun(OPEN), next: null })]
   held.runs = { [TABLE.id]: [lakeRun(OPEN)] }
   await vi.advanceTimersByTimeAsync(MINUTE + 11_000)

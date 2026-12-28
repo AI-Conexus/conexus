@@ -49,7 +49,7 @@ test('a rodada que falhou diz o motivo pelo código e a linha do SQL, e a tabela
   openInFolder(notas({ lastRun: failed('COLUMN_NOT_FOUND', 3) }))
   const page = await main()
   expect(
-    await page.findByText('A última rodada falhou: coluna que não existe, na linha 3'),
+    await page.findByText('A última execução falhou: coluna que não existe, na linha 3'),
   ).toBeTruthy()
   expect(page.queryByText(/linhas · tratada/)).toBeNull()
 })
@@ -58,7 +58,7 @@ test('um código que a tela não conhece diz que o Athena recusou o SQL, com o c
   openInFolder(notas({ lastRun: failed('TABLE_NOT_FOUND', 7) }))
   expect(
     await (await main()).findByText(
-      'A última rodada falhou: o Athena recusou o SQL (TABLE_NOT_FOUND), na linha 7',
+      'A última execução falhou: o Athena recusou o SQL (TABLE_NOT_FOUND), na linha 7',
     ),
   ).toBeTruthy()
 })
@@ -66,7 +66,7 @@ test('um código que a tela não conhece diz que o Athena recusou o SQL, com o c
 test('sem linha no resultado, o motivo não leva a linha', async () => {
   openInFolder(notas({ lastRun: failed('TREAT_ENGINE_FAILED', null) }))
   expect(
-    await (await main()).findByText('A última rodada falhou: o motor de tratamento falhou'),
+    await (await main()).findByText('A última execução falhou: o motor de tratamento falhou'),
   ).toBeTruthy()
 })
 
@@ -81,7 +81,7 @@ test('uma rodada que não terminou mostra o motivo dela em Tratamentos', async (
     },
   })
   const alert = await (await main()).findByRole('alert')
-  expect(alert.textContent).toBe('A última rodada não terminou: a rodada não conseguiu começar')
+  expect(alert.textContent).toBe('A última execução não terminou: a execução não conseguiu começar')
 })
 
 test('a Linhagem lista a tabela copiada, com o link para ela', async () => {
@@ -220,6 +220,6 @@ test('na lista de Ouro, o modelo ligado cuja última rodada falhou diz o motivo'
   })
   const page = await main()
   expect(
-    await page.findByText(/A última rodada falhou: coluna que não existe, na linha 3$/),
+    await page.findByText(/A última execução falhou: coluna que não existe, na linha 3$/),
   ).toBeTruthy()
 })

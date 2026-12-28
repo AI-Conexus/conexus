@@ -142,10 +142,10 @@ const TREATED_RUNS: readonly [string, Record<string, unknown>, string | RegExp, 
   [
     'HELD',
     { status: 'HELD', tests: [], at: AT },
-    /^Retida na última rodada · segue a versão das \d/,
+    /^Retida na última execução · segue a versão das \d/,
     null,
   ],
-  ['SKIPPED', { status: 'SKIPPED', at: AT }, 'Não rodou na última rodada', null],
+  ['SKIPPED', { status: 'SKIPPED', at: AT }, 'Não rodou na última execução', null],
 ]
 
 test.each(TREATED_RUNS)(

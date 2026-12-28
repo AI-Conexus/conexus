@@ -23,7 +23,7 @@ async function askToStop(main: ReturnType<typeof within>) {
   const button = await main.findByRole('button', { name: 'Parar' })
   button.focus()
   fireEvent.click(button)
-  return within(await screen.findByRole('alertdialog', { name: 'Parar a rodada de tratamento?' }))
+  return within(await screen.findByRole('alertdialog', { name: 'Parar a execução de tratamento?' }))
 }
 
 test('sem rodada aberta não há Parar', async () => {
