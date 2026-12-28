@@ -1,0 +1,23 @@
+{
+  "title": "Lab",
+  "empty": "Nenhuma comparação ainda.",
+  "comparisons": "Comparações",
+  "comparisonTitle": "Comparação",
+  "runningTitle": "Comparação em andamento",
+  "running": "Rodando: {{answered}} de {{total}} respostas.",
+  "mayLeave": "Você pode sair da tela e voltar.",
+  "finished.counts": "Atual: {{current}} de {{currentTotal}} certas. Nova: {{draft}} de {{draftTotal}}.",
+  "finished.countsShort": "Atual: {{current}} de {{currentTotal}}. Nova: {{draft}} de {{draftTotal}}.",
+  "finished.better": "A nova é melhor.",
+  "finished.worse": "A nova é pior.",
+  "finished.luckier": "A nova acertou mais, mas pode ser sorte. Rode mais perguntas para ter certeza.",
+  "finished.luck": "Pode ser sorte. Rode mais perguntas para ter certeza.",
+  "leftOut_one": "{{count}} pergunta ficou fora por erro do fornecedor.",
+  "leftOut_other": "{{count}} perguntas ficaram fora por erro do fornecedor.",
+  "invalid": "Sem veredito: erros do fornecedor demais ({{errors}} de {{questions}}). Rode de novo.",
+  "invalidWhy": "Mais de 5% em uma das versões.",
+  "stoppedAtMaximum": "Parou no máximo de {{maximum}} com {{answered}} de {{total}} respostas. Sem veredito.",
+  "interrupted": "O servidor reiniciou no meio. Sem veredito. Rode de novo.",
+  "goldMismatch": "Não rodou, nada foi gasto: o gabarito não confere com os dados.",
+  "runFailed": "A comparação falhou. Sem veredito."
+}

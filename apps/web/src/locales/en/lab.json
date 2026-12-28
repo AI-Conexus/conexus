@@ -1,0 +1,23 @@
+{
+  "title": "Lab",
+  "empty": "No comparison yet.",
+  "comparisons": "Comparisons",
+  "comparisonTitle": "Comparison",
+  "runningTitle": "Comparison in progress",
+  "running": "Running: {{answered}} of {{total}} answers.",
+  "mayLeave": "You may leave this screen and come back.",
+  "finished.counts": "Current: {{current}} of {{currentTotal}} right. New: {{draft}} of {{draftTotal}}.",
+  "finished.countsShort": "Current: {{current}} of {{currentTotal}}. New: {{draft}} of {{draftTotal}}.",
+  "finished.better": "The new one is better.",
+  "finished.worse": "The new one is worse.",
+  "finished.luckier": "The new one got more right, but it may be luck. Run more questions to be sure.",
+  "finished.luck": "It may be luck. Run more questions to be sure.",
+  "leftOut_one": "{{count}} question was left out by a provider error.",
+  "leftOut_other": "{{count}} questions were left out by a provider error.",
+  "invalid": "No verdict: too many provider errors ({{errors}} of {{questions}}). Run it again.",
+  "invalidWhy": "More than 5% in one of the versions.",
+  "stoppedAtMaximum": "Stopped at the {{maximum}} maximum with {{answered}} of {{total}} answers. No verdict.",
+  "interrupted": "The server restarted midway. No verdict. Run it again.",
+  "goldMismatch": "Did not run, nothing was spent: the answer key does not match the data.",
+  "runFailed": "The comparison failed. No verdict."
+}

@@ -1,0 +1,164 @@
+import type { LabComparison, LabPair, LabScore } from '@conexus/contracts'
+import { getLabComparison } from '@conexus/contracts'
+import { createMemoryHistory } from '@tanstack/react-router'
+import { render, within } from '@testing-library/react'
+import { HttpResponse, http } from 'msw'
+import { expect, test } from 'vitest'
+import {
+  centralHub,
+  homeHub,
+  hubServer,
+  NO_COMPANIES,
+  pageMain,
+  refusal,
+} from '../../../lib/test-hub.tsx'
+import { Conexus, createConexus } from '../../../main.tsx'
+
+const server = hubServer()
+
+const FIRST = '11111111-1111-4111-8111-111111111111'
+const SECOND = '22222222-2222-4222-8222-222222222222'
+
+function open(path: string) {
+  const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
+  render(<Conexus conexus={conexus} />)
+  return conexus.router
+}
+
+const sheet = async () => within(await pageMain())
+
+function score(correct: number, answered: number, over: Partial<LabScore> = {}): LabScore {
+  return {
+    ...{ correct, answered, notAttempted: 0, providerErrors: 0, harnessErrors: 0 },
+    ...{ costUsd: null, wrong: [] },
+    ...over,
+  }
+}
+
+function pair(verdict: LabPair['verdict'], meanDiff: number): LabPair {
+  return {
+    ...{ pairs: 40, meanDiff, se: 0.05, seClustered: 0.05, ci95: { low: 0, high: 0.4 } },
+    ...{ mcnemar: { onlyArm: 9, onlyBaseline: 0, p: 0.01 }, verdict },
+  }
+}
+
+const finished = (
+  current: LabScore,
+  draft: LabScore,
+  verdict: LabPair['verdict'],
+): LabComparison => ({
+  ...{ state: 'finished', baseline: current, candidate: draft, decision: null },
+  pair: pair(verdict, (draft.correct - current.correct) / current.answered),
+})
+
+/** The Hub with these comparisons, newest first; each read answers its own. */
+function labHub(comparisons: Record<string, LabComparison>) {
+  return [
+    http.get('*/api/lab/mastra/experiments', () =>
+      HttpResponse.json({
+        experiments: Object.keys(comparisons).map((comparisonId) => ({
+          id: `${comparisonId}.current`,
+          comparisonId,
+          variantId: 'current',
+          createdAt: '2026-12-28T12:00:00.000Z',
+        })),
+        pagination: { total: Object.keys(comparisons).length, page: 0, perPage: 100, hasMore: false },
+      }),
+    ),
+    http.get('*/api/lab/comparisons/:comparisonId', ({ params }) => {
+      const found = comparisons[String(params.comparisonId)]
+      return found ? HttpResponse.json(getLabComparison.success.body.parse(found)) : refusal('NOT_FOUND')
+    }),
+    ...centralHub([]),
+  ]
+}
+
+test('sem rodada: "Nenhuma comparação ainda."', async () => {
+  server.use(...labHub({}))
+  open('/operations/lab')
+  const page = await sheet()
+  expect(await page.findByText('Nenhuma comparação ainda.')).toBeTruthy()
+})
+
+test('a lista diz o que cada comparação deu, e abre a comparação', async () => {
+  server.use(
+    ...labHub({
+      [FIRST]: finished(score(26, 40), score(35, 40), 'distinguished'),
+      [SECOND]: { state: 'running', answered: 23, total: 80 },
+    }),
+  )
+  const router = open('/operations/lab')
+  const page = await sheet()
+  expect(
+    await page.findByText('Atual: 26 de 40 certas. Nova: 35 de 40. A nova é melhor.'),
+  ).toBeTruthy()
+  expect(await page.findByText('Rodando: 23 de 80 respostas.')).toBeTruthy()
+  ;(await page.findByRole('link', { name: /Rodando/ })).click()
+  expect(await page.findByText('Você pode sair da tela e voltar.')).toBeTruthy()
+  expect(router.state.location.pathname).toBe(`/operations/lab/${SECOND}`)
+})
+
+const SENTENCES: ReadonlyArray<readonly [string, LabComparison, string]> = [
+  ['pior', finished(score(35, 40), score(26, 40), 'distinguished'), 'Atual: 35 de 40 certas. Nova: 26 de 40. A nova é pior.'],
+  [
+    'pode ser sorte',
+    finished(score(15, 20), score(18, 20), 'not_distinguished'),
+    'Atual: 15 de 20. Nova: 18 de 20. A nova acertou mais, mas pode ser sorte. Rode mais perguntas para ter certeza.',
+  ],
+  [
+    'pode ser sorte sem a nova acertar mais',
+    finished(score(18, 20), score(15, 20), 'not_distinguished'),
+    'Atual: 18 de 20. Nova: 15 de 20. Pode ser sorte. Rode mais perguntas para ter certeza.',
+  ],
+  [
+    'uma pergunta fora por erro do fornecedor',
+    finished(score(30, 39, { providerErrors: 1 }), score(36, 39), 'distinguished'),
+    '1 pergunta ficou fora por erro do fornecedor.',
+  ],
+  ['erros demais', { state: 'invalid', providerErrors: 3, questions: 40 }, 'Sem veredito: erros do fornecedor demais (3 de 40). Rode de novo.'],
+  ['parou no máximo', { state: 'stopped', why: 'maximum', answered: 61, total: 80 }, 'Parou no máximo de US$ 15 com 61 de 80 respostas. Sem veredito.'],
+  ['interrompida', { state: 'stopped', why: 'interrupted', answered: 27, total: 80 }, 'O servidor reiniciou no meio. Sem veredito. Rode de novo.'],
+  ['gabarito', { state: 'failed', code: 'GOLD_MISMATCH' }, 'Não rodou, nada foi gasto: o gabarito não confere com os dados.'],
+  ['falhou', { state: 'failed', code: 'RUN_FAILED' }, 'A comparação falhou. Sem veredito.'],
+]
+
+test.each(SENTENCES)('uma comparação, %s', async (_name, comparison, sentence) => {
+  server.use(...labHub({ [FIRST]: comparison }))
+  open(`/operations/lab/${FIRST}`)
+  const page = await sheet()
+  expect(await page.findByText(sentence)).toBeTruthy()
+})
+
+test('uma comparação que não existe é não encontrada', async () => {
+  server.use(...labHub({}))
+  open(`/operations/lab/${FIRST}`)
+  const page = await sheet()
+  expect(await page.findByRole('heading', { name: 'Não encontramos o que você procurou.' })).toBeTruthy()
+})
+
+test('a lista que falha mostra a falha, nunca "Nenhuma comparação ainda."', async () => {
+  server.use(
+    http.get('*/api/lab/mastra/experiments', () => refusal('DATABASE_UNAVAILABLE')),
+    ...labHub({}),
+  )
+  open('/operations/lab')
+  const page = await sheet()
+  expect(await page.findByRole('alert')).toBeTruthy()
+  expect(page.queryByText('Nenhuma comparação ainda.')).toBeNull()
+})
+
+test('sem o papel de operador, o Lab não é encontrado e nada é pedido', async () => {
+  let asked = 0
+  const count = () => {
+    asked += 1
+    return HttpResponse.json({})
+  }
+  server.use(
+    http.get('*/api/lab/mastra/experiments', count),
+    ...homeHub({ signedIn: true }, NO_COMPANIES),
+  )
+  open('/operations/lab')
+  const page = await sheet()
+  expect(await page.findByRole('heading', { name: 'Não encontramos o que você procurou.' })).toBeTruthy()
+  expect(asked).toBe(0)
+})
