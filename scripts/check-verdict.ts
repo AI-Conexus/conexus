@@ -78,9 +78,13 @@ function main(): void {
   })
     .split('\n')
     .filter(Boolean)
-  if (changed.every(isLow)) return console.log('check-verdict: low risk, no verdict required')
+  if (changed.every(isLow)) {
+    console.log('check-verdict: low risk, no verdict required')
+    return
+  }
   if (changed.join() === 'releases/note.md') {
-    return console.log('check-verdict: a release note alone, no verdict required')
+    console.log('check-verdict: a release note alone, no verdict required')
+    return
   }
 
   const head =

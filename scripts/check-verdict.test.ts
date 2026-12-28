@@ -3,15 +3,17 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { LOW_WEB_FEATURES } from './check-verdict.ts'
-import { branch, type Fixture, runScript } from './github-lab.ts'
+import type { Fixture } from './github-lab.ts'
+import { branch, runScript } from './github-lab.ts'
 
 const SCRIPT = resolve(import.meta.dirname, 'check-verdict.ts')
 const HEAD = 'a'.repeat(40)
 const OLD = 'b'.repeat(40)
 const full = branch(['apps/server/src/main.ts'])
 
-const verdict = (head: string, words = 'approve: it holds.') =>
-  `Rodada 1 de 3. Reviewed: \`${head}\`.\nO que foi pedido: atendido.\n\n## Verdict\n${words}\n`
+function verdict(head: string, words = 'approve: it holds.'): string {
+  return `Rodada 1 de 3. Reviewed: \`${head}\`.\nO que foi pedido: atendido.\n\n## Verdict\n${words}\n`
+}
 
 function run(comments: Fixture['comments'], dir = full, env: Record<string, string> = {}) {
   return runScript(

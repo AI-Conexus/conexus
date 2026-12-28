@@ -1,5 +1,5 @@
-// What the two delivery gates that read GitHub share. Both run without installing dependencies, so
-// they import nothing but Node and this folder.
+// What the two delivery gates that read GitHub share.
+import { z } from 'zod'
 import { runCommand } from './command.ts'
 
 export function gh(...args: string[]): string {
@@ -15,7 +15,8 @@ export function repository(): string {
   return name
 }
 
-export type Comment = { login: string; body: string }
+const Comment = z.object({ login: z.string(), body: z.string() })
+type Comment = z.infer<typeof Comment>
 
 /** The comments of an issue or a pull request, oldest first. */
 export function commentsOf(number: string): Comment[] {
@@ -28,7 +29,7 @@ export function commentsOf(number: string): Comment[] {
   )
     .split('\n')
     .filter(Boolean)
-    .map((line) => JSON.parse(line))
+    .map((line) => Comment.parse(JSON.parse(line)))
 }
 
 /** Only an account with write access counts: anyone may comment on a public repository. */

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
-import { type Fixture, runScript } from './github-lab.ts'
+import type { Fixture } from './github-lab.ts'
+import { runScript } from './github-lab.ts'
 
 const SCRIPT = resolve(import.meta.dirname, 'check-card-proof.ts')
 const PROOF = 'Proof passed: version `v0.24.138-1413-g091600f98`, https://teste.conexus.fun'

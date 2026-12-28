@@ -12,22 +12,26 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { z } from 'zod'
 import { folder } from './github-lab.ts'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const HOOK = join(ROOT, '.githooks/pre-push')
+const Manifest = z.object({ scripts: z.record(z.string(), z.string()) })
 
 /** A clone-like repository with this one's hook, Biome settings and packages. */
 function pushed(source: string) {
   const dir = folder()
-  const env = { ...process.env, GIT_CONFIG_COUNT: '0' }
+  // A clean repository: no hooks or settings handed down by whoever runs this test.
+  const env: NodeJS.ProcessEnv = { ...process.env, GIT_CONFIG_COUNT: '0' }
   delete env.GIT_CONFIG_PARAMETERS
-  const git = (...args: string[]) =>
+  function git(...args: string[]): void {
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
       cwd: dir,
       env,
       timeout: 120_000,
     })
+  }
   symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'))
   mkdirSync(join(dir, 'scripts'))
   copyFileSync(join(ROOT, 'biome.json'), join(dir, 'biome.json'))
@@ -59,6 +63,7 @@ test('o pre-push passa um arquivo mudado sem erro de lint', () => {
 
 test('o hook é executável e o `prepare` aponta o git para a pasta dele', () => {
   assert.ok(statSync(HOOK).mode & 0o111)
-  const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+  const manifest = readFileSync(join(ROOT, 'package.json'), 'utf8')
+  const { scripts } = Manifest.parse(JSON.parse(manifest))
   assert.equal(scripts.prepare, 'git config core.hooksPath .githooks || true')
 })

@@ -32,9 +32,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: ./.github/actions/install
         with:
-          node-version-file: .nvmrc
+          ignore-scripts: 'true'
       - name: The method changes only in a documents-only pull request with the founder's word
         if: github.event_name != 'push'
         env:

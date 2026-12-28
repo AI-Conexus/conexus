@@ -5,6 +5,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after } from 'node:test'
+import { z } from 'zod'
 
 export type Fixture = {
   comments?: [login: string, body: string][]
@@ -42,11 +43,12 @@ export function folder(): string {
 /** A repository whose branch `topic` changes `files` since `main`. */
 export function branch(files: string[]): string {
   const dir = folder()
-  const git = (...args: string[]) =>
+  function git(...args: string[]): void {
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
       cwd: dir,
       timeout: 120_000,
     })
+  }
   git('init', '-q', '-b', 'main')
   git('commit', '-q', '-m', 'base', '--allow-empty')
   git('checkout', '-q', '-b', 'topic')
@@ -86,9 +88,9 @@ export function runScript(
       LAB_FIXTURE: join(dir, 'fixture.json'),
     },
   })
-  const calls: string[][] = readFileSync(log, 'utf8')
+  const calls = readFileSync(log, 'utf8')
     .split('\n')
     .filter(Boolean)
-    .map((line) => JSON.parse(line))
+    .map((line) => z.array(z.string()).parse(JSON.parse(line)))
   return { status: run.status, stdout: run.stdout, stderr: run.stderr, calls }
 }

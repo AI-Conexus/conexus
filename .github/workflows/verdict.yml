@@ -2,10 +2,8 @@ name: Verdict
 
 # A verdict is a comment, and a comment starts no `pull_request` run: this runs the head's `processo`
 # again, so the required check reads the new verdict (scripts/check-verdict.ts).
-# Safe under zizmor's warning: no checkout, no code from the pull request, and the only input from the
-# event is a number.
 on:
-  issue_comment: # zizmor: ignore[dangerous-triggers]
+  issue_comment: # zizmor: ignore[dangerous-triggers] no checkout, and the event gives only a number
     types: [created, edited, deleted]
 
 permissions: {}
