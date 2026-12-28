@@ -590,7 +590,8 @@ The lit ipê carries its own gloss: a light line inside its top, a darker one in
 warm 1px ring, and under the mouse it brightens and casts a short warm glow.
 
 **Motion.** This section is the one owner of how the Hub moves (V26). The Hub is a work surface,
-and motion is there to make it clearer, not to decorate it. It does three things and no other:
+and motion is there to make it clearer, not to decorate it. Outside the two exceptions below, the
+entry screens and the Lab, it does three things and no other:
 
 1. **Confirms** that a person reached and worked a piece: the colour that changes under the mouse,
    the button that gives, the switch that turns, the box that ticks.
@@ -627,7 +628,7 @@ its own. Two still write a number: the message scroller's button and the memory 
 
 The same file names the two movements that pieces share: `button-motion` (the press and the mouse
 on a button) and `popup-motion` (a popup entering and leaving). The two springs are CSS `linear()`
-curves, and there is no animation library.
+curves. There is one animation library, `motion`, and only the Lab's pieces import it.
 
 What moves, and how:
 
@@ -679,6 +680,28 @@ and the focus halo shows at once. The title is `heading`, the wordmark 26px (24p
 the buttons are as wide as the column. Under reduced motion, and on the sign-in of a session that
 ended, the art is drawn once and nothing moves. With no video card a ready picture stands in for it,
 and with no picture the form stands alone.
+
+**The Lab.** The Central's Lab is the other exception (founder, 2026-12-28, who approved its
+prototype with its pieces and their motion). Its pieces move as the table says, and only they: a
+name below is not for any other screen. Where a row contradicts a rule above, the row holds: blocks
+and rows enter in sequence, a fold animates its height, the mouse lifts a cell and a result counts
+up. The rest holds. A loop runs only while the server says the comparison runs, a bar grows by
+`scale` and never by `width`, an error never moves, and focus never moves. The Lab writes each name
+once, in one file of its feature.
+
+| Name | What moves | Time and curve | Under reduced motion |
+| --- | --- | --- | --- |
+| `lab-rise` | a section or card of the Lab entering: opacity and 10px up | 280ms, `ease-enter` | there at once |
+| `lab-stagger` | the list's rows (8px up) and the empty state's two sheets (24px from each side, their lines growing), one after another | 50ms between rows, 80ms between lines, spring 420/36 for the sheets | all there at once |
+| `lab-spring` | the two answers of an opened question (18px from each side), the mark of the chosen trace row sliding to the next, the span's detail (12px from the right), the timeline's bar under the mouse (1.45 times as tall) and its tooltip (from 96%) | spring, stiffness 420, damping 36 | in place at once |
+| `lab-verdict` | the verdict entering (from 96%) and its icon turning into place; the decided card and its icon the same way | spring, stiffness 300, damping 14 | still |
+| `lab-mark` | a right or wrong mark appearing, from nothing to its size | spring, stiffness 600, damping 18 | still |
+| `lab-grow` | a bar of score, cost or cost against the maximum filling once | spring, stiffness 120, damping 22; in the confirmation, 480ms `ease-enter` | full at once |
+| `lab-count` | a score or a cost counting up to its value | 700ms, `ease-enter` | the value at once |
+| `lab-open` | a wrong answer, the reason of a decision, a trace branch and a span's detail unfolding by height and opacity; their chevrons turning | 260ms, `ease-enter`; the chevron 200ms | open at once |
+| `lab-run` | while the comparison runs: the current question's cell pulses to 108% and a light crosses it and the step under way; a ring leaves the step's icon and the list row's dot; the cost arc advances; the question shown changes by 14px up; the answer appears as it is typed | pulse and light 800ms, ring 900ms (the row's 1.4s), arc 120ms linear, question 180ms | no loop: the current cell keeps a 2px ring, texts change at once and the answer is whole |
+| `lab-replay` | on opening a trace, its bars grow behind a playhead, once; "Repassar" and "Tocar" run it again | 3.2s in the tree, 3.6s in the timeline, linear | the whole trace at once |
+| `lab-lift` | an answered question's cell rising 3px under the mouse, and a row's chevron moving 2px | spring 420/36 | no movement; colour and shadow still answer |
 
 Under `prefers-reduced-motion` nothing animates, not even a fade: every duration is zero and every
 loop stops, with the final state readable. What confirms an action stays visible without motion:
