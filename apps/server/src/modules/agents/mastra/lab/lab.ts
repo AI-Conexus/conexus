@@ -21,6 +21,7 @@ import { mountMastra } from '../mount.ts'
 import { observabilityOf } from '../observability.ts'
 import { labModels } from './agent.ts'
 import { createComparisons } from './comparisons.ts'
+import { createDecide } from './decide.ts'
 import type { CompanyDataOf } from './lake-port.ts'
 import type { LabJudgeRecord } from './questions.ts'
 import { labJudgeRecord, seedQuestions } from './questions.ts'
@@ -102,6 +103,7 @@ export function createLab(deps: Deps) {
       ),
     judgeRecord: deps.labJudgeRecord ?? labJudgeRecord,
   })
+  const decide = createDecide(mastra, comparisons, deps.log)
   function operations(api: FastifyInstance): void {
     serve(api, estimateLabComparison, async ({ person, body }) => {
       await admit(deps, person.id)
@@ -119,7 +121,7 @@ export function createLab(deps: Deps) {
     serve(api, decideLabComparison, async ({ person, params, body }) => {
       await admit(deps, person.id)
       const made = { ...body, by: person.name }
-      return answer(await comparisons.decide(params.comparisonId, made))
+      return answer(await decide(params.comparisonId, made))
     })
   }
   return Object.freeze({

@@ -1,11 +1,5 @@
 import { createHash } from 'node:crypto'
-import type {
-  LabComparison,
-  LabDatasetId,
-  LabDecision,
-  LabEstimate,
-  LabFailureCode,
-} from '@conexus/contracts'
+import type { LabDatasetId, LabEstimate, LabFailureCode } from '@conexus/contracts'
 import { LabComparisonId } from '@conexus/contracts'
 import { databaseFailure } from '../../../../infra/database/database.ts'
 import { Failure, logFailure } from '../../../../infra/failure.ts'
@@ -15,11 +9,8 @@ import { runComparison } from './job.ts'
 import type { Asked, Ready } from './preflight.ts'
 import { preflight } from './preflight.ts'
 import { labQuestions } from './questions.ts'
-import { readComparison } from './read.ts'
 
 export type ComparisonDeps = JobDeps
-
-type Made = Pick<LabDecision, 'kind' | 'reason' | 'by'>
 
 type Job = { id: LabComparisonId; fingerprint: string; ready: Promise<Ready> }
 
@@ -70,19 +61,7 @@ export function createComparisons(deps: ComparisonDeps) {
     return held || failures.has(id) ? Promise.resolve() : null
   }
 
-  let lastDecision: Promise<unknown> = Promise.resolve()
-
-  async function mark(id: LabComparisonId, made: Made): Promise<LabComparison> {
-    const held = await readComparison(deps.mastra, comparisons, id)
-    if (held.state !== 'finished') throw new Failure('LAB_NOT_FINISHED')
-    if (held.decision) throw new Failure('LAB_ALREADY_DECIDED')
-    const decision = { ...made, at: new Date().toISOString() }
-    await writeMetadata(deps.mastra, (await labQuestions()).id, id, { decision })
-    deps.log.info({ comparisonId: id, kind: made.kind }, 'LAB_DECISION')
-    return readComparison(deps.mastra, comparisons, id)
-  }
-
-  const comparisons = {
+  return {
     failures,
     running: (): LabComparisonId | undefined => running?.id,
     async estimate(asked: Asked): Promise<LabEstimate> {
@@ -115,14 +94,7 @@ export function createComparisons(deps: ComparisonDeps) {
         })
       return id
     },
-    /** The mark is final. Decisions take turns in this process, so of two at once the first stays. */
-    decide(id: LabComparisonId, made: Made): Promise<LabComparison> {
-      const turn = lastDecision.then(() => mark(id, made))
-      lastDecision = turn.catch(() => undefined)
-      return turn
-    },
   }
-  return comparisons
 }
 
 export type Comparisons = ReturnType<typeof createComparisons>

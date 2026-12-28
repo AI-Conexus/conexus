@@ -5,6 +5,7 @@ import { CompanyId, LabComparisonId, LabDraft, PersonId } from '@conexus/contrac
 import { createTestDatabase, silent } from '../../../../testing/test-database.ts'
 import {
   createComparisons,
+  createDecide,
   createLabMastra,
   labQuestions,
   readComparison,
@@ -35,11 +36,12 @@ async function labOn(t: TestContext, behaviour: Behaviour = {}, extra: object = 
     ...extra,
   }
   const comparisons = createComparisons(deps)
+  const decide = createDecide(mastra, comparisons, silent)
   const asked = {
     datasetId: (await labQuestions()).id,
     draft: LabDraft.parse({ instructions: 'DRAFT: answer the question.' }),
   }
-  return { mastra, deps, comparisons, asked, calls: standIn.calls }
+  return { mastra, deps, comparisons, decide, asked, calls: standIn.calls }
 }
 
 async function ended(
@@ -203,20 +205,18 @@ test('a finished comparison takes one decision, the first stays, and a follow ke
   const release = Promise.withResolvers<void>()
   const on = await labOn(t, { hold: release.promise })
   const id = await on.comparisons.start(KEY, on.asked, 15)
-  await assert.rejects(on.comparisons.decide(id, FOLLOW), refusedWith('LAB_NOT_FINISHED'))
+  await assert.rejects(on.decide(id, FOLLOW), refusedWith('LAB_NOT_FINISHED'))
   release.resolve()
   assert.equal((await ended(on, on.comparisons, id)).state, 'finished')
 
-  const [first, second] = await Promise.allSettled([
-    on.comparisons.decide(id, FOLLOW),
-    on.comparisons.decide(id, DISCARD),
-  ])
+  const [first, second] = await Promise.allSettled([on.decide(id, FOLLOW), on.decide(id, DISCARD)])
   assert.equal(first.status, 'fulfilled')
   assert.equal(second.status === 'rejected' && second.reason.code, 'LAB_ALREADY_DECIDED')
-  await assert.rejects(on.comparisons.decide(id, DISCARD), refusedWith('LAB_ALREADY_DECIDED'))
+  await assert.rejects(on.decide(id, DISCARD), refusedWith('LAB_ALREADY_DECIDED'))
 
   const restarted = createComparisons(on.deps)
-  await assert.rejects(restarted.decide(id, DISCARD), refusedWith('LAB_ALREADY_DECIDED'))
+  const decideAfter = createDecide(on.mastra, restarted, silent)
+  await assert.rejects(decideAfter(id, DISCARD), refusedWith('LAB_ALREADY_DECIDED'))
   const read = await readComparison(on.mastra, restarted, id)
   assert.equal(read.state, 'finished')
   if (read.state !== 'finished') return
@@ -227,8 +227,5 @@ test('a finished comparison takes one decision, the first stays, and a follow ke
 
 test('a comparison nobody started takes no decision', async (t) => {
   const on = await labOn(t)
-  await assert.rejects(
-    on.comparisons.decide(LabComparisonId.parse(OTHER), FOLLOW),
-    refusedWith('NOT_FOUND'),
-  )
+  await assert.rejects(on.decide(LabComparisonId.parse(OTHER), FOLLOW), refusedWith('NOT_FOUND'))
 })
