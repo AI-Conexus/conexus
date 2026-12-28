@@ -154,13 +154,17 @@ test('a turn with no price counts the expected price of its arm against the ceil
     (error: unknown) =>
       error instanceof RoundRefused && error.code === 'BUDGET_ESTIMATE_OVER_CEILING',
   )
+  // One question is asked twice, so seven turns cost more than the six the estimate counted.
+  const flaky = armOf('base', (q, call) =>
+    questionNumber(q) === 1 && call === 1 ? { fail: 529 } : says(questionNumber(q)),
+  )
   await assert.rejects(
     runRound({
-      ...base({ ceilingUsd: 0.07, perQuestionUsd: 0.01, cost: async () => null }),
+      ...base({ ceilingUsd: 0.06, perQuestionUsd: 0.01, cost: async () => null }),
       mastra,
       dataset: ds,
       experimentSetId: 'set2',
-      arms: [arm.target],
+      arms: [flaky.target],
       baseline: armId('base'),
     }),
     (error: unknown) => error instanceof RoundRefused && error.code === 'BUDGET_REACHED',
