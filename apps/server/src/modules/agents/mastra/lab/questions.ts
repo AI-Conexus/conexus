@@ -16,9 +16,7 @@ import { z } from 'zod'
 // Resolved by the package's export, so the built image finds them too.
 const FIXTURE = new URL(import.meta.resolve('@conexus/evals/fixtures/smoke.dataset.json'))
 const MARKS = new URL(import.meta.resolve('@conexus/evals/fixtures/judge-calibration.json'))
-const RECORD = new URL(
-  import.meta.resolve('@conexus/evals/fixtures/judge-calibration.receipt.json'),
-)
+const RECORD = new URL(import.meta.resolve('@conexus/evals/fixtures/judge-calibration.record.json'))
 
 export type LabQuestions = { id: LabDatasetId; file: DatasetFile; digest: string }
 

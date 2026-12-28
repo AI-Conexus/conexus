@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { after, mock, test } from 'node:test'
-import type { CompanyData, ModelId, ReadAnswer } from '@conexus/contracts'
 import { CompanyId, LabComparisonId, LabDraft, PersonId } from '@conexus/contracts'
 import { createTestDatabase, silent } from '../../../../testing/test-database.ts'
 import {
