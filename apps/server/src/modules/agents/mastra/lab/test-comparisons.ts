@@ -41,13 +41,13 @@ function rightReply(gold: Gold): string {
 }
 
 const bySql = new Map<string, string[][]>(
-  items.flatMap(({ groundTruth: { gold, referenceSql } }) => [
-    ...(referenceSql === null ? [] : [[referenceSql, cellsOf(gold)] as const]),
+  items.flatMap(({ groundTruth: { gold, referenceSql } }): [string, string[][]][] => [
+    ...(referenceSql === null ? [] : [[referenceSql, cellsOf(gold)]]),
     ...(gold.kind === 'analysis'
-      ? gold.numbers.map(
-          (number) =>
-            [number.referenceSql, [number.anyOf.map((form) => String(form.value))]] as const,
-        )
+      ? gold.numbers.map((number): [string, string[][]] => [
+          number.referenceSql,
+          [number.anyOf.map((form) => String(form.value))],
+        ])
       : []),
   ]),
 )
