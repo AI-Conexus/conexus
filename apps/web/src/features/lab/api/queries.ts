@@ -95,7 +95,9 @@ export function questionsQuery(comparisonId: LabComparisonId) {
     queryFn: async ({ client: queries, signal }): Promise<Question[]> => {
       const set = await queries.query(questionSetQuery)
       if (!set) return []
-      const read = (from: (client: LabMastra) => Promise<unknown>) => readLabMastra(signal, from)
+      function read(from: (client: LabMastra) => Promise<unknown>) {
+        return readLabMastra(signal, from)
+      }
       const [items, current, draft] = await Promise.all([
         read((client) => client.listDatasetItems(set.id, { perPage: 100 })),
         read(resultsOf(set.id, `${comparisonId}.current`)),
