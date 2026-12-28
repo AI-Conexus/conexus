@@ -9,6 +9,7 @@ import {
   BotIcon,
   CableIcon,
   DatabaseIcon,
+  FlaskConicalIcon,
   HistoryIcon,
   HouseIcon,
   LayoutDashboardIcon,
@@ -256,8 +257,8 @@ export const PLACES: readonly Place[] = [
 
 /** A place of the Operations Central, which only its operator opens (S11). */
 export type CentralPlace = {
-  readonly id: 'clients' | 'status'
-  readonly to: '/operations/clients' | '/operations/status'
+  readonly id: 'clients' | 'lab' | 'status'
+  readonly to: '/operations/clients' | '/operations/lab' | '/operations/status'
   readonly label: ParseKeys<'common'>
   readonly icon: LucideIcon
 }
@@ -265,6 +266,7 @@ export type CentralPlace = {
 /** The Central's places, in the rail's order; each is current on its address and below it. */
 export const CENTRAL_PLACES: readonly CentralPlace[] = [
   { id: 'clients', to: '/operations/clients', label: 'nav.clients', icon: UsersIcon },
+  { id: 'lab', to: '/operations/lab', label: 'nav.lab', icon: FlaskConicalIcon },
   { id: 'status', to: '/operations/status', label: 'nav.hubStatus', icon: ActivityIcon },
 ]
 

@@ -6,6 +6,7 @@ import enCopies from './en/copies.json' with { type: 'json' }
 import enData from './en/data.json' with { type: 'json' }
 import enFailures from './en/failures.json' with { type: 'json' }
 import enIdentity from './en/identity.json' with { type: 'json' }
+import enLab from './en/lab.json' with { type: 'json' }
 import enModelAccounts from './en/model-accounts.json' with { type: 'json' }
 import enNetwork from './en/network.json' with { type: 'json' }
 import enNotifications from './en/notifications.json' with { type: 'json' }
@@ -24,6 +25,7 @@ import ptCopies from './pt-BR/copies.json' with { type: 'json' }
 import ptData from './pt-BR/data.json' with { type: 'json' }
 import ptFailures from './pt-BR/failures.json' with { type: 'json' }
 import ptIdentity from './pt-BR/identity.json' with { type: 'json' }
+import ptLab from './pt-BR/lab.json' with { type: 'json' }
 import ptModelAccounts from './pt-BR/model-accounts.json' with { type: 'json' }
 import ptNetwork from './pt-BR/network.json' with { type: 'json' }
 import ptNotifications from './pt-BR/notifications.json' with { type: 'json' }
@@ -47,6 +49,7 @@ export const resources = {
     queries: enQueries,
     failures: enFailures,
     identity: enIdentity,
+    lab: enLab,
     'model-accounts': enModelAccounts,
     network: enNetwork,
     notifications: enNotifications,
@@ -67,6 +70,7 @@ export const resources = {
     queries: ptQueries,
     failures: ptFailures,
     identity: ptIdentity,
+    lab: ptLab,
     'model-accounts': ptModelAccounts,
     network: ptNetwork,
     notifications: ptNotifications,

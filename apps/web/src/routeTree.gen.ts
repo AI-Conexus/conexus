@@ -45,6 +45,8 @@ import { Route as AppCompaniesCompanyIdSplatRouteImport } from './routes/_app/co
 import { Route as AppOperationsClientsIndexRouteImport } from './routes/_app/operations/clients/index.tsx'
 import { Route as AppOperationsClientsCompanyIdRouteImport } from './routes/_app/operations/clients/$companyId.tsx'
 import { Route as AppOperationsClientsNewRouteImport } from './routes/_app/operations/clients/new.tsx'
+import { Route as AppOperationsLabIndexRouteImport } from './routes/_app/operations/lab/index.tsx'
+import { Route as AppOperationsLabComparisonIdRouteImport } from './routes/_app/operations/lab/$comparisonId.tsx'
 import { Route as AppWelcomeCompanyIdIndexRouteImport } from './routes/_app/welcome/$companyId/index.tsx'
 import { Route as AppWelcomeCompanyIdCompanyRouteImport } from './routes/_app/welcome/$companyId/company.tsx'
 import { Route as AppWelcomeCompanyIdModelAccountRouteImport } from './routes/_app/welcome/$companyId/model-account.tsx'
@@ -291,6 +293,17 @@ const AppOperationsClientsNewRoute = AppOperationsClientsNewRouteImport.update({
   path: '/clients/new',
   getParentRoute: () => AppOperationsRouteRoute,
 } as any)
+const AppOperationsLabIndexRoute = AppOperationsLabIndexRouteImport.update({
+  id: '/lab/',
+  path: '/lab/',
+  getParentRoute: () => AppOperationsRouteRoute,
+} as any)
+const AppOperationsLabComparisonIdRoute =
+  AppOperationsLabComparisonIdRouteImport.update({
+    id: '/lab/$comparisonId',
+    path: '/lab/$comparisonId',
+    getParentRoute: () => AppOperationsRouteRoute,
+  } as any)
 const AppWelcomeCompanyIdIndexRoute =
   AppWelcomeCompanyIdIndexRouteImport.update({
     id: '/',
@@ -435,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/companies/$companyId/$': typeof AppCompaniesCompanyIdSplatRoute
   '/operations/clients/$companyId': typeof AppOperationsClientsCompanyIdRoute
   '/operations/clients/new': typeof AppOperationsClientsNewRoute
+  '/operations/lab/$comparisonId': typeof AppOperationsLabComparisonIdRoute
   '/welcome/$companyId/company': typeof AppWelcomeCompanyIdCompanyRoute
   '/welcome/$companyId/model-account': typeof AppWelcomeCompanyIdModelAccountRoute
   '/welcome/$companyId/team': typeof AppWelcomeCompanyIdTeamRoute
@@ -443,6 +457,7 @@ export interface FileRoutesByFullPath {
   '/$company/projects/': typeof AppCompanyProjectsIndexRoute
   '/$company/settings/': typeof AppCompanySettingsIndexRoute
   '/operations/clients/': typeof AppOperationsClientsIndexRoute
+  '/operations/lab/': typeof AppOperationsLabIndexRoute
   '/welcome/$companyId/': typeof AppWelcomeCompanyIdIndexRoute
   '/$company/data/$layer/$table': typeof AppCompanyDataLayerTableRoute
   '/$company/data/connectors/$connector': typeof AppCompanyDataConnectorsConnectorRoute
@@ -491,6 +506,7 @@ export interface FileRoutesByTo {
   '/companies/$companyId/$': typeof AppCompaniesCompanyIdSplatRoute
   '/operations/clients/$companyId': typeof AppOperationsClientsCompanyIdRoute
   '/operations/clients/new': typeof AppOperationsClientsNewRoute
+  '/operations/lab/$comparisonId': typeof AppOperationsLabComparisonIdRoute
   '/welcome/$companyId/company': typeof AppWelcomeCompanyIdCompanyRoute
   '/welcome/$companyId/model-account': typeof AppWelcomeCompanyIdModelAccountRoute
   '/welcome/$companyId/team': typeof AppWelcomeCompanyIdTeamRoute
@@ -499,6 +515,7 @@ export interface FileRoutesByTo {
   '/$company/projects': typeof AppCompanyProjectsIndexRoute
   '/$company/settings': typeof AppCompanySettingsIndexRoute
   '/operations/clients': typeof AppOperationsClientsIndexRoute
+  '/operations/lab': typeof AppOperationsLabIndexRoute
   '/welcome/$companyId': typeof AppWelcomeCompanyIdIndexRoute
   '/$company/data/$layer/$table': typeof AppCompanyDataLayerTableRoute
   '/$company/data/connectors/$connector': typeof AppCompanyDataConnectorsConnectorRoute
@@ -553,6 +570,7 @@ export interface FileRoutesById {
   '/_app/companies/$companyId/$': typeof AppCompaniesCompanyIdSplatRoute
   '/_app/operations/clients/$companyId': typeof AppOperationsClientsCompanyIdRoute
   '/_app/operations/clients/new': typeof AppOperationsClientsNewRoute
+  '/_app/operations/lab/$comparisonId': typeof AppOperationsLabComparisonIdRoute
   '/_app/welcome/$companyId/company': typeof AppWelcomeCompanyIdCompanyRoute
   '/_app/welcome/$companyId/model-account': typeof AppWelcomeCompanyIdModelAccountRoute
   '/_app/welcome/$companyId/team': typeof AppWelcomeCompanyIdTeamRoute
@@ -561,6 +579,7 @@ export interface FileRoutesById {
   '/_app/$company/projects/': typeof AppCompanyProjectsIndexRoute
   '/_app/$company/settings/': typeof AppCompanySettingsIndexRoute
   '/_app/operations/clients/': typeof AppOperationsClientsIndexRoute
+  '/_app/operations/lab/': typeof AppOperationsLabIndexRoute
   '/_app/welcome/$companyId/': typeof AppWelcomeCompanyIdIndexRoute
   '/_app/$company/data/$layer/$table': typeof AppCompanyDataLayerTableRoute
   '/_app/$company/data/connectors/$connector': typeof AppCompanyDataConnectorsConnectorRoute
@@ -615,6 +634,7 @@ export interface FileRouteTypes {
     | '/companies/$companyId/$'
     | '/operations/clients/$companyId'
     | '/operations/clients/new'
+    | '/operations/lab/$comparisonId'
     | '/welcome/$companyId/company'
     | '/welcome/$companyId/model-account'
     | '/welcome/$companyId/team'
@@ -623,6 +643,7 @@ export interface FileRouteTypes {
     | '/$company/projects/'
     | '/$company/settings/'
     | '/operations/clients/'
+    | '/operations/lab/'
     | '/welcome/$companyId/'
     | '/$company/data/$layer/$table'
     | '/$company/data/connectors/$connector'
@@ -671,6 +692,7 @@ export interface FileRouteTypes {
     | '/companies/$companyId/$'
     | '/operations/clients/$companyId'
     | '/operations/clients/new'
+    | '/operations/lab/$comparisonId'
     | '/welcome/$companyId/company'
     | '/welcome/$companyId/model-account'
     | '/welcome/$companyId/team'
@@ -679,6 +701,7 @@ export interface FileRouteTypes {
     | '/$company/projects'
     | '/$company/settings'
     | '/operations/clients'
+    | '/operations/lab'
     | '/welcome/$companyId'
     | '/$company/data/$layer/$table'
     | '/$company/data/connectors/$connector'
@@ -732,6 +755,7 @@ export interface FileRouteTypes {
     | '/_app/companies/$companyId/$'
     | '/_app/operations/clients/$companyId'
     | '/_app/operations/clients/new'
+    | '/_app/operations/lab/$comparisonId'
     | '/_app/welcome/$companyId/company'
     | '/_app/welcome/$companyId/model-account'
     | '/_app/welcome/$companyId/team'
@@ -740,6 +764,7 @@ export interface FileRouteTypes {
     | '/_app/$company/projects/'
     | '/_app/$company/settings/'
     | '/_app/operations/clients/'
+    | '/_app/operations/lab/'
     | '/_app/welcome/$companyId/'
     | '/_app/$company/data/$layer/$table'
     | '/_app/$company/data/connectors/$connector'
@@ -1058,6 +1083,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOperationsClientsNewRouteImport
       parentRoute: typeof AppOperationsRouteRoute
     }
+    '/_app/operations/lab/': {
+      id: '/_app/operations/lab/'
+      path: '/lab'
+      fullPath: '/operations/lab/'
+      preLoaderRoute: typeof AppOperationsLabIndexRouteImport
+      parentRoute: typeof AppOperationsRouteRoute
+    }
+    '/_app/operations/lab/$comparisonId': {
+      id: '/_app/operations/lab/$comparisonId'
+      path: '/lab/$comparisonId'
+      fullPath: '/operations/lab/$comparisonId'
+      preLoaderRoute: typeof AppOperationsLabComparisonIdRouteImport
+      parentRoute: typeof AppOperationsRouteRoute
+    }
     '/_app/welcome/$companyId/': {
       id: '/_app/welcome/$companyId/'
       path: '/'
@@ -1306,7 +1345,9 @@ interface AppOperationsRouteRouteChildren {
   AppOperationsIndexRoute: typeof AppOperationsIndexRoute
   AppOperationsClientsCompanyIdRoute: typeof AppOperationsClientsCompanyIdRoute
   AppOperationsClientsNewRoute: typeof AppOperationsClientsNewRoute
+  AppOperationsLabComparisonIdRoute: typeof AppOperationsLabComparisonIdRoute
   AppOperationsClientsIndexRoute: typeof AppOperationsClientsIndexRoute
+  AppOperationsLabIndexRoute: typeof AppOperationsLabIndexRoute
 }
 
 const AppOperationsRouteRouteChildren: AppOperationsRouteRouteChildren = {
@@ -1314,7 +1355,9 @@ const AppOperationsRouteRouteChildren: AppOperationsRouteRouteChildren = {
   AppOperationsIndexRoute: AppOperationsIndexRoute,
   AppOperationsClientsCompanyIdRoute: AppOperationsClientsCompanyIdRoute,
   AppOperationsClientsNewRoute: AppOperationsClientsNewRoute,
+  AppOperationsLabComparisonIdRoute: AppOperationsLabComparisonIdRoute,
   AppOperationsClientsIndexRoute: AppOperationsClientsIndexRoute,
+  AppOperationsLabIndexRoute: AppOperationsLabIndexRoute,
 }
 
 const AppOperationsRouteRouteWithChildren =

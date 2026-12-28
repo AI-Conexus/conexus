@@ -208,6 +208,7 @@
 - apps/server/src/modules/agents/network
 - apps/web/src/features/apps
 - apps/web/src/features/catalog
+- apps/web/src/features/lab
 - apps/web/src/features/model-accounts
 - apps/web/src/features/network
 - apps/web/src/features/observational-memory

@@ -840,6 +840,16 @@ which shadcn file it was copied from; the front matter holds their values. Their
   `text-2`: a step done has a check in its 20px pill, the current one a ring in `accent`, the name in
   `text` at 500 and `aria-current="step"`, the later ones their number. It is a list to read, never a
   control; `vertical` stacks the steps in a window's side column, and a done step is lit. Below `sm` the row gives way to one line, "Passo n de N · name" (V62).
+- **Status dot** (`components/status-dot.tsx`). A 10px dot beside the words it colours: `success`,
+  `danger`, `accent` while it runs, with the `run` ring, and `line-strong` otherwise.
+- **Empty pair** (`components/empty-pair.tsx`). Where two things are yet to be compared: two small
+  sheets on a ringed card that `rise`, `spring` in from each side and `grow` their lines.
+- **Cost gauge** (`components/cost-gauge.tsx`). What was spent of a maximum, on a half circle whose
+  arc advances (`run`), the amount in `heading` and the maximum in `fact` inside it.
+- **Progress cells** (`components/progress-cells.tsx`). One 36px cell per item, eight to a row: its
+  number while it waits, an `accent` ring, pulse and light while it runs (`run`), a check or a cross
+  on `success` or `danger` once done, a dash when it ended with no answer, each with its name for a
+  screen reader.
 - **Tabs** (`components/ui/tabs.tsx`, coss ui's `tabs`). A rail on `surface-3` with `object` corners
   and `xs` inset; `spacing.control-sm` triggers in `label` that reach 44 on touch. Base UI's
   `Tabs.Indicator` is a `raised` thumb with shadow `1` that slides to the open one in
