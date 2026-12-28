@@ -24,7 +24,7 @@ OAuth needs one app, registered by the founder with the return address
    ```
 
    Use `--env production` for the production Hub, and only with the founder's word.
-3. Publish. [Publish teste](hub-teste.md) runs on every merge of code; or run the last one again.
+3. Publish. [Publish teste](test-hub.md) runs on every merge of code; or run the last one again.
 
 ## What the publish does
 

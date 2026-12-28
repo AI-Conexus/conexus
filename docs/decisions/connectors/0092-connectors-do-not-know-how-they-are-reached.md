@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-The copy reaches [public endpoints only](../../../knowledge/connectors/connectivity.md). Card [#2277](https://github.com/AI-Conexus/conexus/issues/2277) (M2) opens the database family. [Study](https://github.com/AI-Conexus/conexus-notes/blob/440627e34eee2c0a7c5964143b379dae8fe7b829/cards/2277-conectores-banco-de-dados/2277-1-research-v1.md).
+The copy reaches [public endpoints only](../../explanation/connectors/connectivity.md). Card [#2277](https://github.com/AI-Conexus/conexus/issues/2277) (M2) opens the database family. [Study](https://github.com/AI-Conexus/conexus-notes/blob/440627e34eee2c0a7c5964143b379dae8fe7b829/cards/2277-conectores-banco-de-dados/2277-1-research-v1.md).
 
 ## Decision
 

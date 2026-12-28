@@ -4,7 +4,7 @@ description: Find each week why the CI got slower and propose fixes at the root.
 
 # Review the health of the CI each week
 
-Rule: [delivery](../../.agents/references/delivery.md) L19. The reviewer is an agent that built none of the week's steps. The job is to find why the CI got slower and to propose root-cause fixes; firstmate decides between the root now and a bridge with a date to leave (delivery L6).
+Rule: [delivery](../rules/delivery.md) L19. The reviewer is an agent that built none of the week's steps. The job is to find why the CI got slower and to propose root-cause fixes; firstmate decides between the root now and a bridge with a date to leave (delivery L6).
 
 ## Measure
 
@@ -17,14 +17,14 @@ Rule: [delivery](../../.agents/references/delivery.md) L19. The reviewer is an a
 
 ## Fix the flaky tests
 
-1. Take the three tests with the most occurrences in the week and fix each at the root ([testing](../guides/testing.md) T20): the test waits for the event it needs, or injects the clock the code lets it inject. The second round (T4) hides a flake from the colour of the CI, never from the issue; an issue closes when its test is fixed, with the run that proved it, and the fixes are checked in the next review's figure.
+1. Take the three tests with the most occurrences in the week and fix each at the root ([testing](../rules/testing.md) T20): the test waits for the event it needs, or injects the clock the code lets it inject. The second round (T4) hides a flake from the colour of the CI, never from the issue; an issue closes when its test is fixed, with the run that proved it, and the fixes are checked in the next review's figure.
 2. [Fixing a defect](../../.agents/skills/conexus-build/references/bug.md) holds the protocol: show the race deterministically before the fix, and size the repeat count by the failure rate.
 3. `scripts/test-waits.grit` refuses a new fixed wait in a test file; the old ones sit in a list in `biome.json` that only shrinks, so a fix that removes the last wait of a file takes the file off the list.
 
 ## Find the why
 
 1. Open the "Test files" table of the slowest shard in the latest run and in a run of the last review. A file that is new, or that grew by more than a few seconds, is the first suspect. `scripts/server-test-seconds.json` holds the seconds that balance the shards: record it again with `node scripts/server-shards.ts --record <log>...` on the server jobs' logs of several recent merge queue runs when it drifted.
-2. For each jump, name the cause by reading the file: a real-clock wait, a pool or lease time at its production value, a database created and migrated per test, a process per case. [Testing](../guides/testing.md) T20 says what a test may wait on.
+2. For each jump, name the cause by reading the file: a real-clock wait, a pool or lease time at its production value, a database created and migrated per test, a process per case. [Testing](../rules/testing.md) T20 says what a test may wait on.
 3. Prove the cause with a counterfactual measured on the same files, A and B alternated at least three times, against the local database of [local-database](local-database.md). A cause with no measured counterfactual is a guess, and is not proposed.
 
 ## Report

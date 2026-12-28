@@ -10,7 +10,7 @@ after(removeChecked)
 function refusals(body: string): string[] {
   const run = check({
     'site/published.json': '["pages/*.md"]',
-    'knowledge/llms.txt': '',
+    'docs/llms.txt': '',
     'pages/page.md': `# Page\n\n${body}\n`,
   })
   return run.stderr.split('\n').filter((line) => line.startsWith('bare-angle'))

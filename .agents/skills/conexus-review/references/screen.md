@@ -6,7 +6,7 @@ which of its commands, hooks and configuration Conexus allows.
 - A screen card with no captures of today's screen and of the approved prototype is a finding:
   without shots the screen was not studied.
 - Compare each changed screen with the shots the card carries, state by state.
-- Piece before screen ([design V62](../../../../docs/guides/design.md)): a look the diff draws
+- Piece before screen ([design V62](../../../../docs/rules/design.md)): a look the diff draws
   outside `apps/web/src/components/` that a piece there already draws, or a new piece without its
   showcase entry and its `DESIGN.md` line, is a finding. Open the showcase (`/pieces`) in both
   themes beside the screens.
@@ -29,12 +29,12 @@ Any pull request that changes what a person sees: run its head on the local Hub 
 [QA](../../conexus-qa/SKILL.md) steps 2 and 3 do, from a runner in the task folder
 (`tests/e2e/live-hub.ts` is a test helper, not a command), and click each new control with the
 pointer, never by dispatching the event
-([testing T31](../../../../docs/guides/testing.md)).
+([testing T31](../../../../docs/rules/testing.md)).
 
 ## The screen card's last pull request
 
 On full and low risk alike, a screen card's only pull request is its last. Of several, firstmate
-names the last in the review brief ([delivery L9](../../../references/delivery.md)). Before that
+names the last in the review brief ([delivery L9](../../../../docs/rules/delivery.md)). Before that
 review, the others have merged, and the last one's builder has merged `main` into its branch and
 pushed: the head then holds the whole card.
 

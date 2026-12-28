@@ -5,7 +5,7 @@ A connector that copies to the lake declares `tables` with `defineTables`
 required, who refuses a wrong one, and our example, or "no connector uses it yet". Before you
 declare, answer [the four questions](lake.md#before-a-table-goes-to-the-lake) and choose the read
 from [sync strategies](sync-strategies.md). What a copy pass then does is
-[What a pass keeps](../../../../knowledge/lakehouse/passes.md).
+[What a pass keeps](../../../../docs/explanation/lakehouse/passes.md).
 
 Two guards refuse a wrong declaration at import, with no double:
 `defineTables` (names, sources, removal lists, reason texts) and
@@ -45,7 +45,7 @@ Two tables of one source share only keys; a discovered one is read once
 | Field | What it does | Required, and who refuses | Example |
 | --- | --- | --- | --- |
 | `declared` | The tables, in read order | Always | every connector with tables |
-| `account` | [Account tables](../../../../knowledge/connectors/spreadsheets.md) | Optional | `google-drive/account.ts#tables` |
+| `account` | [Account tables](../../../../docs/explanation/connectors/spreadsheets.md) | Optional | `google-drive/account.ts#tables` |
 | `served` | `probes` asked in order, each answer `SERVED`, `NOT_SERVED` with a reason, or nothing proved; `reasons` gives each reason's text in both languages | Optional; absent, every source is served. `defineTables` refuses a reason text with an empty language | `sankhya/definition.ts#sankhya` |
 | `discover` | `operation` reads the dictionary of the asked source tables; `tables` is how many it answers whole in one call | Required by a `DISCOVERED` table; `tables` of 1 or more | `sankhya/copy-tables.ts#sankhyaTables` |
 | `months` | The months a table's `column` holds, to cut a whole read | Required by a `WINDOW` table | Sankhya, `contarMeses` |

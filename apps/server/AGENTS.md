@@ -1,6 +1,6 @@
 # @conexus/server
 
-The one server program: what every module uses (`src/platform/<subject>/`: companies, people, access, audit), the product (`src/modules/<subject>/`: connectors, the lakehouse, data, projects and apps), the Builder's host (`src/modules/agents/mastra/`, `src/conversations-of.ts`) and `src/infra/` (database, config, Cloudflare, Neon). It also serves `apps/web`. How it works: [knowledge/start](../../knowledge/start/index.md), [the Builder](../../knowledge/apps/builder.md).
+The one server program: what every module uses (`src/platform/<subject>/`: companies, people, access, audit), the product (`src/modules/<subject>/`: connectors, the lakehouse, data, projects and apps), the Builder's host (`src/modules/agents/mastra/`, `src/conversations-of.ts`) and `src/infra/` (database, config, Cloudflare, Neon). It also serves `apps/web`. How it works: [docs/explanation/start](../../docs/explanation/start/index.md), [the Builder](../../docs/explanation/apps/builder.md).
 
 Entry: `src/main.ts` wires the subjects and hands the Hub what it needs. Migrations are in `migrations/`, made with `pnpm --filter @conexus/server run generate`.
 

@@ -83,7 +83,10 @@ test('um arquivo fora de todo pacote liga tudo', () => {
 })
 
 test('um pull request só de documentos não liga área nenhuma', () => {
-  assert.equal(changed('docs/a.md', 'knowledge/a.md', '.agents/a.md', 'AGENTS.md', 'README.md'), '')
+  assert.equal(
+    changed('docs/a.md', 'docs/explanation/a.md', '.agents/a.md', 'AGENTS.md', 'README.md'),
+    '',
+  )
 })
 
 test('fora do pull request tudo liga, mesmo com uma mudança de uma área só', () => {
