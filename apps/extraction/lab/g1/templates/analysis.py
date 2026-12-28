@@ -291,18 +291,51 @@ def _drop_sql(before: str, after: str) -> str:
     return f"SELECT 100 * CAST(({before}) - ({after}) AS DOUBLE) / ({before})"
 
 
+# The cost CTE is shared by the margin queries.
+COST = (
+    "WITH cost AS (SELECT pl.product_id AS p, "
+    "year(si.entry_date) * 100 + month(si.entry_date) AS m, "
+    "SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c "
+    f"{RECEIPTS} GROUP BY 1, 2), "
+)
+
+
 def _margin_sql(month: Month, filter_: str, what: str) -> str:
     """`what` over the month's product totals `j`: `rev`, units `u` and last purchase price `c`."""
     return (
-        "WITH cost AS (SELECT pl.product_id AS p, "
-        "year(si.entry_date) * 100 + month(si.entry_date) AS m, "
-        "SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c "
-        f"{RECEIPTS} GROUP BY 1, 2), "
+        f"{COST}"
         f"s AS (SELECT l.product_id AS p, {month[0] * 100 + month[1]} AS m, SUM(l.qty) AS u, "
         f"SUM({NET}) AS rev {_where(month, filter_)} GROUP BY l.product_id), "
         "j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s "
         "LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) "
         f"SELECT {what} FROM j"
+    )
+
+
+def _margin_lost_sql(ids: tuple[str, ...], before: Month, after: Month) -> str:
+    """The margin of `before` less that of `after`, costed as `_margin_sql` does, in one query."""
+    first, last = before[0] * 100 + before[1], after[0] * 100 + after[1]
+    when = "year(i.invoice_date) * 100 + month(i.invoice_date)"
+    return (
+        f"{COST}"
+        f"s AS (SELECT l.product_id AS p, {when} AS m, SUM(l.qty) AS u, SUM({NET}) AS rev "
+        "FROM sales_invoice i JOIN sales_invoice_line l "
+        "ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' "
+        f"AND {when} IN ({first}, {last}) AND {_products(ids)} GROUP BY 1, 2), "
+        "j AS (SELECT s.m, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s "
+        "LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.m, s.u, s.rev) "
+        f"SELECT SUM(CASE WHEN m = {first} THEN rev - u * c ELSE u * c - rev END) FROM j"
+    )
+
+
+def _paid_rise_sql(ids: tuple[str, ...], first: str, split: str, after: str) -> str:
+    """How much the average purchase price from `split` is above the one before it, in percent."""
+    return (
+        "SELECT 100 * CAST(x.since - x.earlier AS DOUBLE) / x.earlier FROM (SELECT "
+        f"AVG(CASE WHEN si.entry_date < DATE '{split}' THEN sl.unit_price END) AS earlier, "
+        f"AVG(CASE WHEN si.entry_date >= DATE '{split}' THEN sl.unit_price END) AS since "
+        f"{RECEIPTS} AND pl.product_id IN ({_in(ids)}) "
+        f"AND si.entry_date >= DATE '{first}' AND si.entry_date < DATE '{after}') x"
     )
 
 
@@ -329,10 +362,6 @@ def _stock_sql(ids: tuple[str, ...], until: str, what: str = "m.qty") -> str:
         f"ON p.product_id = m.product_id WHERE m.product_id IN ({_in(ids)}) "
         f"AND m.move_date <= DATE '{until}'"
     )
-
-
-def _rise_sql(before: str, after: str) -> str:
-    return f"SELECT 100 * (CAST(({after}) AS DOUBLE) - ({before})) / ({before})"
 
 
 def _march_returns_sql(fixture: str) -> str:
@@ -385,10 +414,6 @@ def _two_cables_unit(month: Month) -> Fact:
             month, _products(s.cables), "SUM(rev - u * c) / CAST(SUM(u) AS DOUBLE)"
         ),
     )
-
-
-def _two_cables_margin_sql(s: Stories, month: Month) -> str:
-    return _margin_sql(month, _products(s.cables), "SUM(rev - u * c)")
 
 
 FACTS: dict[str, Fact] = {
@@ -453,10 +478,7 @@ FACTS: dict[str, Fact] = {
             )
             / _paid(w, s.cables, date(2026, 1, 1), date(2026, 2, 1))
         ),
-        lambda s: _rise_sql(
-            _paid_sql(s.cables, "2026-01-01", "2026-02-01"),
-            _paid_sql(s.cables, "2026-02-01", "2026-04-01"),
-        ),
+        lambda s: _paid_rise_sql(s.cables, "2026-01-01", "2026-02-01", "2026-04-01"),
     ),
     "cable_price": Fact(
         lambda w, s: _price(w, QUARTER, s.cables),
@@ -473,9 +495,7 @@ FACTS: dict[str, Fact] = {
     "cables_rate_march": _cable_rate(MARCH),
     "cable_margin_lost": Fact(
         lambda w, s: _margin(w, JANUARY, set(s.cables))[0] - _margin(w, MARCH, set(s.cables))[0],
-        lambda s: (
-            f"SELECT ({_two_cables_margin_sql(s, JANUARY)}) - ({_two_cables_margin_sql(s, MARCH)})"
-        ),
+        lambda s: _margin_lost_sql(s.cables, JANUARY, MARCH),
     ),
     "panel_stock_january": Fact(
         lambda w, s: _stock(w, s.panels, date(2026, 1, 31)),
