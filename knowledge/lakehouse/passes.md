@@ -37,10 +37,13 @@ Sunday ([`lake-run.ts`](../../apps/server/src/modules/lakehouse/ingestion/lake-r
 get that far is tried again at the next regular time, and one that stops later is finished by the
 following rounds from where it stopped.
 
+The [copy dictionary](../../packages/connector-sdk/src/tables-read.ts) uses `portugueseOf` for
+declared column descriptions; discovered ones stay as sent.
+
 On a whole pass the [tap counts source rows](../../apps/extraction/tap/src/totals.ts) before and
 after paging, over what the pass reads. A table read whole every round counts only when the Hub requests it whole. The
 [updater counts lake rows](../../apps/extraction/src/conexus_extraction/copy/update.py) after removing
-rows that left. The three numbers close with the round, and the screen gets all three. Counts only warn; failed counts and operation
+rows that left. The screen gets all three with the round. Counts only warn; failed counts and operation
 tables give no totals.
 
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
@@ -99,7 +102,7 @@ the pass's saved filters, so a stopped round resumes them and the point moves on
 their rows alone do not move it. A first load and a whole read skip them, and a start date limits
 their rows as it limits the table. The Sankhya reads notes and items again by `NUNOTA` when a note
 that came from them (`TGFVAR`) changed
-([`copy-children.ts`](../../packages/connectors/src/sankhya/copy-children.ts)): that is how an
+([`copy-children.ts`](../../packages/connectors/src/sankhya/copy-children.ts)): so an
 invoiced order stops showing as open. The child read removes no row. A cancelled or deleted invoice
 leaves no link, so its order waits for the weekly whole read.
 

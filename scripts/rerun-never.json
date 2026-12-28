@@ -383,6 +383,18 @@
       "name": "ritmo: o 11º convite"
     },
     {
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
+      "name": "aceitar: só o convidado"
+    },
+    {
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
+      "name": "aceitar um convite vencido ou cancelado"
+    },
+    {
+      "file": "apps/server/src/platform/identity/invitations.test.ts",
+      "name": "cancelar e listar"
+    },
+    {
       "file": "apps/server/src/platform/identity/member-profile.test.ts",
       "name": "cargo e área: o dono e o administrador gravam os de outro membro, e cada um vê o que pode"
     },
@@ -921,6 +933,22 @@
     {
       "file": "apps/server/src/modules/lakehouse/transformation/table-moved.test.ts",
       "name": "sem forward: nome que nunca existiu, nome de hoje, Bronze, quem não lê o tratamento e outra empresa recebem 404"
+    },
+    {
+      "file": "apps/server/src/modules/connectors/write-executor.test.ts",
+      "name": "o corte depois de sair, o 5xx e o GTW3503"
+    },
+    {
+      "file": "apps/server/src/modules/connectors/write-lost.test.ts",
+      "name": "a resposta perdida"
+    },
+    {
+      "file": "apps/server/src/modules/connectors/write.test.ts",
+      "name": "a escrita recusada"
+    },
+    {
+      "file": "apps/server/src/modules/connectors/write.test.ts",
+      "name": "o papel se lê de novo a cada escrita"
     }
   ]
 }
