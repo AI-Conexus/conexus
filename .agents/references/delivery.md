@@ -119,7 +119,9 @@ own each stage's procedure.
 - **L17.** After a full-risk card's last merge, an agent that built none of it **must** prove it
   on `teste.conexus.fun` with the card's
   [use script](../skills/conexus-qa/SKILL.md#the-use-script), report on the card and put the
-  result, version and address in the approval record (L6). Only a passed proof closes the card and unblocks a dependent step.
+  result, version and address in the approval record (L6). Only a passed proof closes the card and unblocks a dependent step;
+  a card with nothing to open there instead records `No Hub proof: <reason>` (founder: "Uma linha
+  dizendo o motivo"), never one with a screen or behaviour a person can open.
   While production is parked, only Reiniciar o Hub and Voltar atrás **may** run on it.
   Publishing, on his order only, is the merge of a pull request that changes only
   releases/note.md, whose first line names the version; Publish then creates the tag and the
