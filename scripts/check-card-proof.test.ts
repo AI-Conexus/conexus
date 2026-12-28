@@ -24,7 +24,10 @@ test('reabre com um comentário o cartão de risco cheio fechado sem a linha da 
   assert.equal(result.reopened.length, 1)
   const [call = []] = result.reopened
   assert.equal(call[2], '9')
-  assert.match(call[call.indexOf('--comment') + 1] ?? '', /Proof passed: version/)
+  const comment = call[call.indexOf('--comment') + 1] ?? ''
+  assert.match(comment, /Proof passed: version/)
+  assert.match(comment, /No Hub proof: <reason>/)
+  assert.match(comment, /Sem prova no Hub, porque <reason>/)
 })
 
 test('deixa fechado o cartão com a linha da prova', () => {
@@ -41,6 +44,32 @@ test('a linha citada, sem versão ou de quem não tem escrita não vale', () => 
     ['closer', 'Proof passed: version latest, https://teste.conexus.fun'],
     ['closer', 'Proof passed: version 4a723788b'],
     ['passer-by', PROOF],
+  ] as const) {
+    assert.equal(run([[login, line]]).reopened.length, 1, line)
+  }
+})
+
+test('deixa fechado o cartão sem nada para abrir no Hub, com o motivo em uma linha', () => {
+  for (const line of [
+    'No Hub proof: the card changes only checks.',
+    'Sem prova no Hub, porque o cartão é só de método.',
+    '**Sem prova no Hub, porque** o cartão é só de método',
+  ]) {
+    const result = run([['closer', `Closing.\n\n${line}`]])
+    assert.equal(result.status, 0, result.stderr)
+    assert.deepEqual(result.reopened, [], line)
+  }
+})
+
+test('a linha do motivo vazia, citada ou de quem não tem escrita não vale', () => {
+  for (const [login, line] of [
+    ['closer', 'No Hub proof:'],
+    ['closer', 'No Hub proof: <reason>'],
+    ['closer', 'No Hub proof: .'],
+    ['closer', 'Sem prova no Hub, porque'],
+    ['closer', 'Sem prova no Hub, porque...'],
+    ['closer', '> No Hub proof: only checks'],
+    ['passer-by', 'No Hub proof: only checks'],
   ] as const) {
     assert.equal(run([[login, line]]).reopened.length, 1, line)
   }
