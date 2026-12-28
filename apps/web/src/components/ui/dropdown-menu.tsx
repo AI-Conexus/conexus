@@ -31,7 +31,7 @@ export function DropdownMenuContent({
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            'popup-motion min-w-48 rounded-object border border-transparent bg-raised shadow-float p-sm text-text outline-none',
+            'popup-motion max-w-(--available-width) min-w-48 rounded-object border border-transparent bg-raised shadow-float p-sm text-text outline-none',
             className,
           )}
           {...props}

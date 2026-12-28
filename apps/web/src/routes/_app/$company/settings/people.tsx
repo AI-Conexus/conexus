@@ -9,7 +9,7 @@ import {
   membersQuery,
 } from '../../../../features/identity/api/queries.ts'
 import { People } from '../../../../features/identity/components/people.tsx'
-import { readOrNotFound } from '../../../../lib/hub.ts'
+import { readOrFirstPage, readOrNotFound } from '../../../../lib/hub.ts'
 import { i18n } from '../../../../lib/i18n.ts'
 
 const Search = z.object({
@@ -30,10 +30,10 @@ export const Route = createFileRoute('/_app/$company/settings/people')({
   },
   validateSearch: Search,
   loaderDeps: ({ search }) => search,
-  loader: async ({ context, deps }) => {
+  loader: async ({ context, deps, location }) => {
     const { queryClient } = context
     const company = await readOrNotFound(queryClient.query(companyQuery(context.companyId)))
-    await readOrNotFound(
+    await readOrFirstPage(
       Promise.all([
         queryClient.query(membersQuery(context.companyId, deps.members)),
         ...(company.may.manageCompanyAppAccess
@@ -43,6 +43,9 @@ export const Route = createFileRoute('/_app/$company/settings/people')({
           ? [queryClient.query(libraryInvitationsQuery(context.companyId))]
           : []),
       ]),
+      location.search,
+      'members',
+      'apps',
     )
   },
   component: People,

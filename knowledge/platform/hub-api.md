@@ -120,6 +120,7 @@ the tables it joins): status, category, whether it `settles` a write's outcome, 
 sentence and action a person reads. A refusal leaves as `application/problem+json` with the code
 and the request's `traceId`. Every operation can also answer `REQUEST_ORIGIN_REFUSED`,
 `REQUEST_MALFORMED`, `REQUEST_MEDIA_TYPE_REFUSED`, `REQUEST_TOO_LARGE` and `INTERNAL_UNEXPECTED`.
+No route answers `HUB_UNREACHABLE`: the client says it when the request gets no answer at all.
 
 An operation marked `namesRefusedPath` (the two treatment proposals) says in the problem's `path`
 which part of the body its `REQUEST_MALFORMED` refused, as a JSON Pointer such as

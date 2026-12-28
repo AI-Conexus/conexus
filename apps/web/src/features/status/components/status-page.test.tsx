@@ -77,7 +77,7 @@ test('mostra a falha', async () => {
 test('mostra a falha quando o Hub não responde', async () => {
   server.use(http.get('*/api/status', () => HttpResponse.error()))
   open()
-  expect((await screen.findByRole('alert')).textContent).toBe('Algo deu errado dentro do Conexus.')
+  expect((await screen.findByRole('alert')).textContent).toBe('Não deu para falar com o Conexus.')
   expect(screen.queryByText(/^v\d/)).toBeNull()
 })
 

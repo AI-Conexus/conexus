@@ -1,6 +1,6 @@
 import { FAILURES } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { ANA, COMPANY } from '../lib/fixtures.ts'
@@ -47,6 +47,23 @@ test('quem já está dentro e abre /login vai ao convite, que mostra o próprio 
   render(<Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [entry] }))} />)
   expect(await screen.findByText('Confira o endereço do convite.')).toBeTruthy()
   expect(screen.queryByLabelText('Senha')).toBeNull()
+})
+
+test('a rede caída ao ler a sessão diz que não deu para falar com o Conexus, e "Tentar de novo" lê outra vez', async () => {
+  let reads = 0
+  server.use(
+    http.get('*/api/auth/get-session', () => {
+      reads += 1
+      return HttpResponse.error()
+    }),
+  )
+  render(<Conexus conexus={createConexus(createMemoryHistory({ initialEntries: ['/'] }))} />)
+  const retry = await screen.findByRole('button', { name: 'Tentar de novo' })
+  expect(screen.getByRole('alert').textContent).toBe(
+    'Não deu para falar com o Conexus. Confira a sua conexão e tente de novo.',
+  )
+  fireEvent.click(retry)
+  await waitFor(() => expect(reads).toBe(2))
 })
 
 const HOME = `/${COMPANY.nickname}`
