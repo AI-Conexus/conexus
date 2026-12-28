@@ -490,6 +490,22 @@ and 7.6, the sidebar's text on the frame 6.3 and 8.9, ink on the lit ipê 9.1 at
 notice 15.7. A state colour reaches 3 to 1 on the sheet and on what floats, the measure of a dot and
 an icon.
 
+**The kind of a step (the Lab only).** In the trace of an answer, three kinds of step have a colour of
+their own, so a reader tells them apart at a glance (founder, 2026-12-28, who approved the Lab's
+pieces with them). The set is closed: no fourth colour, and no use outside the Lab's trace and run
+pieces. Every other kind of step, the agent's own included, is drawn in `text-2`. A colour here says
+the kind, never the state, which stays `success` and `danger`; the icon and the step's name say the
+kind too, so the colour is never the only signal.
+
+| Token | Kind | Light | Dark | Contrast on the sheet, what floats and its own 16% chip, light | Dark |
+| --- | --- | --- | --- | --- | --- |
+| `step-model` | a call to the model | `#7a49d6` | `#c4a5ff` | 5.5, 5.6, 4.5 | 8.5, 7.1, 5.2 |
+| `step-tool` | a call to a tool | `#b25000` | `#ffa657` | 5.1, 5.2, 4.2 | 9.1, 7.6, 5.5 |
+| `step-score` | the judge giving the grade | `#0b62c4` | `#79c0ff` | 5.8, 5.9, 4.7 | 9.0, 7.6, 5.4 |
+
+All three reach 3 to 1, the measure of an icon and a bar, everywhere the pieces draw them. The code
+adds the three tokens to the front matter and to `brand/colors.css` together.
+
 ## Typography
 
 One grotesque for everything: one x-height and one rhythm from greeting to row label. Hanken Grotesk
