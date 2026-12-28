@@ -40,17 +40,15 @@ function rightReply(gold: Gold): string {
   return `Resposta: ${gold.value}`
 }
 
-const bySql = new Map<string, string[][]>(
-  items.flatMap(({ groundTruth: { gold, referenceSql } }): [string, string[][]][] => [
-    ...(referenceSql === null ? [] : [[referenceSql, cellsOf(gold)]]),
-    ...(gold.kind === 'analysis'
-      ? gold.numbers.map((number): [string, string[][]] => [
-          number.referenceSql,
-          [number.anyOf.map((form) => String(form.value))],
-        ])
-      : []),
-  ]),
-)
+const bySql = new Map<string, string[][]>()
+for (const { groundTruth } of items) {
+  const { gold, referenceSql } = groundTruth
+  if (referenceSql !== null) bySql.set(referenceSql, cellsOf(gold))
+  if (gold.kind !== 'analysis') continue
+  for (const number of gold.numbers) {
+    bySql.set(number.referenceSql, [number.anyOf.map((form) => String(form.value))])
+  }
+}
 
 /** The configured company's lake: every reference query answers what the answer key says. */
 export function lakeData(options: { wrongGold?: boolean } = {}): CompanyData {
