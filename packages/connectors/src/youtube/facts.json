@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "origins": [
+    "https://www.googleapis.com",
+    "https://youtube.googleapis.com",
+    "https://youtubeanalytics.googleapis.com",
+    "https://accounts.google.com",
+    "https://oauth2.googleapis.com"
+  ],
+  "routes": {
+    "GET /youtube/v3/channels": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/channels/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "HTTP request GET https://youtube.googleapis.com/youtube/v3/channels",
+        "sha256": "6357aba8cc6291f320bed220f2ff5746213a01c0fc79e4d7eabe2ac1331ec7e5"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "part",
+          "in": "query",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/channels/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "part[] string Required. Specifies a comma-separated list of one or more channel resource properties that the API response includes.",
+        "sha256": "924c2ef84a571dca83549bb72b71b498fa7dce0c75b35dc6bceccb95189889bd"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "mine",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/channels/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "mine boolean Indicates whether to return only channels owned by the authenticated user.",
+        "sha256": "569dbd54b2968acb7f4cf3d8f75c003bfc6b803bb5a0545a58550ec740cb6ffe"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "id",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/channels/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "id[] string Specifies a comma-separated list of the YouTube channel ID(s) for the resource(s) that are being retrieved.",
+        "sha256": "f8dee80ef36a3a61e6ea8f80ce5e6825403eafa7e19c08c89229a1603fa3c184"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "maxResults",
+          "in": "query",
+          "required": false,
+          "pages": true,
+          "default": 5,
+          "min": 0,
+          "max": 50
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/channels/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "maxResults integer ( uint32 format) Specifies the maximum number of items that should be returned in the result set. Acceptable values are 0 to 50 , inclusive. The default value is 5 .",
+        "sha256": "6b58503cc40d0112d6e76c202953355fc62de08773f7703ccd768c5e3e139478"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "pageToken",
+          "in": "query",
+          "required": false,
+          "pages": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/channels/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "pageToken string Identifies a specific page in the result set that should be returned.",
+        "sha256": "f25a2519b1222c2f05107962d575be2f120e43e4f0624d3d731d5a207ddb3be3"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": "items"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/channels/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "Returns a collection of zero or more channel resources that match the request criteria.",
+        "sha256": "fa6d95818e9c00842aa4202e08f4b7ae6e6940445dd736cc7698441b6a30a2b7"
+      }
+    ],
+    "GET /youtube/v3/playlistItems": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/playlistItems/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "HTTP request GET https://youtube.googleapis.com/youtube/v3/playlistItems",
+        "sha256": "de1240024a7736878d4b4660a9a93f2b021cee857b4b9f51ec0cf42282c2acf8"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "part",
+          "in": "query",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/playlistItems/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "part[] string Required. Specifies a comma-separated list of one or more playlistItem resource properties that the API response includes.",
+        "sha256": "2920d5338b1fbc56c44da4057960898b1358109d88f8706022fb381d2f34e8cd"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "playlistId",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/playlistItems/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "playlistId string Specifies the unique ID of the playlist for which you want to retrieve playlist items.",
+        "sha256": "357404d1c571c0ce586382db7ce936e33cd31e477d0e0014cb6db1786cf44e7c"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "maxResults",
+          "in": "query",
+          "required": false,
+          "pages": true,
+          "default": 5,
+          "min": 0,
+          "max": 50
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/playlistItems/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "maxResults integer ( uint32 format) Specifies the maximum number of items returned in the result set. Acceptable values are 0 to 50 , inclusive. The default value is 5 .",
+        "sha256": "bcb3e17702ad20a6f4528eb41f5f163a188a76f4e8d8413fbf6dba2a50ae1b76"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "pageToken",
+          "in": "query",
+          "required": false,
+          "pages": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/playlistItems/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "pageToken string Identifies a specific page in the result set to return.",
+        "sha256": "1f86e02b9996a804ea91287d3e6718c33e6f03f42a5c127504311569f6497a1f"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": "items"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/v3/docs/playlistItems/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "items[] object ( PlaylistItem ) A list of playlist items that match the request criteria.",
+        "sha256": "23e94b8f55d0d2c61f38b3e2591101fd89da3a859b80c5c3e94586047c60dba0"
+      }
+    ],
+    "GET /v2/reports": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "HTTP request GET https://youtubeanalytics.googleapis.com/v2/reports",
+        "sha256": "06c828df784e882c394f71d35403d3a8a711b15455da1e660ac67dba7cf3c908"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "ids",
+          "in": "query",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "ids string Identifies the YouTube channel or content owner for which you are retrieving YouTube Analytics data.",
+        "sha256": "152ab34d8a537c32590c2535911aed936e126353087e6b2da69b8a6d242677ce"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "metrics",
+          "in": "query",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "metrics string A comma-separated list of YouTube Analytics metrics, such as views or likes,dislikes .",
+        "sha256": "f4a2ef579742971773f04d1d2dbba78b465d0344b60c6a06e81206a02e41b800"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "startDate",
+          "in": "query",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "startDate string The start date for fetching YouTube Analytics data. The value should be in YYYY-MM-DD format.",
+        "sha256": "b29973f48cb1901af376707e23054ca5984fb4950a04a427502adbe4163e66ff"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "endDate",
+          "in": "query",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "endDate string The end date for fetching YouTube Analytics data. The value should be in YYYY-MM-DD format.",
+        "sha256": "9bf2f7d54a9f8f6d0b6e06ef04aa09bf7c92aced47f4da1fce5b6bfb676201b6"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "dimensions",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "dimensions string A comma-separated list of YouTube Analytics dimensions",
+        "sha256": "da3f2e307f2cad42ee6676ba0c6755387d644ec3ed974bb31181f01ae5fd9ef8"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "sort",
+          "in": "query",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "sort string A comma-separated list of dimensions or metrics that determine the sort order for YouTube Analytics data.",
+        "sha256": "07a48985aff9d8eda0148fdbeb543d4fbbca88ca3f2842025042a2a19d77f3b2"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "startIndex",
+          "in": "query",
+          "required": false,
+          "pages": true,
+          "default": 1
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "startIndex integer The 1-based index of the first entity to retrieve. (The default value is 1 .)",
+        "sha256": "eb75eb5e25f53ebb55d2a5271f55e4e34bba80d9ad1623b3167a4d038141eab0"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "maxResults",
+          "in": "query",
+          "required": false,
+          "pages": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "maxResults integer The maximum number of rows to include in the response.",
+        "sha256": "8d64833dde4c9505bde792d285c112f2f97f04db9ddd570ab4b37a0a7e121234"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": "rows"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/youtube/analytics/reference/reports/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "\"rows\": [ [ {value}, {value}, ... ] ]",
+        "sha256": "394673fdedba959194f1afb1659c5215a129271ace79afdd4e027640c16a54d7"
+      }
+    ]
+  },
+  "answers": []
+}

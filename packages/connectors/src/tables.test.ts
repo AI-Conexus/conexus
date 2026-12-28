@@ -252,6 +252,7 @@ const DELETES = {
   'google-drive': [],
   'search-console': [],
   'google-analytics': [],
+  youtube: [],
   hubspot: [['negocios', 'FULL', 'WHOLE_READ']],
   'google-agenda': [['eventos', 'CHANGED', 'MARKED status']],
 }

@@ -30,6 +30,16 @@ export const REPORT_INPUT = {
   limit: z.int().min(1).max(REPORT_PAGE_ROWS).optional(),
 }
 
+const PACIFIC = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' })
+
+/** The last `days` days up to the call, in Pacific time, which Search Console and YouTube count their days in. */
+export function pacificPeriod(at: Date, days: number, asked: { inicio?: string; fim?: string }) {
+  const fim = asked.fim ?? PACIFIC.format(at)
+  const first = new Date(`${fim}T00:00:00Z`)
+  first.setUTCDate(first.getUTCDate() - (days - 1))
+  return { startDate: asked.inicio ?? first.toISOString().slice(0, 10), endDate: fim }
+}
+
 /** A report read: a list paged by the row it starts at. */
 export function reportRead<I>(
   o: Pick<
