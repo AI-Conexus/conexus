@@ -7,6 +7,7 @@
     "node": ">=24.21.0"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "studio": "MASTRA_TELEMETRY_DISABLED=true mastra studio --server-port $HUB_PORT --request-context-presets studio-presets.json",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run deps && pnpm run knip && pnpm run docs && pnpm run openapi > /dev/null && pnpm run suppressions && pnpm run duplication && pnpm run test && pnpm run build",
     "check": "git fetch -q origin main && NODE_OPTIONS=--max-old-space-size=4096 pnpm run lint && pnpm run typecheck && pnpm run deps && pnpm run knip && pnpm run docs && pnpm run openapi > /dev/null && pnpm run suppressions && pnpm run duplication && pnpm run rerun-list && pnpm run quality origin/main --fast && pnpm run boundaries && pnpm run method-freeze --base origin/main --labels \"$CONEXUS_LABELS\" && pnpm run migrations --base origin/main && pnpm run connector-check --base origin/main && pnpm run check:workflows",

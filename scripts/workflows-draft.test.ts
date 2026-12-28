@@ -40,7 +40,7 @@ test('a fila de merge dispara a CI e o processo, que comparam com a base do grup
       .split('\n')
       .filter((line) => /\$\{\{.*github\.base_ref/.test(line))
     assert.deepEqual(
-      reads.map((line) => line.trim()),
+      [...new Set(reads.map((line) => line.trim()))],
       [['BASE: ${{', expected, '}}'].join(' ')],
       file,
     )

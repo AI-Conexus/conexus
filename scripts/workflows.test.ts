@@ -248,11 +248,12 @@ test('o processo é o check exigido de fluxo próprio, com o portão do método'
   const steps = processo.jobs.processo?.steps ?? []
   const runs = steps.map((step) => step.run ?? '').join('\n')
   assert.match(runs, /^node scripts\/check-method-freeze\.ts --base "\$BASE"$/m)
+  assert.match(runs, /^node scripts\/check-verdict\.ts --base "\$BASE"$/m)
   assert.doesNotMatch(runs, /p?npm (ci|install|run)|\$\{\{/)
   const code = Object.values(ci.jobs)
     .flatMap((job) => job.steps.map((step) => step.run ?? ''))
     .join('\n')
-  assert.doesNotMatch(code, /method-freeze\b/)
+  assert.doesNotMatch(code, /method-freeze\b|check-verdict/)
 })
 
 test('um push novo substitui a execução velha do CI, e uma execução do processo no main nunca é substituída', () => {
