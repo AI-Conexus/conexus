@@ -1,7 +1,7 @@
 # The cartão template
 
 The cartão is the body of the GitHub card, under its `## Cartão` section, so its headings start at
-`###`; each unit is a sub-issue. Below the founder's page it is in one language, Portuguese or English. It never carries whole files. This file owns the unit's six headings: firstmate's
+`###`; each unit is a sub-issue. Below the founder's page it is in one language, Portuguese or English. No whole files. This file owns the unit's six headings: firstmate's
 launcher refuses a unit whose `###` headings are not these six, in this order.
 
 ```markdown
@@ -155,7 +155,7 @@ What the builder does not touch, and what stops it: points only a test reveals, 
 
 ## The reader's questions
 
-The reader answers each with the card's line.
+Answer each with the card's line.
 
 1. For each thing a criterion or contract observes, open the guide that owns it: does the card
    hold against its rules, cited or not?
