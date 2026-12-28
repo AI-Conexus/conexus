@@ -5,6 +5,10 @@
 set -e
 cd "$(git rev-parse --show-toplevel)"
 biome="node_modules/@biomejs/cli-$(node -p 'process.platform + "-" + process.arch')/biome"
+if [ ! -x "$biome" ]; then
+  echo "pre-push: Biome is not installed here; run pnpm install" >&2
+  exit 1
+fi
 "$biome" check --changed --since=origin/main --diagnostic-level=error --no-errors-on-unmatched
 if ! git diff --quiet origin/main...HEAD -- apps/web; then
   pnpm --filter ./apps/web run lint:design

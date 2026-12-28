@@ -8,16 +8,16 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: verdict-${{ github.event.issue.number }}
-  cancel-in-progress: false
-
 jobs:
   rerun:
     name: rerun processo
     if: >-
       github.event.issue.pull_request && (github.event.action != 'created' ||
       contains(github.event.comment.body, 'verdict') || contains(github.event.comment.body, 'Reviewed:'))
+    # On the job, so a comment that the condition skips cannot replace a pending run.
+    concurrency:
+      group: verdict-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

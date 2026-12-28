@@ -54,8 +54,9 @@ function verdictIn(login: string, body: string): Verdict | undefined {
     const inline = line.match(/^Verdict:\s*(.*)$/i)?.[1]
     return inline === undefined ? [] : [inline]
   })
-  if (reviewed === undefined && said.length === 0) return undefined
-  const approves = said.length > 0 && said.every((words) => /^approve\b/i.test(words))
+  // Only a verdict line makes a verdict: a comment that just names a commit cancels nothing.
+  if (said.length === 0) return undefined
+  const approves = said.every((words) => /^approve\b/i.test(words))
   return { login, reviewed, approves }
 }
 

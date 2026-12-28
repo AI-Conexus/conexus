@@ -55,6 +55,14 @@ test('o veredito mais novo vale: um pedido de mudança derruba a aprovação', (
   assert.match(result.stderr, /does not approve/)
 })
 
+test('um comentário que só cita um commit não derruba a aprovação', () => {
+  const result = run([
+    ['reviewer', verdict(HEAD)],
+    ['reviewer', `Reviewed: \`${OLD}\` again, for the log.`],
+  ])
+  assert.equal(result.status, 0, result.stderr)
+})
+
 test('recusa o veredito de quem não tem escrita no repositório', () => {
   const result = run([['passer-by', verdict(HEAD)]])
   assert.equal(result.status, 1)
