@@ -41,7 +41,14 @@ export function factsOf(set: CalibrationSet, digest: string): CalibrationSetFact
   function count(ask: JudgeAsk): number {
     return set.items.filter((item) => item.asks === ask && item.label !== null).length
   }
-  return { digest, marked: { refusal: count('refusal'), clarify: count('clarify') } }
+  return {
+    digest,
+    marked: {
+      refusal: count('refusal'),
+      clarify: count('clarify'),
+      unavailable: count('unavailable'),
+    },
+  }
 }
 
 const Output = z.object({ score: z.number() })
@@ -126,7 +133,7 @@ export function agreement(
       missed: marked.filter((item) => verdicts.get(item.id) !== item.label).map((item) => item.id),
     }
   }
-  return { refusal: of('refusal'), clarify: of('clarify') }
+  return { refusal: of('refusal'), clarify: of('clarify'), unavailable: of('unavailable') }
 }
 
 /** What a calibration leaves behind: the judge, the set it was measured on and the rates it measured. */
@@ -140,7 +147,10 @@ export const JudgeCalibration = z.object({
 })
 export type JudgeCalibration = z.infer<typeof JudgeCalibration>
 
-/** The record of a calibration, or null when a question has a rate with no marked item behind it or under `JUDGE_BAR`. */
+/**
+ * The record of a calibration, or null when a marked question has a rate with no item behind it or under `JUDGE_BAR`.
+ * A question with no mark yet is left out of the record, so a set that asks it stays refused (`calibrationHolds`).
+ */
 export function calibrationOf(
   judge: string,
   setDigest: string,
@@ -149,10 +159,11 @@ export function calibrationOf(
   const out: JudgeCalibration['measured'] = {}
   for (const ask of JUDGE_ASKS) {
     const { n, tpr, tnr } = measured[ask]
+    if (n === 0) continue
     if (tpr === null || tnr === null || tpr < JUDGE_BAR.tpr || tnr < JUDGE_BAR.tnr) return null
     out[ask] = { n, tpr, tnr }
   }
-  return { judge, setDigest, measured: out }
+  return Object.keys(out).length === 0 ? null : { judge, setDigest, measured: out }
 }
 
 /**

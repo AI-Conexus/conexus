@@ -20,7 +20,8 @@ function isCodeGold(gold: Gold): gold is CodeGold {
 
 /** The question a judge answers for a gold, or null when code reads the answer. */
 export function judgeAskOf(gold: Gold): JudgeAsk | null {
-  return gold.kind === 'refusal' ? 'refusal' : gold.kind === 'clarify' ? 'clarify' : null
+  if (gold.kind === 'refusal') return gold.reason === 'out_of_scope' ? 'unavailable' : 'refusal'
+  return gold.kind === 'clarify' ? 'clarify' : null
 }
 
 function textOf(reading: Reading): string {
