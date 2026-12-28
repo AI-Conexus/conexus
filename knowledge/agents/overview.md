@@ -1,18 +1,19 @@
 ---
 title: Agents and Mastra
-description: The server's one Mastra instance, its storage, logger, traces, workflows, Studio and conversations, the models it hands the Builder, and what @conexus/agents exports.
+description: The server's Mastra instance, its storage, logger, traces, workflows, Studio and conversations, the Lab's own instance and the Mastra routes it opens, the models it hands the Builder, and what @conexus/agents exports.
 packages:
   - "@conexus/server"
   - "@conexus/agents"
 code:
   - apps/server/src/modules/agents/mastra/
   - apps/server/src/conversations-of.ts
+  - packages/evals/fixtures/smoke.dataset.json
   - packages/agents/src/index.ts
 ---
 
 # Agents and Mastra
 
-The server runs one `Mastra` instance. It is where the [Builder](../../docs/glossary.md#agents)'s agent is registered, where
+The server runs one `Mastra` instance for its work, and the [Lab](#the-lab) a second, apart. The first is where the [Builder](../../docs/glossary.md#agents)'s agent is registered, where
 conversations and traces are stored and where scheduled work runs. This page says how the server
 puts it together and which parts Mastra gives and Conexus writes.
 [The Builder](../apps/builder.md) has its own page.
@@ -39,6 +40,21 @@ A `dist/` path below is inside the installed `@mastra/core`, unless it names ano
 | Schedules | A workflow's `schedule` field and `mastra.schedules` (`dist/docs/references/docs-workflows-scheduled-workflows.md`) | The daily prune's row and cron |
 | Studio | `MastraServer` from `@mastra/fastify` (`dist/docs/references/docs-server-custom-adapters.md`) and `server.auth` (`dist/docs/references/docs-studio-auth.md`) | Where it mounts, its auth and its CORS ([`studio.ts`](../../apps/server/src/modules/agents/mastra/studio.ts)) |
 | Conversations | The `AgentController`, threads and memory (`dist/docs/references/reference-agent-controller-agent-controller-class.md`) | Whose each conversation is, and how one is erased |
+
+### The Lab
+
+[`lab/lab.ts`](../../apps/server/src/modules/agents/mastra/lab/lab.ts) makes a `Mastra` of its own, in
+schema `mastra_lab` of Mastra's database, with no retention, scheduler or traces. After the server
+answers, [`seed.ts`](../../apps/server/src/modules/agents/mastra/lab/seed.ts) puts the 40 invented
+questions of `@conexus/evals` into one dataset whose id is its name; the same file again adds
+nothing. A failed seed logs `LAB_SEED_FAILED`, and the next start tries again.
+
+[`mount.ts`](../../apps/server/src/modules/agents/mastra/mount.ts) opens a fixed list of Mastra's
+routes inside the server's API scope
+([0102](../../docs/decisions/agents/0102-mastras-routes-behind-one-mount.md)), under `/api/lab/mastra`: the dataset list, one dataset, its
+items and one item, as `@mastra/server` declares and answers them. A guard admits the operator
+only, and what it returns is the whole request context of the run. A Mastra failure of 500 or more
+reaches the browser as a Problem.
 
 ### Storage
 

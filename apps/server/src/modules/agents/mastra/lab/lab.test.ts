@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict'
+import type { TestContext } from 'node:test'
+import { test } from 'node:test'
+import { Mastra } from '@mastra/core/mastra'
+import { PostgresStore } from '@mastra/pg'
+import { memberOn, plantCompany } from '../../../../platform/identity/test-library.ts'
+import { TEST_ORIGIN } from '../../../../testing/test-database.ts'
+import type { Hub, Person } from '../../../../testing/test-hub.ts'
+import {
+  ANA,
+  BRUNO,
+  CARLA,
+  hubOn,
+  hubWithLog,
+  personOn,
+  problem,
+} from '../../../../testing/test-hub.ts'
+import { unreachableMastraPool } from '../../../../testing/test-lab.ts'
+
+const LAB = '/api/lab/mastra'
+
+function get(hub: Hub, url: string, person?: Person) {
+  return hub.app.inject({
+    method: 'GET',
+    url,
+    headers: person ? { cookie: person.cookie } : {},
+  })
+}
+
+async function read(hub: Hub, person: Person, path: string) {
+  const response = await get(hub, `${LAB}${path}`, person)
+  assert.equal(response.statusCode, 200, response.body)
+  return Object(response.json())
+}
+
+async function seeded(t: TestContext) {
+  const hub = await hubOn(t)
+  const operator = await personOn(hub, ANA)
+  await hub.lab.seed()
+  const [set] = (await read(hub, operator, '/datasets')).datasets
+  const listed = await read(hub, operator, `/datasets/${set.id}/items?perPage=50`)
+  const items: { id: string; externalId: string }[] = listed.items
+  return { hub, operator, set, items }
+}
+
+/** The routes the Lab opens, over a real set and item. */
+function openRoutes(datasetId: string, itemId: string): string[] {
+  return [
+    '/datasets',
+    `/datasets/${datasetId}`,
+    `/datasets/${datasetId}/items`,
+    `/datasets/${datasetId}/items/${itemId}`,
+  ]
+}
+
+test('the operator reads the set list, one set, its questions, a search and one question', async (t) => {
+  const { hub, operator, set, items } = await seeded(t)
+  assert.equal((await read(hub, operator, '/datasets')).datasets.length, 1)
+  assert.equal((await read(hub, operator, `/datasets/${set.id}`)).name, set.name)
+  assert.match(set.name, /^g1-smoke-/)
+  assert.equal(items.length, 40)
+  assert.equal(new Set(items.map((item) => item.externalId)).size, 40)
+
+  const found = await read(
+    hub,
+    operator,
+    `/datasets/${set.id}/items?search=${encodeURIComponent('Firm 0014')}&perPage=50`,
+  )
+  assert.equal(found.items.length, 3)
+
+  const [wanted] = found.items
+  const one = await read(hub, operator, `/datasets/${set.id}/items/${wanted.id}`)
+  assert.equal(one.externalId, wanted.externalId)
+  assert.deepEqual(one.groundTruth, wanted.groundTruth)
+})
+
+test('a set of 51 items answers 50 and the next page reads the last one', async (t) => {
+  const { hub, operator } = await seeded(t)
+  const lab = new Mastra({
+    storage: new PostgresStore({
+      id: 'test-lab',
+      pool: hub.test.mastraPool,
+      schemaName: 'mastra_lab',
+    }),
+    logger: false,
+  })
+  const dataset = await lab.datasets.create({ name: 'fifty-one' })
+  await dataset.addItems({
+    items: Array.from({ length: 51 }, (_, n) => ({ externalId: `item-${n}`, input: `q ${n}` })),
+  })
+  const first = await read(hub, operator, `/datasets/${dataset.id}/items?page=0&perPage=50`)
+  const second = await read(hub, operator, `/datasets/${dataset.id}/items?page=1&perPage=50`)
+  assert.deepEqual(
+    [first.items.length, first.pagination.hasMore, second.items.length, second.pagination.hasMore],
+    [50, true, 1, false],
+  )
+  const ids = [...first.items, ...second.items].map((item) => item.externalId)
+  assert.equal(new Set(ids).size, 51)
+})
+
+test('nobody but the operator reads any open route', async (t) => {
+  const { hub, set, items } = await seeded(t)
+  const owner = await personOn(hub, { name: 'Davi Souza', email: 'davi@example.test' })
+  await plantCompany(hub.test, owner.id)
+  const carla = await personOn(hub, CARLA)
+  const other = await plantCompany(hub.test, carla.id, 'Outra Empresa')
+  const admin = await memberOn(hub, other, BRUNO, 'admin')
+
+  for (const path of openRoutes(set.id, String(items[0]?.id))) {
+    const nobody = await get(hub, `${LAB}${path}`)
+    assert.deepEqual([nobody.statusCode, problem(nobody).code], [401, 'SESSION_REQUIRED'], path)
+    for (const person of [owner, admin]) {
+      const refused = await get(hub, `${LAB}${path}`, person)
+      assert.deepEqual([refused.statusCode, problem(refused).code], [404, 'NOT_FOUND'], path)
+    }
+  }
+})
+
+test("an unknown id and a dataset of the server's own Mastra answer 404", async (t) => {
+  const { hub, operator, set } = await seeded(t)
+  const own = await hub.mastra.datasets.create({ name: 'of-the-hub' })
+  for (const path of [
+    '/datasets/nothing',
+    '/datasets/nothing/items',
+    `/datasets/${set.id}/items/nothing`,
+    `/datasets/${own.id}`,
+  ]) {
+    assert.equal((await get(hub, `${LAB}${path}`, operator)).statusCode, 404, path)
+  }
+})
+
+test("the questions are in the Lab's schema and the server's own Mastra holds none", async (t) => {
+  const { hub } = await seeded(t)
+  const { rows } = await hub.test.mastraPool.query(
+    'select count(*)::int as items from mastra_lab.mastra_dataset_items',
+  )
+  assert.deepEqual(rows, [{ items: 40 }])
+  assert.deepEqual((await hub.mastra.datasets.list()).datasets, [])
+})
+
+test('seeding twice at once and then again leaves one set of 40, its id its name', async (t) => {
+  const hub = await hubOn(t)
+  const operator = await personOn(hub, ANA)
+  await Promise.all([hub.lab.seed(), hub.lab.seed()])
+  await hub.lab.seed()
+  const { datasets } = await read(hub, operator, '/datasets')
+  assert.equal(datasets.length, 1)
+  assert.equal(datasets[0].id, datasets[0].name)
+  const listed = await read(hub, operator, `/datasets/${datasets[0].id}/items?perPage=100`)
+  assert.equal(listed.pagination.total, 40)
+})
+
+test("the Lab's database out: the server answers, the seed is logged, a read is a Problem", async (t) => {
+  const labPool = await unreachableMastraPool(t)
+  const hub = await hubWithLog(t, undefined, { outside: () => ({ labPool }) })
+  const operator = await personOn(hub, ANA)
+  await hub.lab.seed()
+  assert.ok(hub.errors.some((line) => line.message === 'LAB_SEED_FAILED'))
+  const response = await get(hub, `${LAB}/datasets`, operator)
+  assert.equal(response.statusCode, 500)
+  assert.equal(problem(response).code, 'INTERNAL_UNEXPECTED')
+  assert.equal(Object(response.json()).error, undefined)
+  assert.equal((await get(hub, '/api/clients', operator)).statusCode, 200)
+})
+
+test('no Mastra route outside the four is served', async (t) => {
+  const { hub, operator, set } = await seeded(t)
+  for (const [method, url] of [
+    ['GET', '/api/datasets'],
+    ['GET', `${LAB}/observability/traces`],
+    ['POST', `${LAB}/datasets/${set.id}/items`],
+  ] as const) {
+    const response = await hub.app.inject({
+      method,
+      url,
+      headers: { cookie: operator.cookie, origin: TEST_ORIGIN },
+    })
+    assert.equal(response.statusCode, 404, `${method} ${url}`)
+  }
+})

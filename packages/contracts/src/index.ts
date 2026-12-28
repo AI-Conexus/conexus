@@ -141,6 +141,7 @@ export {
   failuresOf,
   isDeclaredOperation,
   type Operation,
+  PLATFORM_FAILURES,
 } from './core/operation.ts'
 export { REDIRECT_PATH } from './core/pages.ts'
 export * from './core/write.ts'

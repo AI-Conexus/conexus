@@ -2,6 +2,7 @@ import type { LakeReads } from './infra/aws/aws.ts'
 import type { Config } from './infra/config/config.ts'
 import type { CopySource } from './modules/connectors/index.ts'
 import type { DataDeps } from './modules/data/index.ts'
+import { createCompanyData, createDataReads } from './modules/data/index.ts'
 import { copiedTablesOf, lakeOf } from './modules/lakehouse/ingestion/index.ts'
 import type { createTreatment } from './modules/lakehouse/transformation/index.ts'
 import { tablesNamedIn } from './modules/lakehouse/transformation/index.ts'
@@ -21,4 +22,9 @@ export function dataLakeOf(
     copied: (tx, companyId) => copiedTablesOf(source, tx, companyId),
     ...{ treated: treatment.tables, derivedFrom: treatment.derivedFrom, named: tablesNamedIn },
   }
+}
+
+/** The access contract the agents read through, and the Registro de dados its reads leave. */
+export function dataOf(deps: DataDeps) {
+  return { data: createCompanyData(deps), dataReads: createDataReads(deps) }
 }

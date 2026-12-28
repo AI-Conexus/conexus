@@ -74,7 +74,12 @@ export async function syncDataset(mastra: Mastra, file: DatasetFile): Promise<Sy
   const existing = datasets.find((record) => record.name === name)
   const dataset = existing
     ? await mastra.datasets.get({ id: existing.id })
-    : await mastra.datasets.create({ name, metadata: { version: file.version }, ...schemas })
+    : await mastra.datasets.create({
+        id: name,
+        name,
+        metadata: { version: file.version },
+        ...schemas,
+      })
   if (existing && !existing.groundTruthSchema) await dataset.update(schemas)
   const before = existing ? await heldIds(dataset) : new Set<string>()
   await dataset.addItems({
