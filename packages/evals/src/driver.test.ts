@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, mock, test } from 'node:test'
 import { compareExperiments } from '@mastra/core/datasets'
-import { runRound } from './driver.ts'
+import { compareVariants } from './driver.ts'
 import { must } from './must.ts'
 import type { ItemMarks } from './stats.ts'
 import { nativeAverage } from './stats.ts'
 import {
-  armId,
-  armOf,
   base,
   dataset,
   freshMastra,
@@ -16,6 +14,8 @@ import {
   says,
   six,
   spied,
+  variantId,
+  variantOf,
 } from './test-kit.ts'
 
 // Mastra prints a failing model call with `console.error`; these tests make the model fail on purpose.
@@ -26,14 +26,14 @@ after(() => {
 
 test('every question runs in a conversation and for a person of its own', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const a = spied(armOf('base', (q) => says(questionNumber(q))).target)
-  const b = spied(armOf('arm', (q) => says(questionNumber(q))).target)
-  await runRound({
+  const a = spied(variantOf('base', (q) => says(questionNumber(q))).target)
+  const b = spied(variantOf('arm', (q) => says(questionNumber(q))).target)
+  await compareVariants({
     ...base(),
     mastra,
     dataset: ds,
-    arms: [a.target, b.target],
-    baseline: armId('base'),
+    variants: [a.target, b.target],
+    baseline: variantId('base'),
   })
   const all = [...a.seen, ...b.seen]
   assert.equal(all.length, 12)
@@ -44,36 +44,36 @@ test('every question runs in a conversation and for a person of its own', async 
 test('a 529 stays apart, the question is asked again and the second answer counts', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
   const logged: string[] = []
-  const flaky = armOf('base', (q, call) =>
+  const flaky = variantOf('base', (q, call) =>
     questionNumber(q) === 3 && call === 1 ? { fail: 529 } : says(questionNumber(q)),
   )
-  const report = await runRound({
+  const report = await compareVariants({
     ...base({ log: (line: string) => logged.push(line) }),
     mastra,
     dataset: ds,
-    arms: [flaky.target],
-    baseline: armId('base'),
+    variants: [flaky.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
-  const [armReport] = report.arms
-  assert.equal(armReport?.answered, 6)
-  assert.equal(armReport?.correct, 6)
-  assert.equal(armReport?.providerErrors, 0)
+  const [variantReport] = report.arms
+  assert.equal(variantReport?.answered, 6)
+  assert.equal(variantReport?.correct, 6)
+  assert.equal(variantReport?.providerErrors, 0)
   assert.ok(logged.some((line) => line.startsWith('PROVIDER_ERROR PROVIDER_529')))
 })
 
 test('a provider error that stays is counted apart, never as a wrong answer, and leaves the pair out', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const down = armOf('arm', (q) =>
+  const down = variantOf('arm', (q) =>
     questionNumber(q) === 2 ? { fail: 529 } : says(questionNumber(q)),
   )
-  const steady = armOf('base', (q) => says(questionNumber(q) === 1 ? 99 : questionNumber(q)))
-  const report = await runRound({
+  const steady = variantOf('base', (q) => says(questionNumber(q) === 1 ? 99 : questionNumber(q)))
+  const report = await compareVariants({
     ...base(),
     mastra,
     dataset: ds,
-    arms: [steady.target, down.target],
-    baseline: armId('base'),
+    variants: [steady.target, down.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'invalid')
   assert.equal(report.arms.find((entry) => entry.arm === 'arm')?.providerErrors, 1)
@@ -84,14 +84,14 @@ test('a provider error that stays is counted apart, never as a wrong answer, and
 
 test('a round with more than 5% provider errors in an arm is invalid and has no comparison', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const down = armOf('arm', () => ({ fail: 529 }))
-  const steady = armOf('base', (q) => says(questionNumber(q)))
-  const report = await runRound({
+  const down = variantOf('arm', () => ({ fail: 529 }))
+  const steady = variantOf('base', (q) => says(questionNumber(q)))
+  const report = await compareVariants({
     ...base(),
     mastra,
     dataset: ds,
-    arms: [steady.target, down.target],
-    baseline: armId('base'),
+    variants: [steady.target, down.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'invalid')
   assert.equal('pairs' in report, false)
@@ -100,16 +100,16 @@ test('a round with more than 5% provider errors in an arm is invalid and has no 
 test('one provider error in many questions stays under 5% and the round is valid, the pair left out', async () => {
   const items = Array.from({ length: 40 }, (_, i) => item(i + 1, { kind: 'count', value: i + 1 }))
   const { mastra, dataset: ds } = await freshMastra(dataset(items))
-  const lost = armOf('arm', (q) =>
+  const lost = variantOf('arm', (q) =>
     questionNumber(q) === 7 ? { fail: 529 } : says(questionNumber(q)),
   )
-  const steady = armOf('base', (q) => says(questionNumber(q) === 1 ? 0 : questionNumber(q)))
-  const report = await runRound({
+  const steady = variantOf('base', (q) => says(questionNumber(q) === 1 ? 0 : questionNumber(q)))
+  const report = await compareVariants({
     ...base(),
     mastra,
     dataset: ds,
-    arms: [steady.target, lost.target],
-    baseline: armId('base'),
+    variants: [steady.target, lost.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
   assert.equal(report.arms.find((entry) => entry.arm === 'arm')?.providerErrors, 1)
@@ -120,16 +120,16 @@ test('one provider error in many questions stays under 5% and the round is valid
 
 test('the report pairs the arms, gives Wilson and names the trap of a wrong answer', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const good = armOf('arm', (q) => says(questionNumber(q)))
-  const naive = armOf('base', (q) =>
+  const good = variantOf('arm', (q) => says(questionNumber(q)))
+  const naive = variantOf('base', (q) =>
     says(questionNumber(q) <= 3 ? questionNumber(q) + 100 : questionNumber(q)),
   )
-  const report = await runRound({
+  const report = await compareVariants({
     ...base(),
     mastra,
     dataset: ds,
-    arms: [naive.target, good.target],
-    baseline: armId('base'),
+    variants: [naive.target, good.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
   assert.deepEqual(
@@ -152,14 +152,14 @@ test('the report pairs the arms, gives Wilson and names the trap of a wrong answ
 
 test("our mean on the questions without error equals Mastra's own average", async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const right = armOf('arm', (q) => says(questionNumber(q)))
-  const half = armOf('base', (q) => says(questionNumber(q) % 2 === 0 ? questionNumber(q) : 0))
-  const report = await runRound({
+  const right = variantOf('arm', (q) => says(questionNumber(q)))
+  const half = variantOf('base', (q) => says(questionNumber(q) % 2 === 0 ? questionNumber(q) : 0))
+  const report = await compareVariants({
     ...base(),
     mastra,
     dataset: ds,
-    arms: [half.target, right.target],
-    baseline: armId('base'),
+    variants: [half.target, right.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
   const [first, second] = report.experimentIds
@@ -178,14 +178,14 @@ test("our mean on the questions without error equals Mastra's own average", asyn
 
 test('results are stored grouped by arm and repetition, and the wrong ones wait for review with the trap', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const good = armOf('arm', (q) => says(questionNumber(q)))
-  const naive = armOf('base', (q) => says(questionNumber(q) === 1 ? 101 : questionNumber(q)))
-  const report = await runRound({
+  const good = variantOf('arm', (q) => says(questionNumber(q)))
+  const naive = variantOf('base', (q) => says(questionNumber(q) === 1 ? 101 : questionNumber(q)))
+  const report = await compareVariants({
     ...base({ attempts: 2 }),
     mastra,
     dataset: ds,
-    arms: [naive.target, good.target],
-    baseline: armId('base'),
+    variants: [naive.target, good.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
   assert.equal(report.experimentIds.length, 4)
@@ -217,15 +217,15 @@ test('results are stored grouped by arm and repetition, and the wrong ones wait 
 
 test('a caller fixes the experiment ids, one per arm, grouped under the set', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const report = await runRound({
-    ...base({ experimentIdOf: (arm: string) => `cmp1.${arm}` }),
+  const report = await compareVariants({
+    ...base({ experimentIdOf: (variant: string) => `cmp1.${variant}` }),
     mastra,
     dataset: ds,
-    arms: [
-      armOf('base', (q) => says(questionNumber(q))).target,
-      armOf('arm', (q) => says(questionNumber(q))).target,
+    variants: [
+      variantOf('base', (q) => says(questionNumber(q))).target,
+      variantOf('arm', (q) => says(questionNumber(q))).target,
     ],
-    baseline: armId('base'),
+    baseline: variantId('base'),
   })
   assert.deepEqual(report.experimentIds, ['cmp1.base', 'cmp1.arm'])
   const held = await mastra.datasets.get({ id: ds.id })

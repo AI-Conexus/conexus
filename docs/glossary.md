@@ -203,10 +203,10 @@ _Avoid_: question set, benchmark.
 _Avoid_: case.
 
 **Experiment** (on screen "rodada"): One variant answering a dataset. A comparison ("comparação") is
-two experiments side by side; the evals code calls a whole comparison a "round".
+two experiments side by side.
 _Avoid_: round.
 
-**Variant**: One agent configuration measured in an experiment. `arm` in the evals code.
+**Variant**: One agent configuration measured in an experiment. A stored report still keys it `arm`.
 _Avoid_: arm.
 
 **Trace** (on screen "rastro"): What the agent read, the tools it called and its answer, for one

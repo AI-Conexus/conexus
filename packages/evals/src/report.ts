@@ -1,4 +1,4 @@
-import type { ArmReport, PairReport, RoundReport } from './driver.ts'
+import type { ComparisonReport, PairReport, VariantReport } from './driver.ts'
 
 function points(value: number): string {
   return `${value >= 0 ? '+' : ''}${(value * 100).toFixed(1)}`
@@ -12,17 +12,19 @@ function p(value: number): string {
   return value < 0.001 ? '< 0.001' : value.toFixed(3)
 }
 
-function armLine(arm: ArmReport): string {
-  const codes = Object.entries(arm.providerErrorCodes)
+function variantLine(variant: VariantReport): string {
+  const codes = Object.entries(variant.providerErrorCodes)
     .map(([code, count]) => `${code}=${count}`)
     .join(' ')
   return [
-    `${arm.arm}: ${arm.correct} of ${arm.answered} right, ${arm.answered - arm.correct - arm.notAttempted} wrong, ${arm.notAttempted} not attempted`,
-    `(Wilson ${(arm.wilson95.low * 100).toFixed(1)} to ${(arm.wilson95.high * 100).toFixed(1)} %)`,
-    `${arm.providerErrors} provider errors apart${codes ? ` (${codes})` : ''}`,
-    `${arm.harnessErrors} harness errors apart`,
-    arm.passK ? `pass^${arm.passK.k} ${arm.passK.allCorrect} of ${arm.passK.of}` : null,
-    `cost ${usd(arm.costUsd)}${arm.costPerCorrectUsd === null ? '' : ` (${usd(arm.costPerCorrectUsd)} per right answer)`}`,
+    `${variant.arm}: ${variant.correct} of ${variant.answered} right, ${variant.answered - variant.correct - variant.notAttempted} wrong, ${variant.notAttempted} not attempted`,
+    `(Wilson ${(variant.wilson95.low * 100).toFixed(1)} to ${(variant.wilson95.high * 100).toFixed(1)} %)`,
+    `${variant.providerErrors} provider errors apart${codes ? ` (${codes})` : ''}`,
+    `${variant.harnessErrors} harness errors apart`,
+    variant.passK
+      ? `pass^${variant.passK.k} ${variant.passK.allCorrect} of ${variant.passK.of}`
+      : null,
+    `cost ${usd(variant.costUsd)}${variant.costPerCorrectUsd === null ? '' : ` (${usd(variant.costPerCorrectUsd)} per right answer)`}`,
   ]
     .filter(Boolean)
     .join(', ')
@@ -38,11 +40,11 @@ export function pairLine(pair: PairReport): string {
   return `${head} ${points(pair.meanDiff)} points, ${span} (${pair.mcnemar.onlyArm} only ${pair.arm}, ${pair.mcnemar.onlyBaseline} only ${pair.baseline})`
 }
 
-export function formatReport(report: RoundReport): string[] {
+export function formatReport(report: ComparisonReport): string[] {
   const lines = [
     'The arms are laboratory agents with the Hub lake tools: the round measures the idea, not the product agent.',
   ]
-  lines.push(...report.arms.map(armLine))
+  lines.push(...report.arms.map(variantLine))
   if (report.kind === 'invalid') {
     lines.push(`${report.reason}: no comparison is given`)
     return lines

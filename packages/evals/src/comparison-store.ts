@@ -1,59 +1,59 @@
 import { readAnswer } from './answer.ts'
+import type { Answered, Comparison, Where } from './comparison-types.ts'
 import type { EvalItem } from './dataset.ts'
 import { judgeOutageOf } from './judge.ts'
 import { must } from './must.ts'
-import type { Answered, Round, Where } from './round-types.ts'
 import { trapFallenInto } from './scorers.ts'
 import type { Target, TurnResult } from './targets.ts'
 
 /**
  * Every turn that ran a model is paid for, answered or not: a deadline or a thrown agent still spent the tokens.
- * The cost is whatever the trace says, and null stays null in the report; the ceiling counts the arm's expected
+ * The cost is whatever the trace says, and null stays null in the report; the ceiling counts the variant's expected
  * price for it, so a model no one priced still stops.
  */
 export async function priceTurn(
-  round: Round,
-  arm: Target,
+  comparison: Comparison,
+  variant: Target,
   turn: TurnResult,
   threadId: string,
 ): Promise<void> {
-  const cost = await round.costOf({ traceId: turn.traceId, threadId })
-  round.costs.get(arm.id)?.push(cost)
-  round.spent += cost ?? arm.perQuestionUsd ?? round.args.perQuestionUsd
+  const cost = await comparison.costOf({ traceId: turn.traceId, threadId })
+  comparison.costs.get(variant.id)?.push(cost)
+  comparison.spent += cost ?? variant.perQuestionUsd ?? comparison.args.perQuestionUsd
 }
 
 /**
- * A judge call spends like an arm turn and is priced the same way, from its trace; the scorer's own list is the
+ * A judge call spends like a variant turn and is priced the same way, from its trace; the scorer's own list is the
  * fallback, and the expected price of a judge call when neither says anything.
  */
 export async function priceJudgeCall(
-  round: Pick<Round, 'spent' | 'costOf'>,
+  comparison: Pick<Comparison, 'spent' | 'costOf'>,
   call: { traceId: string | null; listedUsd: number },
   expectedUsd = 0,
 ): Promise<void> {
   const priced =
-    call.traceId === null ? null : await round.costOf({ traceId: call.traceId, threadId: '' })
-  round.spent += priced ?? (call.listedUsd || expectedUsd)
+    call.traceId === null ? null : await comparison.costOf({ traceId: call.traceId, threadId: '' })
+  comparison.spent += priced ?? (call.listedUsd || expectedUsd)
 }
 
 export async function storeAnswered(
-  round: Round,
+  comparison: Comparison,
   item: EvalItem,
-  arm: Target,
+  variant: Target,
   attempt: number,
   turn: Answered,
   where: Where,
 ): Promise<void> {
   const run = { input: item.input, output: turn.output, groundTruth: item.groundTruth }
-  const [first, ...beside] = round.scorers
-  // `acerto` is first and must fail loudly, except for the judge's provider failing; the checks beside it are a signal and never stop a round.
+  const [first, ...beside] = comparison.scorers
+  // `acerto` is first and must fail loudly, except for the judge's provider failing; the checks beside it are a signal and never stop a comparison.
   const acerto = await acertoRun(must(first, 'acerto'), run)
   if ('outage' in acerto) {
-    round.log(`PROVIDER_ERROR ${acerto.outage} ${item.externalId}`)
+    comparison.log(`PROVIDER_ERROR ${acerto.outage} ${item.externalId}`)
     await storeUnanswered(
-      round,
+      comparison,
       item,
-      arm,
+      variant,
       { kind: 'provider_error', code: acerto.outage, traceId: turn.traceId },
       where,
     )
@@ -62,24 +62,24 @@ export async function storeAnswered(
   const scored = [
     { scorer: must(first, 'acerto'), result: acerto },
     ...(await Promise.all(
-      beside.map(async (scorer) => ({ scorer, result: await signal(round, scorer, run) })),
+      beside.map(async (scorer) => ({ scorer, result: await signal(comparison, scorer, run) })),
     )),
   ]
   const unscored = typeof acerto?.score !== 'number'
   if (unscored) {
-    bump(round.harnessErrors, arm.id)
-    round.log(`HARNESS_ERROR NO_ANSWER ${item.externalId}`)
+    bump(comparison.harnessErrors, variant.id)
+    comparison.log(`HARNESS_ERROR NO_ANSWER ${item.externalId}`)
   }
   const scores = scored.flatMap(({ scorer, result }) =>
     typeof result?.score === 'number'
       ? [{ scorerId: scorer.id, score: result.score, reason: stringOrUndefined(result.reason) }]
       : [],
   )
-  round.expectedScores.set(
+  comparison.expectedScores.set(
     where.experimentId,
-    (round.expectedScores.get(where.experimentId) ?? 0) + scores.length,
+    (comparison.expectedScores.get(where.experimentId) ?? 0) + scores.length,
   )
-  const stored = await round.dataset.submitExperimentResult({
+  const stored = await comparison.dataset.submitExperimentResult({
     ...where,
     output: readAnswer(turn.output),
     completedAt: new Date(),
@@ -90,17 +90,26 @@ export async function storeAnswered(
   if (unscored) return
   const correct = acerto?.score === 1
   const tried = scored.find(({ scorer }) => scorer.id === 'tentou')?.result?.score !== 0
-  recordMark(round, item, arm, correct)
-  if (!tried) bump(round.notAttempted, arm.id)
+  recordMark(comparison, item, variant, correct)
+  if (!tried) bump(comparison.notAttempted, variant.id)
   if (!correct) {
-    await recordWrong(round, item, arm, attempt, turn, tried, where.experimentId, stored.id)
+    await recordWrong(
+      comparison,
+      item,
+      variant,
+      attempt,
+      turn,
+      tried,
+      where.experimentId,
+      stored.id,
+    )
   }
 }
 
 /** `acerto`, with the judge's provider failure handed back as a value so the item is counted apart. */
 async function acertoRun(
-  scorer: Round['scorers'][number],
-  run: Parameters<Round['scorers'][number]['run']>[0],
+  scorer: Comparison['scorers'][number],
+  run: Parameters<Comparison['scorers'][number]['run']>[0],
 ) {
   try {
     return await scorer.run(run)
@@ -111,17 +120,19 @@ async function acertoRun(
   }
 }
 
-/** A check beside `acerto` is a signal: when it throws, the round logs it and goes on without that score. */
+/** A check beside `acerto` is a signal: when it throws, the comparison logs it and goes on without that score. */
 async function signal(
-  round: Round,
-  scorer: Round['scorers'][number],
-  run: Parameters<Round['scorers'][number]['run']>[0],
+  comparison: Comparison,
+  scorer: Comparison['scorers'][number],
+  run: Parameters<Comparison['scorers'][number]['run']>[0],
 ) {
   try {
     return await scorer.run(run)
   } catch (error) {
-    round.log(`CHECK_FAILED ${scorer.id} ${error instanceof Error ? error.message : String(error)}`)
-    // biome-ignore lint/plugin: a scorer that throws is a failed check, logged, and the round goes on (C53)
+    comparison.log(
+      `CHECK_FAILED ${scorer.id} ${error instanceof Error ? error.message : String(error)}`,
+    )
+    // biome-ignore lint/plugin: a scorer that throws is a failed check, logged, and the comparison goes on (C53)
     return null
   }
 }
@@ -134,8 +145,13 @@ function bump<K>(counts: Map<K, number>, key: K): void {
   counts.set(key, (counts.get(key) ?? 0) + 1)
 }
 
-function recordMark(round: Round, item: EvalItem, arm: Target, correct: boolean): void {
-  const held = must(round.marks.get(arm.id), `marks of ${arm.id}`)
+function recordMark(
+  comparison: Comparison,
+  item: EvalItem,
+  variant: Target,
+  correct: boolean,
+): void {
+  const held = must(comparison.marks.get(variant.id), `marks of ${variant.id}`)
   const own = held.get(item.externalId) ?? { cluster: item.metadata.template, marks: [] }
   own.marks.push(correct ? 1 : 0)
   held.set(item.externalId, own)
@@ -143,9 +159,9 @@ function recordMark(round: Round, item: EvalItem, arm: Target, correct: boolean)
 
 /** A wrong or not attempted answer names the trap it fell into, if any, and waits in the Studio's review queue with that tag. */
 async function recordWrong(
-  round: Round,
+  comparison: Comparison,
   item: EvalItem,
-  arm: Target,
+  variant: Target,
   attempt: number,
   turn: Answered,
   tried: boolean,
@@ -158,9 +174,9 @@ async function recordWrong(
     readAnswer(turn.output),
     item.input,
   )
-  round.failures.push({
+  comparison.failures.push({
     externalId: item.externalId,
-    arm: arm.id,
+    arm: variant.id,
     attempt,
     traceId: turn.traceId,
     trapId: trap?.id ?? null,
@@ -168,32 +184,32 @@ async function recordWrong(
     expectedPath: item.groundTruth.expectedPath,
     description: trap?.description ?? null,
   })
-  await round.dataset
+  await comparison.dataset
     .updateExperimentResult({
       experimentId,
       id: resultId,
       status: 'needs-review',
       tags: [trap?.id ?? (tried ? 'wrong_answer' : 'not_attempted')],
     })
-    .catch(() => round.log(`REVIEW_MARK_FAILED ${item.externalId}`))
+    .catch(() => comparison.log(`REVIEW_MARK_FAILED ${item.externalId}`))
 }
 
 /** A provider error or a harness error: stored with its code, counted apart, never scored. */
 export async function storeUnanswered(
-  round: Round,
+  comparison: Comparison,
   item: EvalItem,
-  arm: Target,
+  variant: Target,
   turn: Exclude<TurnResult, { kind: 'answered' }>,
   where: Where,
 ): Promise<void> {
   if (turn.kind === 'provider_error') {
-    const held = must(round.providerCodes.get(arm.id), `provider codes of ${arm.id}`)
+    const held = must(comparison.providerCodes.get(variant.id), `provider codes of ${variant.id}`)
     held[turn.code] = (held[turn.code] ?? 0) + 1
   } else {
-    bump(round.harnessErrors, arm.id)
-    round.log(`HARNESS_ERROR ${turn.code} ${item.externalId}`)
+    bump(comparison.harnessErrors, variant.id)
+    comparison.log(`HARNESS_ERROR ${turn.code} ${item.externalId}`)
   }
-  await round.dataset.submitExperimentResult({
+  await comparison.dataset.submitExperimentResult({
     ...where,
     completedAt: new Date(),
     ...(turn.traceId ? { traceId: turn.traceId } : {}),

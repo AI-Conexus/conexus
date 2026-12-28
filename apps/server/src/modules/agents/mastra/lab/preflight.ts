@@ -1,6 +1,6 @@
 import type { LabDatasetId, LabDraft, LabEstimate, ModelId } from '@conexus/contracts'
 import { LAB_MAXIMUM_USD } from '@conexus/contracts'
-import { calibrationHolds, estimateRound, judgeAskOf, judgeFingerprint } from '@conexus/evals'
+import { calibrationHolds, estimateComparison, judgeAskOf, judgeFingerprint } from '@conexus/evals'
 import type { MastraLanguageModel, ModelWithRetries } from '@mastra/core/agent'
 import type { Mastra } from '@mastra/core/mastra'
 import { estimateModelCost } from '@mastra/observability'
@@ -8,8 +8,8 @@ import type { LabConfig } from '../../../../infra/config/lab.ts'
 import { Failure } from '../../../../infra/failure.ts'
 import type { AccountModel } from '../../model-accounts/index.ts'
 import { LAB_JUDGE, LAB_MODEL } from './agent.ts'
-import type { LabArm, LabAsked } from './experiments.ts'
-import { ARMS, measuredPrices } from './experiments.ts'
+import type { LabAsked, LabVariant } from './experiments.ts'
+import { measuredPrices, VARIANTS } from './experiments.ts'
 import type { CompanyDataOf } from './lake-port.ts'
 import { labLakePort } from './lake-port.ts'
 import type { LabJudgeRecord, LabQuestions } from './questions.ts'
@@ -46,10 +46,10 @@ export type Ready = {
   who: LabConfig
   set: LabQuestions
   names: LabAsked['models']
-  models: Record<LabArm, AccountModel[]>
+  models: Record<LabVariant, AccountModel[]>
   judge: LabJudgeRecord
   judgeModel: AccountModel['model']
-  prices: Record<LabArm, number | undefined>
+  prices: Record<LabVariant, number | undefined>
   estimate: LabEstimate
 }
 
@@ -95,14 +95,14 @@ export async function preflight(deps: PreflightDeps, asked: Asked): Promise<Read
   const { judge, judgeModel } = await calibratedJudge(deps, who, set)
   const measured = await measuredPrices(deps.mastra, set.id)
   const prices = { current: measured.get(names.current), draft: measured.get(names.draft) }
-  const round = estimateRound({
+  const counted = estimateComparison({
     items: set.file.items,
-    arms: ARMS.map((arm) => ({ perQuestionUsd: prices[arm] })),
+    variants: VARIANTS.map((variant) => ({ perQuestionUsd: prices[variant] })),
     attempts: 1,
     perJudgeUsd: PER_JUDGE_USD,
   })
   const estimate = {
-    ...{ questions: round.questions, expectedUsd: round.usd, measured: round.measured },
+    ...{ questions: counted.questions, expectedUsd: counted.usd, measured: counted.measured },
     maximumUsd: LAB_MAXIMUM_USD,
   }
   return { who, set, names, models, judge, judgeModel, prices, estimate }

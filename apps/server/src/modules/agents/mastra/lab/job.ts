@@ -1,20 +1,20 @@
 import type { LabComparisonId, LabDatasetId, LabFailureCode } from '@conexus/contracts'
 import type { GoldCheckReceipt, GuardedLake } from '@conexus/evals'
 import {
-  ArmId,
+  ComparisonRefused,
   checkGoldOnLake,
+  compareVariants,
   FIRST_PER_QUESTION_USD,
   guardLake,
   labAgentTarget,
-  RoundRefused,
-  runRound,
+  VariantId,
 } from '@conexus/evals'
 import { databaseFailure } from '../../../../infra/database/database.ts'
 import type { FailureLog } from '../../../../infra/failure.ts'
 import { logFailure } from '../../../../infra/failure.ts'
 import { labDataAgent } from './agent.ts'
 import type { LabAsked, LabOutcome } from './experiments.ts'
-import { ARMS, experimentIdOf, LabArm, writeOutcome } from './experiments.ts'
+import { experimentIdOf, LabVariant, VARIANTS, writeOutcome } from './experiments.ts'
 import { labLakePort } from './lake-port.ts'
 import type { Asked, PreflightDeps, Ready } from './preflight.ts'
 import { PER_JUDGE_USD } from './preflight.ts'
@@ -48,24 +48,24 @@ async function keep(deps: JobDeps, id: LabComparisonId, set: LabDatasetId, outco
   }
 }
 
-function armsOf(deps: JobDeps, run: Run, lake: GuardedLake) {
-  return ARMS.map((arm) => {
+function variantsOf(deps: JobDeps, run: Run, lake: GuardedLake) {
+  return VARIANTS.map((variant) => {
     const agent = labDataAgent({
       lake,
-      model: run.ready.models[arm],
-      instructions: arm === 'draft' ? run.asked.draft.instructions : undefined,
+      model: run.ready.models[variant],
+      instructions: variant === 'draft' ? run.asked.draft.instructions : undefined,
     })
     // An agent no Mastra holds records no trace, so no price.
-    deps.mastra.addAgent(agent, experimentIdOf(run.id, arm))
-    const price = run.ready.prices[arm]
+    deps.mastra.addAgent(agent, experimentIdOf(run.id, variant))
+    const price = run.ready.prices[variant]
     return {
-      ...labAgentTarget(ArmId.parse(arm), agent, lake),
+      ...labAgentTarget(VariantId.parse(variant), agent, lake),
       ...(price === undefined ? {} : { perQuestionUsd: price }),
     }
   })
 }
 
-/** The gold check, then the round; how it ended goes to the baseline's experiment. */
+/** The gold check, then the comparison; how it ended goes to the baseline's experiment. */
 export async function runComparison(deps: JobDeps, run: Run): Promise<void> {
   const { id, asked, maximumUsd, ready } = run
   const { set, judge } = ready
@@ -82,14 +82,14 @@ export async function runComparison(deps: JobDeps, run: Run): Promise<void> {
     ...{ fingerprint: run.fingerprint, draft: asked.draft, models: ready.names, maximumUsd },
   }
   try {
-    const report = await runRound({
+    const report = await compareVariants({
       mastra: deps.mastra,
       dataset: {
         ...{ id: set.id, version: Math.max(0, ...versions.map((entry) => entry.version)) },
         ...{ digest: set.digest, file: set.file, receipts },
       },
-      arms: armsOf(deps, run, lake),
-      baseline: ArmId.parse('current'),
+      variants: variantsOf(deps, run, lake),
+      baseline: VariantId.parse('current'),
       attempts: 1,
       ceilingUsd: maximumUsd,
       perQuestionUsd: FIRST_PER_QUESTION_USD,
@@ -98,7 +98,7 @@ export async function runComparison(deps: JobDeps, run: Run): Promise<void> {
       judgeCalibration: judge.record,
       calibrationSet: judge.marks,
       experimentSetId: id,
-      experimentIdOf: (arm) => experimentIdOf(id, LabArm.parse(arm)),
+      experimentIdOf: (variant) => experimentIdOf(id, LabVariant.parse(variant)),
       metadata: { lab },
       provenance: {
         source: 'local',
@@ -109,7 +109,7 @@ export async function runComparison(deps: JobDeps, run: Run): Promise<void> {
     })
     await keep(deps, id, set.id, { kind: 'report', report })
   } catch (error) {
-    if (!(error instanceof RoundRefused) || error.code !== 'BUDGET_REACHED') throw error
+    if (!(error instanceof ComparisonRefused) || error.code !== 'BUDGET_REACHED') throw error
     await keep(deps, id, set.id, { kind: 'maximum' })
   }
 }
