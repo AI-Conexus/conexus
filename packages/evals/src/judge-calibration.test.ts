@@ -135,7 +135,7 @@ test('the judge is pinned to Opus 5.5, never runs on Haiku, and the bar is 0.90 
   assert.equal(JUDGE_MODEL, 'anthropic/claude-opus-5-5')
   assert.deepEqual({ ...JUDGE_BAR }, { tpr: 0.9, tnr: 0.9 })
   assert.throws(() => judgeScorer('refusal', 'anthropic/claude-haiku-5-5'), /Haiku/)
-  assert.match(judgeFingerprint(), /^anthropic\/claude-opus-5-5#[0-9a-f]{12}$/)
+  assert.match(judgeFingerprint(), /^claude-opus-5-5#[0-9a-f]{12}$/)
 })
 
 test('the calibration set shipped with the régua is valid, balanced, fully marked and asks what the judge asks', async () => {

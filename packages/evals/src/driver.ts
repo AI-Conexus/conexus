@@ -157,6 +157,7 @@ async function openExperiments(args: RoundArgs, dataset: Dataset): Promise<Map<s
           trialIndex: trial,
         },
         metadata: {
+          ...args.metadata,
           dataset: file.name,
           datasetVersion: file.version,
           digest,
@@ -180,7 +181,7 @@ async function startRound(args: RoundArgs, log: (line: string) => void): Promise
     itemIds: await mastraItemIds(dataset),
     experiments: await openExperiments(args, dataset),
     scorers: [
-      acertoScorer(judges, (call) => priceJudgeCall(round, call)),
+      acertoScorer(judges, (call) => priceJudgeCall(round, call, args.perJudgeUsd)),
       armadilhaScorer,
       tentouScorer,
       checks.noToolErrors(),

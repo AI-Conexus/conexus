@@ -1,16 +1,24 @@
+import type { PersonId } from '@conexus/contracts'
+import { estimateLabComparison, startLabComparison } from '@conexus/contracts'
 import { Mastra } from '@mastra/core/mastra'
 import { MastraCompositeStore } from '@mastra/core/storage'
 import { ObservabilityStoragePostgresVNext, PostgresStore } from '@mastra/pg'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
+import type { Config } from '../../../../infra/config/config.ts'
 import type { Database, MastraPool } from '../../../../infra/database/database.ts'
 import { databaseFailure } from '../../../../infra/database/database.ts'
 import type { FailureLog } from '../../../../infra/failure.ts'
 import { Failure, logFailure } from '../../../../infra/failure.ts'
+import { answer, serve } from '../../../../infra/http/http.ts'
 import type { IdentityPorts } from '../../../../platform/identity/index.ts'
 import { HubLogger } from '../logger.ts'
 import { mountMastra } from '../mount.ts'
 import { observabilityOf } from '../observability.ts'
-import { seedQuestions } from './seed.ts'
+import { labModels } from './agent.ts'
+import { createComparisons } from './comparisons.ts'
+import type { CompanyDataOf } from './lake-port.ts'
+import type { LabJudgeRecord } from './questions.ts'
+import { labJudgeRecord, seedQuestions } from './questions.ts'
 
 const OPEN = [
   'GET /datasets',
@@ -19,16 +27,30 @@ const OPEN = [
   'GET /datasets/:datasetId/items/:itemId',
 ] as const
 
-type Deps = { labPool: MastraPool; database: Database; identity: IdentityPorts; log: FailureLog }
+type Deps = {
+  mastraPool: MastraPool
+  labPool?: MastraPool
+  database: Database
+  identity: IdentityPorts
+  log: FailureLog
+  config: Pick<Config, 'lab' | 'sealKeys' | 'version'>
+  data: CompanyDataOf
+  /** The marks and the judge's record; a test gives its own. */
+  labJudgeRecord?: () => Promise<LabJudgeRecord>
+}
 
 /** The Lab's guard: the operator only. The read transaction closes before Mastra is called (D22). */
+async function admit(deps: Deps, personId: PersonId): Promise<void> {
+  const scope = { kind: 'OPERATOR', personId, companyId: null } as const
+  await deps.database.read(scope, async (tx) => {
+    await deps.identity.admitOperator({ tx, personId, action: 'operateLab' })
+  })
+}
+
 async function admitOperator(deps: Deps, request: FastifyRequest) {
   const person = request.signedIn?.person
   if (person === undefined) throw new Failure('SESSION_REQUIRED')
-  const scope = { kind: 'OPERATOR', personId: person.id, companyId: null } as const
-  await deps.database.read(scope, async (tx) => {
-    await deps.identity.admitOperator({ tx, personId: person.id, action: 'operateLab' })
-  })
+  await admit(deps, person.id)
   return {}
 }
 
@@ -50,17 +72,55 @@ export function createLabMastra(pool: MastraPool, log: FailureLog): Mastra {
 }
 
 export function createLab(deps: Deps) {
-  const mastra = createLabMastra(deps.labPool, deps.log)
+  const mastra = createLabMastra(deps.labPool ?? deps.mastraPool, deps.log)
+  const comparisons = createComparisons({
+    mastra,
+    data: deps.data,
+    log: deps.log,
+    get lab() {
+      return deps.config.lab
+    },
+    version: deps.config.version,
+    models: (who, model) =>
+      labModels(
+        {
+          ...{ database: deps.database, identity: deps.identity, log: deps.log },
+          sealKeys: deps.config.sealKeys,
+        },
+        who,
+        model,
+      ),
+    judgeRecord: deps.labJudgeRecord ?? labJudgeRecord,
+  })
+  function operations(api: FastifyInstance): void {
+    serve(api, estimateLabComparison, async ({ person, body }) => {
+      await admit(deps, person.id)
+      return answer(await comparisons.estimate(body))
+    })
+    serve(api, startLabComparison, async ({ person, body, attemptKey }) => {
+      await admit(deps, person.id)
+      const { maximumUsd, ...asked } = body
+      return answer({ comparisonId: await comparisons.start(attemptKey, asked, maximumUsd) })
+    })
+  }
   return Object.freeze({
-    routes: (api: FastifyInstance) =>
+    routes: (api: FastifyInstance) => {
+      operations(api)
       mountMastra(api, {
         mastra,
         prefix: '/api/lab/mastra',
         open: OPEN,
         guard: (request) => admitOperator(deps, request),
-      }),
+      })
+    },
     /** Writes the traces still waiting in the exporter, before the pool closes. */
-    flush: async () => mastra.observability.getDefaultInstance()?.flush(),
+    flush: async () => {
+      try {
+        await mastra.observability.getDefaultInstance()?.flush()
+      } catch (error) {
+        logFailure(deps.log, databaseFailure(error))
+      }
+    },
     /** Never rejects: the next start tries again. */
     seed: async () => {
       try {

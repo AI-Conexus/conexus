@@ -8,7 +8,8 @@ import type { Target, TurnResult } from './targets.ts'
 
 /**
  * Every turn that ran a model is paid for, answered or not: a deadline or a thrown agent still spent the tokens.
- * The cost is whatever the trace says, and null stays null.
+ * The cost is whatever the trace says, and null stays null in the report; the ceiling counts the arm's expected
+ * price for it, so a model no one priced still stops.
  */
 export async function priceTurn(
   round: Round,
@@ -18,17 +19,21 @@ export async function priceTurn(
 ): Promise<void> {
   const cost = await round.costOf({ traceId: turn.traceId, threadId })
   round.costs.get(arm.id)?.push(cost)
-  round.spent += cost ?? 0
+  round.spent += cost ?? arm.perQuestionUsd ?? round.args.perQuestionUsd
 }
 
-/** A judge call spends like an arm turn and is priced the same way, from its trace; the scorer's own list is the fallback. */
+/**
+ * A judge call spends like an arm turn and is priced the same way, from its trace; the scorer's own list is the
+ * fallback, and the expected price of a judge call when neither says anything.
+ */
 export async function priceJudgeCall(
   round: Pick<Round, 'spent' | 'costOf'>,
   call: { traceId: string | null; listedUsd: number },
+  expectedUsd = 0,
 ): Promise<void> {
   const priced =
     call.traceId === null ? null : await round.costOf({ traceId: call.traceId, threadId: '' })
-  round.spent += priced ?? call.listedUsd
+  round.spent += priced ?? (call.listedUsd || expectedUsd)
 }
 
 export async function storeAnswered(

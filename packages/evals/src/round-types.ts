@@ -107,6 +107,8 @@ export type RoundArgs = {
   experimentSetId: string
   /** The id each experiment takes, so a retried start converges on the same ones; Mastra draws one without it. */
   experimentIdOf?: (arm: ArmId, trial: number) => string
+  /** Kept on each experiment beside the dataset's facts; the caller reads it back and owns any later write of it. */
+  metadata?: Readonly<Record<string, unknown>>
   provenance: { source: 'ci' | 'local'; sourceId: string; sourceVersion: string }
   /** Cost of one answered turn from its trace: `estimatedCost`, and null when the trace has none. */
   cost?: (turn: { traceId: string | null; threadId: string }) => Promise<number | null>

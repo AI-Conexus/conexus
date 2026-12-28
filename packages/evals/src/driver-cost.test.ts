@@ -138,3 +138,31 @@ test('the estimate is every question to both versions plus the judge calls, and 
   assert.equal(measured.measured, true)
   assert.equal(measured.usd.toFixed(4), (3 * 0.05 + 3 * 0.07).toFixed(4))
 })
+
+test('a turn with no price counts the expected price of its arm against the ceiling', async () => {
+  const { mastra, dataset: ds } = await freshMastra(six())
+  const arm = armOf('base', (q) => says(questionNumber(q)))
+  await assert.rejects(
+    runRound({
+      ...base({ ceilingUsd: 0.25, perQuestionUsd: 0.01, cost: async () => null }),
+      mastra,
+      dataset: ds,
+      arms: [{ ...arm.target, perQuestionUsd: 0.1 }],
+      baseline: armId('base'),
+    }),
+    // Estimate 6 x 0.10 = 0.60 is over the ceiling, so nothing is asked.
+    (error: unknown) =>
+      error instanceof RoundRefused && error.code === 'BUDGET_ESTIMATE_OVER_CEILING',
+  )
+  await assert.rejects(
+    runRound({
+      ...base({ ceilingUsd: 0.07, perQuestionUsd: 0.01, cost: async () => null }),
+      mastra,
+      dataset: ds,
+      experimentSetId: 'set2',
+      arms: [arm.target],
+      baseline: armId('base'),
+    }),
+    (error: unknown) => error instanceof RoundRefused && error.code === 'BUDGET_REACHED',
+  )
+})

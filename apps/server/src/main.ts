@@ -36,7 +36,7 @@ import type { NeonProjects } from './infra/neon/neon.ts'
 import { createNeonProjects } from './infra/neon/neon.ts'
 import { stopTracing } from './infra/tracing/tracing-sdk.ts'
 import { accessOf } from './modules/access/index.ts'
-import type { BuilderDeps } from './modules/agents/mastra/index.ts'
+import type { BuilderDeps, LabJudgeRecord } from './modules/agents/mastra/index.ts'
 import { createLab, mountStudio } from './modules/agents/mastra/index.ts'
 import { createModelAccounts, signInFlows } from './modules/agents/model-accounts/index.ts'
 import { createNetwork } from './modules/agents/network/index.ts'
@@ -154,6 +154,7 @@ type SubjectDeps = {
   pruneBudgetMs?: number
   /** The tests' deadline for one look at an app's database (`test-hub.ts`); the apps' call limit by default. */
   appDataDeadlineMs?: number
+  labJudgeRecord?: () => Promise<LabJudgeRecord>
   /** The tests' machines and models for the Builder (`modules/agents/mastra/conversations-close.test.ts`). */
   builder?: Partial<BuilderDeps>
 }
@@ -234,7 +235,7 @@ export function subjectsOf(deps: SubjectDeps) {
     lake: dataLakeOf({ config, reads: deps.lakeReads, source: connectors.copies, treatment }),
   })
   const savedQueries = savedQueriesOf({ database, identity })
-  const lab = createLab({ ...deps, identity, labPool: deps.labPool ?? deps.mastraPool })
+  const lab = createLab({ ...deps, identity, data })
   return {
     ...{ projects, operations, lakes, apps, modelAccounts, access, dataReads },
     ...{ conversations, notifications, connectors, data, dataGrants },
@@ -280,9 +281,7 @@ async function runServer(): Promise<void> {
       release: () =>
         connectors
           .closeAll(SHUTDOWN_LOGOUT_MS)
-          .finally(() =>
-            subjects.lab.flush().catch((error: unknown) => logFailure(log, databaseFailure(error))),
-          )
+          .finally(() => subjects.lab.flush())
           .finally(() => Promise.all([database.close(), mastraPool.end(), stopTracing(log)]))
           .then(() => undefined),
     })
