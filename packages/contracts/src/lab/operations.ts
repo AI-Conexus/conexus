@@ -39,6 +39,17 @@ export const estimateLabComparison = defineOperation({
   failures: REFUSALS,
 })
 
+export const getLabComparison = defineOperation({
+  id: 'getLabComparison',
+  summary: 'Where a comparison is: running, or how it ended.',
+  method: 'GET',
+  path: '/api/lab/comparisons/{comparisonId}',
+  bodyLimit: 1024,
+  input: { params: z.object({ comparisonId: LabComparisonId }) },
+  success: { status: 200, body: LabComparison },
+  failures: ['SESSION_REQUIRED', 'NOT_FOUND', 'DATABASE_UNAVAILABLE'],
+})
+
 export const startLabComparison = defineOperation({
   id: 'startLabComparison',
   summary: 'Starts comparing the current version with a draft, stopping at the maximum.',

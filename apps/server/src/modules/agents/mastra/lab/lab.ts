@@ -1,5 +1,5 @@
 import type { PersonId } from '@conexus/contracts'
-import { estimateLabComparison, startLabComparison } from '@conexus/contracts'
+import { estimateLabComparison, getLabComparison, startLabComparison } from '@conexus/contracts'
 import { Mastra } from '@mastra/core/mastra'
 import { MastraCompositeStore } from '@mastra/core/storage'
 import { ObservabilityStoragePostgresVNext, PostgresStore } from '@mastra/pg'
@@ -19,8 +19,13 @@ import { createComparisons } from './comparisons.ts'
 import type { CompanyDataOf } from './lake-port.ts'
 import type { LabJudgeRecord } from './questions.ts'
 import { labJudgeRecord, seedQuestions } from './questions.ts'
+import { readComparison } from './read.ts'
 
 const OPEN = [
+  // The comparisons, a comparison's answers, and the trace of one of them.
+  'GET /experiments',
+  'GET /datasets/:datasetId/experiments/:experimentId/results',
+  'GET /observability/traces/:traceId',
   'GET /datasets',
   'GET /datasets/:datasetId',
   'GET /datasets/:datasetId/items',
@@ -101,6 +106,10 @@ export function createLab(deps: Deps) {
       await admit(deps, person.id)
       const { maximumUsd, ...asked } = body
       return answer({ comparisonId: await comparisons.start(attemptKey, asked, maximumUsd) })
+    })
+    serve(api, getLabComparison, async ({ person, params }) => {
+      await admit(deps, person.id)
+      return answer(await readComparison(mastra, comparisons, params.comparisonId))
     })
   }
   return Object.freeze({
