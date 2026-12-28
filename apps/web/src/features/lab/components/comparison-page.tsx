@@ -57,7 +57,9 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
             <Progress answered={comparison.answered} total={comparison.total} />
           )}
           {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
-            <p className="text-text-2">{t('common:states.supportCode', { code: String(comparisonId) })}</p>
+            <p className="text-text-2">
+              {t('common:states.supportCode', { code: String(comparisonId) })}
+            </p>
           )}
           {running && <p className="text-text-2">{t('mayLeave')}</p>}
         </div>
