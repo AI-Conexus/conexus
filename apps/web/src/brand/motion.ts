@@ -48,3 +48,55 @@ export function useSlide(x: number, delay = 0) {
     transition: { type: 'spring', stiffness: 420, damping: 36, delay },
   } as const
 }
+
+/** `run`: the item in progress pulses while its work runs. */
+export function useRunPulse(running: boolean) {
+  const still = useReducedMotion()
+  if (!running || still) return { animate: { scale: 1 } } as const
+  return {
+    animate: { scale: [1, 1.08, 1] },
+    transition: { duration: 0.8, repeat: Number.POSITIVE_INFINITY },
+  } as const
+}
+
+/** `run`: a light crossing the item in progress. Undefined when nothing may move. */
+export function useRunLight() {
+  const still = useReducedMotion()
+  if (still) return undefined
+  return {
+    initial: { x: '-100%' },
+    animate: { x: '100%' },
+    transition: { duration: 0.8, ease: 'linear', repeat: Number.POSITIVE_INFINITY },
+  } as const
+}
+
+/** `run`: a ring leaving a dot while its work runs. Undefined when nothing may move. */
+export function useRunRing() {
+  const still = useReducedMotion()
+  if (still) return undefined
+  return {
+    animate: { scale: [1, 2.2], opacity: [0.5, 0] },
+    transition: { duration: 1.4, repeat: Number.POSITIVE_INFINITY },
+  } as const
+}
+
+/** `run`: an arc advancing to its share. */
+export function useArc(share: number) {
+  const still = useReducedMotion()
+  return {
+    initial: still ? false : { pathLength: 0 },
+    animate: { pathLength: share },
+    transition: { duration: still ? 0 : 0.8, ease: EASE_ENTER },
+  } as const
+}
+
+/** `run`: the shown item changing, 14px up. For a piece keyed inside `AnimatePresence`. */
+export function useSwap() {
+  const still = useReducedMotion()
+  return {
+    initial: still ? false : { opacity: 0, y: 14 },
+    animate: { opacity: 1, y: 0 },
+    exit: still ? { opacity: 1 } : { opacity: 0, y: -14 },
+    transition: { duration: still ? 0 : 0.18 },
+  } as const
+}

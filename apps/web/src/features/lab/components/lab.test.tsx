@@ -1,5 +1,5 @@
 import type { LabComparison, LabPair, LabScore } from '@conexus/contracts'
-import { getLabComparison } from '@conexus/contracts'
+import { getLabComparison, ItemIdSchema } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -18,6 +18,7 @@ const server = hubServer()
 
 const FIRST = '11111111-1111-4111-8111-111111111111'
 const SECOND = '22222222-2222-4222-8222-222222222222'
+const ITEM = 'g1.purchasing.purchasing_without_period.0001'
 
 function open(path: string) {
   const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
@@ -75,7 +76,10 @@ function labHub(comparisons: Record<string, LabComparison>) {
       HttpResponse.json({ datasets: [{ id: 'set-1', name: 'Perguntas de teste' }] }),
     ),
     http.get('*/api/lab/mastra/datasets/:datasetId/items', () =>
-      HttpResponse.json({ items: [], pagination: { total: 40 } }),
+      HttpResponse.json({
+        items: [{ externalId: ITEM, input: 'Quanto compramos?' }],
+        pagination: { total: 40 },
+      }),
     ),
     http.get('*/api/lab/comparisons/:comparisonId', ({ params }) => {
       const found = comparisons[String(params.comparisonId)]
@@ -93,14 +97,21 @@ test('sem rodada: "Nenhuma comparação ainda."', async () => {
   const page = await sheet()
   expect(await page.findByText('Nenhuma comparação ainda.')).toBeTruthy()
   expect(await page.findByRole('heading', { name: 'Perguntas do Lab' })).toBeTruthy()
-  expect(page.getByText('40 perguntas com gabarito')).toBeTruthy()
+  expect(await page.findByText('40 perguntas com gabarito')).toBeTruthy()
 })
 
 test('a lista diz o que cada comparação deu, e abre a comparação', async () => {
   server.use(
     ...labHub({
       [FIRST]: finished(score(26, 40), score(35, 40), 'distinguished'),
-      [SECOND]: { state: 'running', answered: 23, total: 80 },
+      [SECOND]: {
+        state: 'running',
+        answered: 23,
+        total: 80,
+        scored: [],
+        costUsd: null,
+        asking: null,
+      },
     }),
   )
   const router = open('/operations/lab')
@@ -141,12 +152,12 @@ const SENTENCES: ReadonlyArray<readonly [string, LabComparison, string]> = [
   ],
   [
     'parou no máximo',
-    { state: 'stopped', why: 'maximum', answered: 61, total: 80 },
+    { state: 'stopped', why: 'maximum', answered: 61, total: 80, scored: [], costUsd: null },
     'Parou no máximo de US$ 15 com 61 de 80 respostas. Sem veredito.',
   ],
   [
     'interrompida',
-    { state: 'stopped', why: 'interrupted', answered: 27, total: 80 },
+    { state: 'stopped', why: 'interrupted', answered: 27, total: 80, scored: [], costUsd: null },
     'O servidor reiniciou no meio. Sem veredito. Rode de novo.',
   ],
   [
@@ -162,6 +173,42 @@ test.each(SENTENCES)('uma comparação, %s', async (_name, comparison, sentence)
   open(`/operations/lab/${FIRST}`)
   const page = await sheet()
   expect(await page.findByText(sentence)).toBeTruthy()
+})
+
+test('uma comparação rodando mostra o custo, cada pergunta e a que está sendo feita', async () => {
+  server.use(
+    ...labHub({
+      [FIRST]: {
+        ...{ state: 'running', answered: 1, total: 80, costUsd: 0.5 },
+        scored: [],
+        asking: ItemIdSchema.parse(ITEM),
+      },
+    }),
+  )
+  open(`/operations/lab/${FIRST}`)
+  const page = await sheet()
+  expect(await page.findByRole('img', { name: /Custo: US\$\s0,50/ })).toBeTruthy()
+  expect(await page.findByRole('listitem', { name: 'Pergunta 1: em andamento' })).toBeTruthy()
+  expect(page.getByText('Quanto compramos?')).toBeTruthy()
+})
+
+test('uma comparação rodando é lida de novo até terminar', { timeout: 15_000 }, async () => {
+  let reads = 0
+  server.use(
+    http.get('*/api/lab/comparisons/:comparisonId', () => {
+      reads += 1
+      return HttpResponse.json(
+        reads === 1
+          ? { state: 'running', answered: 1, total: 80, scored: [], costUsd: null, asking: null }
+          : { state: 'failed', code: 'RUN_FAILED' },
+      )
+    }),
+    ...labHub({}),
+  )
+  open(`/operations/lab/${FIRST}`)
+  const page = await sheet()
+  const ended = 'A comparação falhou. Sem veredito.'
+  expect(await page.findByText(ended, {}, { timeout: 8_000 })).toBeTruthy()
 })
 
 test('uma comparação que falhou mostra o código de suporte', async () => {

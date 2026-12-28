@@ -2,42 +2,17 @@ import type { LabComparisonId, LabDraft } from '@conexus/contracts'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { useStagger } from '../../../brand/motion.ts'
+import { EmptyPair } from '../../../components/empty-pair.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
+import { StatusDot } from '../../../components/status-dot.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { cn } from '../../../lib/cn.ts'
 import { dayAndMonth } from '../../../lib/dates.ts'
 import { sentenceOf } from '../../../lib/hub.ts'
 import { comparisonQuery, comparisonsQuery, questionSetQuery } from '../api/queries.ts'
-import type { Tone } from '../utils/sentence.ts'
 import { changeOf, costOf, rowSentenceOf, toneOf } from '../utils/sentence.ts'
-import { NoComparison } from './no-comparison.tsx'
-
-const TONES: Record<Tone, string> = {
-  good: 'bg-success',
-  bad: 'bg-danger',
-  running: 'bg-accent-from',
-  quiet: 'bg-line-strong',
-}
-
-/** A comparison's colour; a running one sends a ring out (`run`). */
-function Dot({ tone }: { tone: Tone }) {
-  const still = useReducedMotion()
-  return (
-    <span aria-hidden="true" className="relative grid size-3 flex-none place-items-center">
-      {tone === 'running' && !still && (
-        <motion.span
-          className={cn('absolute inset-0 rounded-pill', TONES[tone])}
-          animate={{ scale: [1, 2.2], opacity: [0.5, 0] }}
-          transition={{ duration: 1.4, repeat: Number.POSITIVE_INFINITY }}
-        />
-      )}
-      <span className={cn('size-2.5 rounded-pill', TONES[tone])} />
-    </span>
-  )
-}
 
 type Listed = { comparisonId: LabComparisonId; createdAt: Date; draft: LabDraft | undefined }
 
@@ -53,7 +28,7 @@ function ComparisonRow({ comparisonId, createdAt, draft, index }: Listed & { ind
         params={{ comparisonId }}
         className="group flex min-h-row-table items-center gap-md px-md py-md hover:bg-surface-3"
       >
-        <Dot tone={comparison.data ? toneOf(comparison.data) : 'quiet'} />
+        <StatusDot tone={comparison.data ? toneOf(comparison.data) : 'quiet'} />
         <span className="flex min-w-0 flex-1 flex-col">
           {comparison.data ? (
             <span className="text-label">{rowSentenceOf(comparison.data)}</span>
@@ -87,7 +62,7 @@ export function ComparisonsPage() {
         }
       />
       {comparisons.length === 0 ? (
-        <NoComparison sentence={t('empty')} />
+        <EmptyPair sentence={t('empty')} />
       ) : (
         <div className="overflow-hidden rounded-card bg-raised shadow-1">
           <ul aria-label={t('comparisons')} className="divide-y divide-line">

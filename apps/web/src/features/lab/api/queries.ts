@@ -1,4 +1,4 @@
-import { getLabComparison, LabComparisonId, LabDraft } from '@conexus/contracts'
+import { getLabComparison, ItemIdSchema, LabComparisonId, LabDraft } from '@conexus/contracts'
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { hubQuery } from '../../../lib/hub.ts'
@@ -35,9 +35,14 @@ export const comparisonsQuery = queryOptions({
 })
 
 const Sets = z.object({ datasets: z.array(z.object({ id: z.string() })) })
-const Items = z.object({ pagination: z.object({ total: z.number().int() }) })
+const Items = z.object({
+  pagination: z.object({ total: z.number().int() }),
+  items: z.array(z.object({ externalId: ItemIdSchema, input: z.string() })),
+})
 
-/** The set of questions the Lab holds: how many it asks. None before the first seed. */
+export type Question = { itemId: string; asked: string }
+
+/** The set of questions the Lab holds, in its own order. None before the first seed. */
 export const questionSetQuery = queryOptions({
   queryKey: ['listDatasets'],
   queryFn: async ({ signal }) => {
@@ -45,10 +50,13 @@ export const questionSetQuery = queryOptions({
       await readLabMastra(signal, (client) => client.listDatasets()),
     ).datasets
     if (!set) return null
-    const items = await readLabMastra(signal, (client) =>
-      client.listDatasetItems(set.id, { perPage: 1 }),
+    const held = Items.parse(
+      await readLabMastra(signal, (client) => client.listDatasetItems(set.id, { perPage: 100 })),
     )
-    return { questions: Items.parse(items).pagination.total }
+    const items: Question[] = held.items
+      .toSorted((a, b) => a.externalId.localeCompare(b.externalId))
+      .map((item) => ({ itemId: item.externalId, asked: item.input }))
+    return { questions: held.pagination.total, items }
   },
 })
 

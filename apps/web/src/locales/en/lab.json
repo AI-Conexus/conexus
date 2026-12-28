@@ -31,5 +31,14 @@
   "questions_one": "{{count}} question with an answer key",
   "questions_other": "{{count}} questions with an answer key",
   "answers": "{{answered}} of {{total}} answers",
-  "setTitle": "Lab questions"
+  "setTitle": "Lab questions",
+  "cockpit.maximum": "maximum {{maximum}}",
+  "cockpit.noPrice": "no price yet",
+  "cockpit.cost": "Cost: {{spent}}, {{maximum}}",
+  "cockpit.questions": "Questions",
+  "cockpit.cell.waiting": "Question {{number}}: waiting",
+  "cockpit.cell.running": "Question {{number}}: in progress",
+  "cockpit.cell.right": "Question {{number}}: right",
+  "cockpit.cell.wrong": "Question {{number}}: wrong",
+  "cockpit.right": "{{right}} right of {{done}} in the new one"
 }

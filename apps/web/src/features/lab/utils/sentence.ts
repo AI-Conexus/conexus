@@ -69,7 +69,7 @@ export function rowSentenceOf(comparison: LabComparison): string {
   }
 }
 
-export type Tone = 'good' | 'bad' | 'running' | 'quiet'
+import type { Tone } from '../../../components/status-dot.tsx'
 
 /** The colour a comparison's dot takes. */
 export function toneOf(comparison: LabComparison): Tone {
@@ -112,7 +112,7 @@ export function costOf(comparison: LabComparison): string | undefined {
 }
 
 /** "US$ 8,10" in Portuguese, "$8.10" in English. */
-function usd(value: number, digits = 2): string {
+export function usd(value: number, digits = 2): string {
   return new Intl.NumberFormat(i18n.language, {
     ...{ style: 'currency', currency: 'USD' },
     ...{ minimumFractionDigits: digits, maximumFractionDigits: digits },
