@@ -7,7 +7,9 @@ import { useTranslation } from 'react-i18next'
 import { useGrow, useRise } from '../../../brand/motion.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { comparisonQuery, questionSetQuery } from '../api/queries.ts'
-import { leftOutOf, sentenceOfComparison, supportLineOfComparison } from '../utils/sentence.ts'
+import { sentenceOfComparison, supportLineOfComparison } from '../utils/sentence.ts'
+import { Verdict } from './verdict.tsx'
+import { WrongAnswers } from './wrong-answers.tsx'
 
 /** How many of the answers came, of all the comparison asks. */
 function Progress({ answered, total }: { answered: number; total: number }) {
@@ -30,7 +32,6 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
   const { t } = useTranslation('lab')
   const { data: comparison } = useSuspenseQuery(comparisonQuery(comparisonId))
   const running = comparison.state === 'running'
-  const note = leftOutOf(comparison)
   const rise = useRise()
   const set = useQuery(questionSetQuery)
   return (
@@ -47,34 +48,40 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
         }
         title={running ? t('runningTitle') : (set.data?.name ?? t('comparisonTitle'))}
       />
-      <motion.div {...rise}>
-        <div className="flex flex-col gap-md rounded-card bg-raised p-lg shadow-1">
-          <div className="flex items-start gap-md">
-            {!running && comparison.state !== 'finished' && (
-              <span className="grid size-11 flex-none place-items-center rounded-object bg-surface-4">
-                <CircleAlertIcon aria-hidden="true" className="size-5 text-text-2" />
-              </span>
-            )}
-            <p role="status" className="min-w-0 text-title">
-              {sentenceOfComparison(comparison)}
-            </p>
-          </div>
-          {note !== undefined && <p className="text-text-2">{note}</p>}
-          {comparison.state === 'invalid' && <p className="text-text-2">{t('invalidWhy')}</p>}
-          {(comparison.state === 'running' || comparison.state === 'stopped') && (
-            <>
-              <p className="text-label">
-                {t('answers', { answered: comparison.answered, total: comparison.total })}
+      {comparison.state === 'finished' ? (
+        <>
+          <Verdict comparison={comparison} />
+          <WrongAnswers comparisonId={comparisonId} comparison={comparison} />
+        </>
+      ) : (
+        <motion.div {...rise}>
+          <div className="flex flex-col gap-md rounded-card bg-raised p-lg shadow-1">
+            <div className="flex items-start gap-md">
+              {!running && (
+                <span className="grid size-11 flex-none place-items-center rounded-object bg-surface-4">
+                  <CircleAlertIcon aria-hidden="true" className="size-5 text-text-2" />
+                </span>
+              )}
+              <p role="status" className="min-w-0 text-title">
+                {sentenceOfComparison(comparison)}
               </p>
-              <Progress answered={comparison.answered} total={comparison.total} />
-            </>
-          )}
-          {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
-            <p className="text-text-2">{supportLineOfComparison(comparisonId)}</p>
-          )}
-          {running && <p className="text-text-2">{t('mayLeave')}</p>}
-        </div>
-      </motion.div>
+            </div>
+            {comparison.state === 'invalid' && <p className="text-text-2">{t('invalidWhy')}</p>}
+            {(comparison.state === 'running' || comparison.state === 'stopped') && (
+              <>
+                <p className="text-label">
+                  {t('answers', { answered: comparison.answered, total: comparison.total })}
+                </p>
+                <Progress answered={comparison.answered} total={comparison.total} />
+              </>
+            )}
+            {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
+              <p className="text-text-2">{supportLineOfComparison(comparisonId)}</p>
+            )}
+            {running && <p className="text-text-2">{t('mayLeave')}</p>}
+          </div>
+        </motion.div>
+      )}
     </section>
   )
 }

@@ -1,4 +1,5 @@
-import { getLabComparison, LabComparisonId, LabDraft } from '@conexus/contracts'
+import { Gold, getLabComparison, ItemIdSchema, LabComparisonId, LabDraft } from '@conexus/contracts'
+import type { MastraClient } from '@mastra/client-js'
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { hubQuery } from '../../../lib/hub.ts'
@@ -48,9 +49,76 @@ export const questionSetQuery = queryOptions({
     const items = await readLabMastra(signal, (client) =>
       client.listDatasetItems(set.id, { perPage: 1 }),
     )
-    return { name: set.name, questions: Items.parse(items).pagination.total }
+    return { id: set.id, name: set.name, questions: Items.parse(items).pagination.total }
   },
 })
+
+const QuestionItems = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      externalId: ItemIdSchema,
+      input: z.string(),
+      groundTruth: z.object({ gold: Gold }),
+    }),
+  ),
+})
+
+/** A version's stored answers. `output` is what the runner read from the agent's turn. */
+const Results = z.object({
+  results: z.array(
+    z.object({
+      itemId: z.string(),
+      output: z.object({ via: z.string(), text: z.string().optional() }).nullable().catch(null),
+    }),
+  ),
+})
+
+/** One question of a finished comparison: what it expects, and what each version answered. */
+export type Question = {
+  itemId: string
+  number: number
+  asked: string
+  expected: Gold
+  current: string | undefined
+  draft: string | undefined
+}
+
+function answersIn(held: unknown): Map<string, string | undefined> {
+  return new Map(Results.parse(held).results.map((row) => [row.itemId, row.output?.text]))
+}
+
+/** The questions of a comparison with both versions' answers, in the set's order. */
+export function questionsQuery(comparisonId: LabComparisonId) {
+  return queryOptions({
+    queryKey: ['listDatasetExperimentResults', comparisonId],
+    queryFn: async ({ client: queries, signal }): Promise<Question[]> => {
+      const set = await queries.query(questionSetQuery)
+      if (!set) return []
+      const [items, current, draft] = await Promise.all(
+        [
+          (client: MastraClient) => client.listDatasetItems(set.id, { perPage: 100 }),
+          resultsOf(set.id, `${comparisonId}.current`),
+          resultsOf(set.id, `${comparisonId}.draft`),
+        ].map((read) => readLabMastra(signal, read)),
+      )
+      const said = { current: answersIn(current), draft: answersIn(draft) }
+      return QuestionItems.parse(items)
+        .items.toSorted((a, b) => a.externalId.localeCompare(b.externalId))
+        .map((item, at) => ({
+          ...{ itemId: item.externalId, number: at + 1, asked: item.input },
+          expected: item.groundTruth.gold,
+          current: said.current.get(item.id),
+          draft: said.draft.get(item.id),
+        }))
+    },
+  })
+}
+
+function resultsOf(setId: string, experimentId: string) {
+  return (client: MastraClient) =>
+    client.listDatasetExperimentResults(setId, experimentId, { perPage: 100 })
+}
 
 /** How often a running comparison is read again. */
 const WHILE_RUNNING = 3_000
