@@ -26,7 +26,7 @@ function sum(values: readonly (number | null)[]): number | null {
 function variantReportOf(comparison: Comparison, variant: Target): VariantReport {
   const own = must(comparison.marks.get(variant.id), `marks of ${variant.id}`)
   const { answered, correct } = tally(own)
-  const analyses = comparison.args.dataset.file.items
+  const analyses: string[] = comparison.args.dataset.file.items
     .filter((item) => item.groundTruth.gold.kind === 'analysis')
     .map((item) => item.externalId)
   const codes = must(comparison.providerCodes.get(variant.id), `provider codes of ${variant.id}`)
