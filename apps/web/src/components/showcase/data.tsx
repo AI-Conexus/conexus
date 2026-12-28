@@ -5,6 +5,7 @@ import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
+import { CutText } from '../cut-text.tsx'
 import { DataGrid, GridFoot } from '../data-grid.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
@@ -150,6 +151,14 @@ export const DATA: readonly ShowcaseEntry[] = [
     'Dados',
     'O nome inteiro de uma tabela no SQL, com o botão que o copia.',
     () => <SqlName name="silver.vendas__norte__metas" />,
+  ),
+  entry(
+    'cut-text.tsx',
+    'Dados',
+    'Uma frase numa linha só; cortada, aperte para ler inteira.',
+    () => (
+      <CutText text="Notas e pedidos, limpos: uma linha por nota, com os tipos de negócio, o parceiro, o vendedor e a data em que a nota foi alterada pela última vez." />
+    ),
   ),
   entry(
     'folder-links.tsx',

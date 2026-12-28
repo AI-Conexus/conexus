@@ -3,7 +3,7 @@ import { countedAs } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeftIcon, ClockIcon, ListFilterIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { SearchField } from '../../../components/search-field.tsx'
@@ -176,6 +176,7 @@ function RunsTable(props: {
                     search={{ ...props.search, run: id }}
                     replace
                     aria-current={selected ? 'true' : undefined}
+                    data-run={id}
                     className="after:absolute after:inset-0"
                   >
                     <RunName companyId={props.companyId} run={run} />
@@ -251,9 +252,23 @@ function Listed(props: {
   const shown = picked ?? failed[0] ?? rest[0]
   const shownId = shown === undefined ? undefined : idOf(shown)
   const longest = Math.max(1, ...runs.map((run) => durationMs(run)))
+  // Under 1280 "Voltar" leaves with the run's detail, so the focus goes to the row that opened it.
+  const list = useRef<HTMLDivElement>(null)
+  const back = useRef<string>(undefined)
+  useLayoutEffect(() => {
+    if (search.run !== undefined || back.current === undefined) return
+    const rows = list.current?.querySelectorAll<HTMLElement>('[data-run]') ?? []
+    Array.from(rows)
+      .find((row) => row.dataset.run === back.current)
+      ?.focus()
+    back.current = undefined
+  }, [search.run])
   return (
     <div className="flex min-h-0 flex-1">
-      <div className={cn('min-w-0 flex-1 xl:overflow-y-auto', picked && 'max-xl:hidden')}>
+      <div
+        ref={list}
+        className={cn('min-w-0 flex-1 xl:overflow-y-auto', picked && 'max-xl:hidden')}
+      >
         <RunsTable
           {...{ companyId, company, search, shown: shownId, longest }}
           title={t('needsYou')}
@@ -280,6 +295,9 @@ function Listed(props: {
             to="/$company/data/runs"
             search={{ ...search, run: undefined }}
             replace
+            onClick={() => {
+              back.current = shownId
+            }}
             className={cn(buttonVariants({ variant: 'ghost' }), 'mb-md self-start xl:hidden')}
           >
             <ArrowLeftIcon aria-hidden="true" />

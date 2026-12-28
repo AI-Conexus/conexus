@@ -10,6 +10,7 @@ import { Link, useParams } from '@tanstack/react-router'
 import { PanelRightIcon, SquareFunctionIcon, SquareTerminalIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AccessLink } from '../../../components/access-link.tsx'
+import { CutText } from '../../../components/cut-text.tsx'
 import { StateDot } from '../../../components/layer-flow.tsx'
 import { LayerGlyph } from '../../../components/layer-glyph.tsx'
 import { AlertBox } from '../../../components/ui/alert.tsx'
@@ -262,36 +263,47 @@ export function missingOf(view: TableView): string | null {
   return missingText(bronze.missing, bronze, view.system ?? '')
 }
 
-export function TableDescription(props: { view: TableView; written: string | null }) {
+/** The line under a table's name: its layer and how fresh it is, or that its source lost it. */
+export function TableState(props: { view: TableView; written: string | null }) {
   const { t: common } = useTranslation('common')
+  const { view } = props
+  if (missingOf(view) !== null) {
+    return (
+      <div className="flex">
+        <MissingBadge />
+      </div>
+    )
+  }
+  return (
+    <p className="flex flex-wrap items-center gap-x-xs text-text-2">
+      <LayerGlyph layer={view.layer} />
+      <span className="ml-xs inline-flex items-center gap-xs">
+        <StateDot tone={lastTone(view.freshness)} />
+        <span>
+          {freshnessText(view.freshness)}
+          {props.written !== null && SEPARATOR + common('grid.written', { clock: props.written })}
+        </span>
+      </span>
+    </p>
+  )
+}
+
+/**
+ * What else a table's header says, on one line of the whole width so the rows of the table start no
+ * lower for it; a phone gives each its own line.
+ */
+export function TableNotes(props: { view: TableView }) {
   const { t } = useTranslation('copies')
   const { view } = props
   const missing = missingOf(view)
   return (
-    <div className="flex flex-col gap-xs">
-      {missing === null ? (
-        <p className="flex flex-wrap items-center gap-x-xs text-text-2">
-          <LayerGlyph layer={view.layer} />
-          <span className="ml-xs inline-flex items-center gap-xs">
-            <StateDot tone={lastTone(view.freshness)} />
-            <span>
-              {freshnessText(view.freshness)}
-              {props.written !== null &&
-                SEPARATOR + common('grid.written', { clock: props.written })}
-            </span>
-          </span>
-        </p>
-      ) : (
-        <div className="flex flex-col items-start gap-xs">
-          <MissingBadge />
-          <p className="max-w-message text-text-2">{missing}</p>
-        </div>
-      )}
-      {view.description !== '' && <p className="text-text-2">{view.description}</p>}
+    <div className="flex min-w-0 gap-x-lg text-text-2 empty:hidden max-md:flex-col max-md:gap-y-xs">
+      {missing !== null && <CutText text={missing} />}
+      {view.description !== '' && <CutText text={view.description} className="md:min-w-48" />}
       {view.proposal !== null && (
-        <p className="text-text-2">{t('table.proposalWaiting', view.proposal)}</p>
+        <CutText text={t('table.proposalWaiting', view.proposal)} className="md:min-w-48" />
       )}
-      {view.notice?.kind === 'note' && <TreatedNotice notice={view.notice} />}
+      {view.notice?.kind === 'note' && <TreatedNotice notice={view.notice} line />}
       {view.layer !== 'bronze' && <WhoMoves />}
     </div>
   )

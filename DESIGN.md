@@ -908,7 +908,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   Dados, the layer, then each folder by its last level (a Bronze source's by its connector's name),
   each opening that folder's list.
 - **SQL name** (`components/sql-name.tsx`). A table's whole name in SQL, `silver.vendas__metas`, in
-  mono at the size of the heading it titles, breaking anywhere, with the code block's quiet copy button at its end (44 of touch
+  mono at the size of the heading it titles, breaking anywhere on a phone and from 768px on one line, cut
+  where it does not fit and shown whole when pressed, with the code block's quiet copy button at its end (44 of touch
   area), which says "Copiado" or the code block's refusal.
 - **Access link** (`components/access-link.tsx`). "Acessos" on a layer's, a folder's or a table's page
   in Dados: a default button that opens Settings › Acessos at that place.

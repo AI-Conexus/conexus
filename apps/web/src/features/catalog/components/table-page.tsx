@@ -21,7 +21,7 @@ import { useMay } from '../utils/member.ts'
 import { useLayerFolders } from './layer-folders.tsx'
 import { useListed } from './table-page-listed.ts'
 import { PanelBody } from './table-page-panel.tsx'
-import { FailureBanner, TableActions, TableDescription } from './table-page-parts.tsx'
+import { FailureBanner, TableActions, TableNotes, TableState } from './table-page-parts.tsx'
 import {
   AccessTab,
   ColumnsTab,
@@ -120,7 +120,13 @@ function Page(props: {
             onMove={props.onMove}
           />
         ),
-        description: <TableDescription view={view} written={written} />,
+        foot: (
+          <>
+            <TableState view={view} written={written} />
+            <TableNotes view={view} />
+          </>
+        ),
+        beside: 'wide',
       }}
       tabs={TableTab.options.map((id) => ({
         id,
