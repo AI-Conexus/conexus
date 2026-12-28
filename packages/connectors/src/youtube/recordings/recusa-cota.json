@@ -1,0 +1,19 @@
+{
+  "service": "https://youtube.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 403,
+  "body": {
+    "error": {
+      "code": 403,
+      "message": "The request cannot be completed because you have exceeded your quota.",
+      "errors": [
+        {
+          "message": "The request cannot be completed because you have exceeded your quota.",
+          "domain": "youtube.quota",
+          "reason": "quotaExceeded"
+        }
+      ]
+    }
+  }
+}

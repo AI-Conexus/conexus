@@ -1,0 +1,35 @@
+{
+  "service": "https://youtube.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "kind": "youtube#channelListResponse",
+    "items": [
+      {
+        "kind": "youtube#channel",
+        "id": "UCinventado-padaria-0001",
+        "snippet": {
+          "title": "Padaria inventada"
+        },
+        "contentDetails": {
+          "relatedPlaylists": {
+            "uploads": "UUinventado-padaria-0001"
+          }
+        }
+      },
+      {
+        "kind": "youtube#channel",
+        "id": "UCinventado-loja-00000002",
+        "snippet": {
+          "title": "Loja inventada"
+        },
+        "contentDetails": {
+          "relatedPlaylists": {
+            "uploads": "UUinventado-loja-00000002"
+          }
+        }
+      }
+    ]
+  }
+}

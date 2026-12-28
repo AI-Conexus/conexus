@@ -9,6 +9,7 @@ import { mercadoLivre } from './mercado-livre/definition.ts'
 import { postgres } from './postgres/index.ts'
 import { sankhya } from './sankhya/definition.ts'
 import { searchConsole } from './search-console/definition.ts'
+import { youtube } from './youtube/definition.ts'
 
 /** The catalog the Hub lists (one owner, C26). */
 export const CONNECTORS: readonly Connector[] = [
@@ -20,6 +21,7 @@ export const CONNECTORS: readonly Connector[] = [
   googleDrive,
   searchConsole,
   googleAnalytics,
+  youtube,
 ]
 
 export function connectorOf(id: string): Connector | undefined {

@@ -1,0 +1,40 @@
+{
+  "service": "https://youtube.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "kind": "youtube#playlistItemListResponse",
+    "items": [
+      {
+        "kind": "youtube#playlistItem",
+        "snippet": {
+          "title": "Como fazer pão"
+        },
+        "contentDetails": {
+          "videoId": "vid-invent01",
+          "videoPublishedAt": "2026-11-02T13:00:00Z"
+        }
+      },
+      {
+        "kind": "youtube#playlistItem",
+        "snippet": {
+          "title": "Bolo de festa"
+        },
+        "contentDetails": {
+          "videoId": "vid-invent02",
+          "videoPublishedAt": "2026-11-20T18:30:00Z"
+        }
+      },
+      {
+        "kind": "youtube#playlistItem",
+        "snippet": {
+          "title": "Private video"
+        },
+        "contentDetails": {
+          "videoId": "vid-invent03"
+        }
+      }
+    ]
+  }
+}

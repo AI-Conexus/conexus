@@ -24,3 +24,4 @@ export {
   HUBSPOT_DISCOVERY,
   SANKHYA_DISCOVERY,
 } from './tables-fixture.ts'
+export { youtubeFake } from './youtube/fake.ts'

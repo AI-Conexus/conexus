@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import type { LocalizedText, Rows } from '@conexus/connector-sdk'
 import { post } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { REPORT_INPUT, REPORT_PAGE_ROWS, reportRead } from '../../google-reports.ts'
+import { pacificPeriod, REPORT_INPUT, REPORT_PAGE_ROWS, reportRead } from '../../google-reports.ts'
 import { Site, sites, UNVERIFIED } from './sites.ts'
 
 /** The row of the API: `keys` in the order of the dimensions asked. */
@@ -50,16 +50,6 @@ function outputOf(keysOf: Keys) {
   )
 }
 
-const PACIFIC = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' })
-
-/** The last `days` days up to the call, in Pacific time, which the API counts its days in. */
-function period(at: Date, days: number, asked: { inicio?: string; fim?: string }) {
-  const fim = asked.fim ?? PACIFIC.format(at)
-  const first = new Date(`${fim}T00:00:00Z`)
-  first.setUTCDate(first.getUTCDate() - (days - 1))
-  return { startDate: asked.inicio ?? first.toISOString().slice(0, 10), endDate: fim }
-}
-
 const Input = z.object({ site: Site, ...REPORT_INPUT })
 
 const Verified = z.object({ site: Site, permissao: z.string() })
@@ -90,7 +80,7 @@ function report(a: {
     },
     request: (input, _account, at) =>
       post(`/webmasters/v3/sites/${encodeURIComponent(input.site)}/searchAnalytics/query`, {
-        ...period(at, a.days, input),
+        ...pacificPeriod(at, a.days, input),
         dimensions: a.dimensions,
         type: 'web',
         scope: 'overall',
