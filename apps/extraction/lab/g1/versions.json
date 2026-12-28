@@ -14,5 +14,13 @@
     "perCell": 2,
     "commit": "576f2f7483d300b88356a3b468e32216d1285191",
     "digest": "fefec9d2eb30656785ff1b8a68eb7abb6d6e96c25f9d2799564b32deb2ba1d89"
+  },
+  {
+    "version": "3.20261211",
+    "seed": 20261211,
+    "scale": "small",
+    "perCell": 2,
+    "commit": "668dd40d6a3f1553ce9f6a71397dd63144d75940",
+    "digest": "c8c87c3412fbd819e2be683b36f9cfdb41d7d9a7f4dad73b2f1121f0ac927751"
   }
 ]
