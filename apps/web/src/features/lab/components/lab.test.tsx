@@ -18,7 +18,7 @@ const server = hubServer()
 
 const FIRST = '11111111-1111-4111-8111-111111111111'
 const SECOND = '22222222-2222-4222-8222-222222222222'
-const ITEM = 'g1.purchasing.purchasing_without_period.0001'
+const ITEM = ItemIdSchema.parse('g1.purchasing.purchasing_without_period.0001')
 
 function open(path: string) {
   const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
@@ -181,7 +181,7 @@ test('uma comparação rodando mostra o custo, cada pergunta e a que está sendo
       [FIRST]: {
         ...{ state: 'running', answered: 1, total: 80, costUsd: 0.5 },
         scored: [],
-        asking: ItemIdSchema.parse(ITEM),
+        asking: ITEM,
       },
     }),
   )
