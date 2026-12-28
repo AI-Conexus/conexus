@@ -14,7 +14,7 @@ import type { FailureLog } from '../../../../infra/failure.ts'
 import { logFailure } from '../../../../infra/failure.ts'
 import { labDataAgent } from './agent.ts'
 import type { LabAsked, LabOutcome } from './experiments.ts'
-import { experimentIdOf, LabVariant, VARIANTS, writeOutcome } from './experiments.ts'
+import { experimentIdOf, LabVariant, VARIANTS, writeMetadata } from './experiments.ts'
 import { labLakePort } from './lake-port.ts'
 import type { Asked, PreflightDeps, Ready } from './preflight.ts'
 import { PER_JUDGE_USD } from './preflight.ts'
@@ -42,7 +42,7 @@ async function goldOf(ready: Ready, lake: GuardedLake): Promise<GoldCheckReceipt
 
 async function keep(deps: JobDeps, id: LabComparisonId, set: LabDatasetId, outcome: LabOutcome) {
   try {
-    await writeOutcome(deps.mastra, set, id, outcome)
+    await writeMetadata(deps.mastra, set, id, { outcome })
   } catch (error) {
     logFailure(deps.log, databaseFailure(error), { comparisonId: id }, 'LAB_OUTCOME_WRITE_FAILED')
   }

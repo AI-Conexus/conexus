@@ -5,6 +5,7 @@ import {
   LabComparisonId,
   LabCurrent,
   LabDatasetId,
+  LabDecisionKind,
   LabDraft,
   LabEstimate,
 } from './comparison.ts'
@@ -74,4 +75,25 @@ export const getLabCurrent = defineOperation({
   bodyLimit: 1024,
   success: { status: 200, body: LabCurrent },
   failures: ['SESSION_REQUIRED', 'NOT_FOUND', 'LAB_NOT_CONFIGURED', 'DATABASE_UNAVAILABLE'],
+})
+
+export const decideLabComparison = defineOperation({
+  id: 'decideLabComparison',
+  summary: 'Marks a finished comparison as followed or discarded, with the reason. Once.',
+  method: 'PUT',
+  path: '/api/lab/comparisons/{comparisonId}/decision',
+  write: { kind: 'command', reason: 'The mark is made once: a second one is refused.' },
+  bodyLimit: BODY_LIMIT,
+  input: {
+    params: z.object({ comparisonId: LabComparisonId }),
+    body: z.strictObject({ kind: LabDecisionKind, reason: z.string().trim().min(1) }),
+  },
+  success: { status: 200, body: LabComparison },
+  failures: [
+    'SESSION_REQUIRED',
+    'NOT_FOUND',
+    'LAB_NOT_FINISHED',
+    'LAB_ALREADY_DECIDED',
+    'DATABASE_UNAVAILABLE',
+  ],
 })

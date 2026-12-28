@@ -1,5 +1,6 @@
 import type { PersonId } from '@conexus/contracts'
 import {
+  decideLabComparison,
   estimateLabComparison,
   getLabComparison,
   getLabCurrent,
@@ -22,6 +23,7 @@ import { mountMastra } from '../mount.ts'
 import { observabilityOf } from '../observability.ts'
 import { LAB_INSTRUCTIONS, LAB_MODEL, labModels } from './agent.ts'
 import { createComparisons } from './comparisons.ts'
+import { createDecide } from './decide.ts'
 import type { CompanyDataOf } from './lake-port.ts'
 import type { LabJudgeRecord } from './questions.ts'
 import { labJudgeRecord, seedQuestions } from './questions.ts'
@@ -103,6 +105,7 @@ export function createLab(deps: Deps) {
       ),
     judgeRecord: deps.labJudgeRecord ?? labJudgeRecord,
   })
+  const decide = createDecide(mastra, comparisons, deps.log)
   function operations(api: FastifyInstance): void {
     serve(api, getLabCurrent, async ({ person }) => {
       await admit(deps, person.id)
@@ -123,6 +126,11 @@ export function createLab(deps: Deps) {
     serve(api, getLabComparison, async ({ person, params }) => {
       await admit(deps, person.id)
       return answer(await readComparison(mastra, comparisons, params.comparisonId))
+    })
+    serve(api, decideLabComparison, async ({ person, params, body }) => {
+      await admit(deps, person.id)
+      const made = { ...body, by: person.name }
+      return answer(await decide(params.comparisonId, made))
     })
   }
   return Object.freeze({

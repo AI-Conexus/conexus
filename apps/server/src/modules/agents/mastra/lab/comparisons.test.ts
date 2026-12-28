@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { after, mock, test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
 import { CompanyId, LabComparisonId, LabDraft, PersonId } from '@conexus/contracts'
+import { Dataset } from '@mastra/core/datasets'
 import { createTestDatabase, silent } from '../../../../testing/test-database.ts'
 import {
   createComparisons,
+  createDecide,
   createLabMastra,
   labQuestions,
   readComparison,
@@ -35,11 +38,12 @@ async function labOn(t: TestContext, behaviour: Behaviour = {}, extra: object = 
     ...extra,
   }
   const comparisons = createComparisons(deps)
+  const decide = createDecide(mastra, comparisons, silent)
   const asked = {
     datasetId: (await labQuestions()).id,
     draft: LabDraft.parse({ instructions: 'DRAFT: answer the question.' }),
   }
-  return { mastra, deps, comparisons, asked, calls: standIn.calls }
+  return { mastra, deps, comparisons, decide, asked, calls: standIn.calls }
 }
 
 async function ended(
@@ -194,4 +198,46 @@ test('a model no account serves refuses before any call', async (t) => {
     },
   )
   await assert.rejects(on.comparisons.estimate(on.asked), refusedWith('LAB_NO_MODEL_ACCOUNT'))
+})
+
+const FOLLOW = { kind: 'follow', reason: 'Acertou mais.', by: 'Ana' } as const
+const DISCARD = { kind: 'discard', reason: 'Mudei de ideia.', by: 'Ana' } as const
+
+test('a finished comparison takes one decision, the first stays, and a follow keeps the draft', async (t) => {
+  const release = Promise.withResolvers<void>()
+  const on = await labOn(t, { hold: release.promise })
+  const id = await on.comparisons.start(KEY, on.asked, 15)
+  await assert.rejects(on.decide(id, FOLLOW), refusedWith('LAB_NOT_FINISHED'))
+  release.resolve()
+  assert.equal((await ended(on, on.comparisons, id)).state, 'finished')
+
+  // A slow write, so the second decision is made while the first is not yet stored.
+  const write = Dataset.prototype.updateExperiment
+  t.mock.method(
+    Dataset.prototype,
+    'updateExperiment',
+    async function (this: Dataset, input: Parameters<typeof write>[0]) {
+      await delay(500)
+      return write.call(this, input)
+    },
+  )
+  const [first, second] = await Promise.allSettled([on.decide(id, FOLLOW), on.decide(id, DISCARD)])
+  assert.equal(first.status, 'fulfilled')
+  assert.equal(second.status === 'rejected' && second.reason.code, 'LAB_ALREADY_DECIDED')
+  await assert.rejects(on.decide(id, DISCARD), refusedWith('LAB_ALREADY_DECIDED'))
+
+  const restarted = createComparisons(on.deps)
+  const decideAfter = createDecide(on.mastra, restarted, silent)
+  await assert.rejects(decideAfter(id, DISCARD), refusedWith('LAB_ALREADY_DECIDED'))
+  const read = await readComparison(on.mastra, restarted, id)
+  assert.equal(read.state, 'finished')
+  if (read.state !== 'finished') return
+  const { at, ...decision } = read.decision ?? { at: '' }
+  assert.deepEqual(decision, { ...FOLLOW, draft: on.asked.draft })
+  assert.ok(Date.parse(at) > 0)
+})
+
+test('a comparison nobody started takes no decision', async (t) => {
+  const on = await labOn(t)
+  await assert.rejects(on.decide(LabComparisonId.parse(OTHER), FOLLOW), refusedWith('NOT_FOUND'))
 })

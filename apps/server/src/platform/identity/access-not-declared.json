@@ -24,6 +24,7 @@
   "createInvitation",
   "createInvitationPassword",
   "createLakeFolder",
+  "decideLabComparison",
   "declineInvitation",
   "deleteClient",
   "deleteClientLake",

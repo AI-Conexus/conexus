@@ -69,11 +69,11 @@ function operations(datasetId: string) {
     ['POST', '/api/lab/estimates', { datasetId, draft }],
     ['POST', '/api/lab/comparisons', { datasetId, draft, maximumUsd: 15 }],
     ['GET', `/api/lab/comparisons/${id}`, undefined],
-    ['GET', '/api/lab/current', undefined],
+    ['PUT', `/api/lab/comparisons/${id}/decision`, { kind: 'follow', reason: 'Acertou mais.' }],
   ] as const
 }
 
-type Call = readonly [method: 'GET' | 'POST', url: string, body: object | undefined]
+type Call = readonly [method: 'GET' | 'POST' | 'PUT', url: string, body: object | undefined]
 
 function send(hub: Hub, [method, url, body]: Call, person?: Person) {
   return hub.app.inject({
@@ -259,18 +259,7 @@ test("nobody but the operator calls the Lab's operations", async (t) => {
   // A comparison that exists, so the read's 404 is the guard's and not the id's.
   const planted = '0b6c1a52-7c1f-4a7e-9a55-000000000001'
   const dataset = await createLabMastra(hub.test.mastraPool, silent).datasets.get({ id: set.id })
-  await dataset.createExperiment({
-    id: `${planted}.current`,
-    grouping: { comparisonId: planted },
-    metadata: {
-      lab: {
-        fingerprint: 'f',
-        draft: { instructions: 'Changed.' },
-        models: { current: 'anthropic/claude-sonnet-5-5', draft: 'anthropic/claude-sonnet-5-5' },
-        maximumUsd: 15,
-      },
-    },
-  })
+  await dataset.createExperiment({ id: `${planted}.current`, grouping: { comparisonId: planted } })
   for (const operation of operations(set.id)) {
     const nobody = await send(hub, operation)
     assert.deepEqual([nobody.statusCode, problem(nobody).code], [401, 'SESSION_REQUIRED'])
@@ -281,15 +270,55 @@ test("nobody but the operator calls the Lab's operations", async (t) => {
   const answered = await send(hub, reading, operator)
   assert.equal(answered.statusCode, 200, answered.body)
   assert.equal(Object(answered.json()).why, 'interrupted')
-  // The list the screen reads says what each comparison changed, in the metadata the job wrote.
-  const listed = await read(hub, operator, '/experiments')
-  assert.deepEqual(listed.experiments[0].metadata.lab.draft, { instructions: 'Changed.' })
+  const decided = await send(hub, operations(set.id)[3], operator)
+  assert.deepEqual([decided.statusCode, problem(decided).code], [409, 'LAB_NOT_FINISHED'])
+})
+
+test('the operator decides a finished comparison once, with a reason, under their name', async (t) => {
+  const { hub, operator, set } = await seeded(t)
+  const id = '0b6c1a52-7c1f-4a7e-9a55-000000000001'
+  const score = { correct: 1, answered: 1, notAttempted: 0, providerErrors: 0, harnessErrors: 0 }
+  const report = {
+    kind: 'valid',
+    arms: ['current', 'draft'].map((arm) => ({ arm, ...score, costUsd: null })),
+    pairs: [
+      {
+        ...{ arm: 'draft', baseline: 'current', pairs: 1, meanDiff: 0, se: 0, seClustered: 0 },
+        ci95: { low: 0, high: 0 },
+        mcnemar: { onlyArm: 0, onlyBaseline: 0, p: 1 },
+        verdict: 'not_distinguished',
+      },
+    ],
+    failures: [],
+  }
+  const draft = { instructions: 'Answer in one word.' }
+  const models = { current: 'anthropic/claude-sonnet-5', draft: 'anthropic/claude-sonnet-5' }
+  const dataset = await createLabMastra(hub.test.mastraPool, silent).datasets.get({ id: set.id })
+  await dataset.createExperiment({
+    id: `${id}.current`,
+    grouping: { comparisonId: id },
+    metadata: {
+      lab: { fingerprint: 'f', draft, models, maximumUsd: 15 },
+      outcome: { kind: 'report', report },
+    },
+  })
+  const url = `/api/lab/comparisons/${id}/decision`
+  const blank = await send(hub, ['PUT', url, { kind: 'follow', reason: '  ' }], operator)
+  assert.deepEqual([blank.statusCode, problem(blank).code], [400, 'REQUEST_MALFORMED'])
+
+  const decided = await send(hub, operations(set.id)[3], operator)
+  assert.equal(decided.statusCode, 200, decided.body)
+  const { at: _at, ...decision } = Object(decided.json()).decision
+  assert.deepEqual(decision, { kind: 'follow', reason: 'Acertou mais.', by: ANA.name, draft })
+
+  const again = await send(hub, ['PUT', url, { kind: 'discard', reason: 'Outra.' }], operator)
+  assert.deepEqual([again.statusCode, problem(again).code], [409, 'LAB_ALREADY_DECIDED'])
 })
 
 test('with no company configured the operator is told so, and no input can name one', async (t) => {
   const { hub, operator, set } = await seeded(t)
-  const [estimate, start, , current] = operations(set.id)
-  for (const operation of [estimate, start, current] as const) {
+  const [estimate, start] = operations(set.id)
+  for (const operation of [estimate, start] as const) {
     const response = await send(hub, operation, operator)
     assert.deepEqual([response.statusCode, problem(response).code], [409, 'LAB_NOT_CONFIGURED'])
   }
