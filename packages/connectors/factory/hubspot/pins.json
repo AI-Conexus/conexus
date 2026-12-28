@@ -1,0 +1,66 @@
+{
+  "connector": { "id": "hubspot", "name": "HubSpot" },
+  "sources": [
+    {
+      "id": "hubspot-contacts",
+      "kind": "openapi",
+      "repo": "HubSpot/HubSpot-public-api-spec-collection",
+      "commit": "e0a532c1a7892bfb02342a872231e2a01e273c61",
+      "path": "PublicApiSpecs/CRM/Contacts/Rollouts/424/v3/contacts.json",
+      "sha256": "5fa1fb2e04583157c34b5cd15d2d49fb91e0d69d8a942e7e1fce1d3a7b0d8100"
+    },
+    {
+      "id": "hubspot-companies",
+      "kind": "openapi",
+      "repo": "HubSpot/HubSpot-public-api-spec-collection",
+      "commit": "e0a532c1a7892bfb02342a872231e2a01e273c61",
+      "path": "PublicApiSpecs/CRM/Companies/Rollouts/424/v3/companies.json",
+      "sha256": "98187d944ca09b72416324323f841eba7ec67ba53be9a58eac29c577553856b1"
+    },
+    {
+      "id": "hubspot-deals",
+      "kind": "openapi",
+      "repo": "HubSpot/HubSpot-public-api-spec-collection",
+      "commit": "e0a532c1a7892bfb02342a872231e2a01e273c61",
+      "path": "PublicApiSpecs/CRM/Deals/Rollouts/424/v3/deals.json",
+      "sha256": "393a6f3f6740c817e129a168b69f3b035acc20b2ac78242fe4aa7dc3d40ccc89"
+    },
+    {
+      "id": "hubspot-pipelines",
+      "kind": "openapi",
+      "repo": "HubSpot/HubSpot-public-api-spec-collection",
+      "commit": "e0a532c1a7892bfb02342a872231e2a01e273c61",
+      "path": "PublicApiSpecs/CRM/Pipelines/Rollouts/145896/v3/pipelines.json",
+      "sha256": "e86a5888ccc9d06100f9b633877d41cbe8bb68c98ee0e7eecc0490b347ae8a6e"
+    }
+  ],
+  "operations": [
+    {
+      "id": "contatosMudados",
+      "source": "hubspot-contacts",
+      "evidence": { "method": "post", "path": "/crm/v3/objects/contacts/search" },
+      "status": "review",
+      "reason": "A POST search with a filterGroups body (two ends of lastmodifieddate, hs_object_id >= the next id, after 0): the Factory renders GET reads only, with no request body, and reads the next cursor from a top-level field, while HubSpot's sits at paging.next.after."
+    },
+    {
+      "id": "empresasMudadas",
+      "source": "hubspot-companies",
+      "evidence": { "method": "post", "path": "/crm/v3/objects/companies/search" },
+      "status": "review",
+      "reason": "A POST search with a filterGroups body (two ends of hs_lastmodifieddate, hs_object_id >= the next id, after 0): the Factory renders GET reads only, with no request body, and reads the next cursor from a top-level field, while HubSpot's sits at paging.next.after."
+    },
+    {
+      "id": "negociosMudados",
+      "source": "hubspot-deals",
+      "evidence": { "method": "post", "path": "/crm/v3/objects/0-3/search" },
+      "status": "review",
+      "reason": "A POST search with a filterGroups body (two ends of hs_lastmodifieddate, hs_object_id >= the next id, after 0): the Factory renders GET reads only, with no request body, and reads the next cursor from a top-level field, while HubSpot's sits at paging.next.after."
+    },
+    {
+      "id": "funis",
+      "source": "hubspot-pipelines",
+      "evidence": { "method": "get", "path": "/crm/v3/pipelines/{objectType}" },
+      "status": "ready"
+    }
+  ]
+}
