@@ -159,6 +159,6 @@ export async function judgeRecord() {
       setDigest: digest,
       measured: { refusal: rate, clarify: rate, unavailable: rate },
     },
-    marks: { digest, marked: { refusal: 1, clarify: 1, unavailable: 1 } },
+    marks: { digest, marked: { refusal: 1, clarify: 1, unavailable: 1, analysis: 0 } },
   }
 }
