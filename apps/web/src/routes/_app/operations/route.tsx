@@ -12,7 +12,7 @@ import { CENTRAL_PLACES } from '../../../config/places.ts'
 import { AccountMenu } from '../../../features/identity/components/account-menu.tsx'
 import { useCompanies } from '../../../features/identity/hooks/use-companies.ts'
 import { CentralHeader } from '../../../features/operations/components/central-header.tsx'
-import { ClientsPanel } from '../../../features/operations/components/clients-panel.tsx'
+import { CompaniesPanel } from '../../../features/operations/components/companies-panel.tsx'
 import { operatorOnly } from '../../../features/operations/utils/guard.ts'
 
 /** The Central on the d2 shell; to anyone but the operator it is not found (S11). */
@@ -76,7 +76,7 @@ function CentralFrame() {
     head: <PanelTitle>{t(here.label)}</PanelTitle>,
     body:
       here.id === 'clients' ? (
-        <ClientsPanel />
+        <CompaniesPanel />
       ) : (
         <SidebarGroup>
           <SidebarMenu>

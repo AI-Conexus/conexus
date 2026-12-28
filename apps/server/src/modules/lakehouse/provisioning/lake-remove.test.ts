@@ -72,16 +72,16 @@ test('lago: o apagar que falhou se tenta de novo', async (t) => {
 
 test('lago: a pilha apagada por fora sai pelo apagar, qualquer que seja a resposta da AWS', async (t) => {
   const { hub, ana, a, b } = await lakeWorld(t)
-  for (const [client, answer] of [
+  for (const [company, answer] of [
     [a, 'REFUSED'],
     [b, 'NO_ANSWER'],
   ] as const) {
-    await readyLake(hub, ana, client)
-    hub.aws.finish(stackOf(hub, client), 'DELETE_COMPLETE')
+    await readyLake(hub, ana, company)
+    hub.aws.finish(stackOf(hub, company), 'DELETE_COMPLETE')
     hub.aws.script('remove', answer)
-    const deleting = await deleteLake(hub, ana, client)
+    const deleting = await deleteLake(hub, ana, company)
     assert.deepEqual([deleting.statusCode, lakeIn(deleting).state], [202, 'DELETING'])
-    assert.deepEqual(lakeIn(await readLake(hub, ana, client)), { state: 'NONE' })
+    assert.deepEqual(lakeIn(await readLake(hub, ana, company)), { state: 'NONE' })
   }
 })
 
@@ -98,8 +98,8 @@ test('lago: o apagar recusado numa pilha viva vai a não deu para apagar, que se
 
 const OPERATOR = { name: 'Operadora Teste', email: 'operadora@example.test', role: 'admin' }
 
-/** The company as a client of the Central, its operator, and the name its lake's deletion asks. */
-async function clientOf(on: Awaited<ReturnType<typeof lakeCopyOn>>) {
+/** The company as the Central records it, its operator, and the name its lake's deletion asks. */
+async function operatedCompanyOf(on: Awaited<ReturnType<typeof lakeCopyOn>>) {
   const operator = await personOn(on.hub, OPERATOR)
   const [company] = await on.rows('select name from auth.company where id = $1', [on.companyId])
   await on.rows(
@@ -119,7 +119,7 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
       drop: async (...asked) => (down ? SILENT : real.drop(...asked)),
     }),
   })
-  const { operator, asked } = await clientOf(on)
+  const { operator, asked } = await operatedCompanyOf(on)
   const connection = await on.linked()
   assert.equal(
     (await on.put(connection, { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY })).statusCode,
@@ -164,7 +164,7 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
 
 test('o lago de uma receita anterior, com tabelas em current, tratado e negocio, se apaga', async (t) => {
   const on = await lakeCopyOn(t)
-  const { operator, asked } = await clientOf(on)
+  const { operator, asked } = await operatedCompanyOf(on)
   on.aws.seedTables(
     'raw/sankhya_notas',
     'current/sankhya_notas',
@@ -194,7 +194,7 @@ async function copiesLeft(on: Awaited<ReturnType<typeof lakeCopyOn>>) {
 
 test('apagar o lago com a rodada aberta: a tarefa para, o parâmetro sai e a rodada fecha INTERRUPTED antes das linhas', async (t) => {
   const on = await lakeCopyOn(t)
-  const { operator, asked } = await clientOf(on)
+  const { operator, asked } = await operatedCompanyOf(on)
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS], ...DAILY })).statusCode, 200)
   await on.hub.lakeRuns.idle()

@@ -68,6 +68,7 @@ const RETIRED = [
   /\bconexus-prove\b/,
   /\bconexus-development\b/,
   /\bdossier\b/i,
+  /\bDatabaseReach/,
 ]
 const RETIRED_HOME = 'docs/guides/delivery.md'
 const RULE_ID = /\b([CDLSTVWX]\d{1,3})\b/g

@@ -17,7 +17,7 @@ import { useAttemptKey } from '../../../lib/attempt-key.ts'
 import { unconfirmedText } from '../../../lib/hub.ts'
 import { i18n } from '../../../lib/i18n.ts'
 import { sendRegistration } from '../api/queries.ts'
-import { ClientFields, fieldOf, undecided } from './client-fields.tsx'
+import { CompanyFields, fieldOf, undecided } from './company-fields.tsx'
 
 const UNCONFIRMED = unconfirmedText(
   i18n.t('operations:unconfirmed.registration'),
@@ -42,19 +42,19 @@ function inFlight(set?: boolean): boolean {
  * "Cadastrar cliente": the company is born with no member, and its administrator gets step 4.1's
  * invitation as its first owner. An answer that did not settle keeps the values and the key.
  */
-export function RegisterClientForm() {
+export function RegisterCompanyForm() {
   const { t } = useTranslation('operations')
   const router = useRouter()
   const send = useMutation({
     ...sendRegistration,
-    // A bounced address still registered the client: it opens, saying the invitation did not arrive.
-    onSuccess: ({ client, mailBounced }) =>
+    // A bounced address still registered the company: it opens, saying the invitation did not arrive.
+    onSuccess: ({ client: company, mailBounced }) =>
       router.navigate({
         to: '/operations/clients/$companyId',
-        params: { companyId: client.companyId },
+        params: { companyId: company.companyId },
         search:
-          mailBounced && client.state.kind === 'AWAITING_OWNER'
-            ? { convite: client.state.ownerInvitation.id }
+          mailBounced && company.state.kind === 'AWAITING_OWNER'
+            ? { convite: company.state.ownerInvitation.id }
             : {},
       }),
   })
@@ -92,7 +92,7 @@ export function RegisterClientForm() {
     <section className="flex w-full max-w-column flex-col gap-lg">
       <PageHeader title={t('list.register')} />
       <Form form={form} onSubmit={submit}>
-        <ClientFields />
+        <CompanyFields />
         <TextField
           name="ownerEmail"
           label={t('administratorEmail')}

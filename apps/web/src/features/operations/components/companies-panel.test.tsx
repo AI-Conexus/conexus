@@ -1,4 +1,4 @@
-import { Client, listCompanies, registerClient } from '@conexus/contracts'
+import { CompanyRecord, listCompanies, registerClient } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -6,18 +6,18 @@ import { expect, test } from 'vitest'
 import { COMPANY } from '../../../lib/fixtures.ts'
 import { sentenceOfCode } from '../../../lib/hub.ts'
 import {
-  ACTIVE_CLIENT,
-  awaitingClient,
+  ACTIVE_COMPANY,
+  awaitingCompany,
   centralHub,
   companyRead,
-  DELETING_CLIENT,
+  DELETING_COMPANY,
   hubServer,
   pageMain,
   refusal,
 } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
 
-// The Central on the d2 shell (#2045, U3): its rail, and the clients' panel on Clientes.
+// The Central on the d2 shell (#2045, U3): its rail, and the companies' panel on Clientes.
 const server = hubServer()
 const NEW = '/operations/clients/new'
 
@@ -42,15 +42,15 @@ async function centralSidebar() {
 }
 
 /** The Central's panel, once it is drawn. */
-async function clientsPanel() {
+async function companiesPanel() {
   const { panel } = await centralSidebar()
   if (panel === null) throw new Error('the place has no panel')
   return panel
 }
 
-function clientsNamed(...names: string[]): Client[] {
+function companiesNamed(...names: string[]): CompanyRecord[] {
   return names.map((name, index) =>
-    Client.parse({ ...ACTIVE_CLIENT, name, companyId: String(index + 1).repeat(32) }),
+    CompanyRecord.parse({ ...ACTIVE_COMPANY, name, companyId: String(index + 1).repeat(32) }),
   )
 }
 
@@ -73,7 +73,7 @@ test('o painel da Central lista os clientes com o estado, e "Ver todos os client
   server.use(
     http.get('*/api/clients', () =>
       HttpResponse.json({
-        clients: clientsNamed('Padaria Silva', 'Mercado Sol', 'Oficina Lua'),
+        clients: companiesNamed('Padaria Silva', 'Mercado Sol', 'Oficina Lua'),
         total: 3,
         next: { kind: 'MORE', page: 'p2' },
       }),
@@ -81,7 +81,7 @@ test('o painel da Central lista os clientes com o estado, e "Ver todos os client
     ...centralHub([]),
   )
   open(NEW)
-  const panel = await clientsPanel()
+  const panel = await companiesPanel()
   for (const name of ['Padaria Silva', 'Mercado Sol', 'Oficina Lua']) {
     expect(await panel.findByRole('link', { name: `${name}, Ativo` })).toBeTruthy()
   }
@@ -97,13 +97,13 @@ test('o painel da Central lista os clientes com o estado, e "Ver todos os client
 test('cada cliente do painel leva o ponto do seu estado: verde ativo, laranja aguardando o dono, vermelho apagando', async () => {
   server.use(
     ...centralHub([
-      Client.parse({ ...ACTIVE_CLIENT, name: 'Padaria Silva', companyId: '1'.repeat(32) }),
-      Client.parse({ ...awaitingClient(), name: 'Mercado Sol', companyId: '2'.repeat(32) }),
-      Client.parse({ ...DELETING_CLIENT, name: 'Oficina Lua', companyId: '3'.repeat(32) }),
+      CompanyRecord.parse({ ...ACTIVE_COMPANY, name: 'Padaria Silva', companyId: '1'.repeat(32) }),
+      CompanyRecord.parse({ ...awaitingCompany(), name: 'Mercado Sol', companyId: '2'.repeat(32) }),
+      CompanyRecord.parse({ ...DELETING_COMPANY, name: 'Oficina Lua', companyId: '3'.repeat(32) }),
     ]),
   )
   open(NEW)
-  const panel = await clientsPanel()
+  const panel = await companiesPanel()
   async function dot(name: string) {
     const link = await panel.findByRole('link', { name: new RegExp(`^${name}`) })
     return link.querySelector('[data-slot="badge"]')?.className
@@ -114,9 +114,9 @@ test('cada cliente do painel leva o ponto do seu estado: verde ativo, laranja ag
 })
 
 test('o painel da Central sem mais páginas não oferece "Ver todos os clientes" (critério 13)', async () => {
-  server.use(...centralHub(clientsNamed('Padaria Silva')))
+  server.use(...centralHub(companiesNamed('Padaria Silva')))
   open(NEW)
-  const panel = await clientsPanel()
+  const panel = await companiesPanel()
   expect(await panel.findByRole('link', { name: 'Padaria Silva, Ativo' })).toBeTruthy()
   expect(panel.queryByRole('link', { name: 'Ver todos os clientes' })).toBeNull()
 })
@@ -124,7 +124,7 @@ test('o painel da Central sem mais páginas não oferece "Ver todos os clientes"
 test('o painel da Central sem clientes: "Nenhum cliente cadastrado." e "Cadastrar cliente" (critério 13)', async () => {
   server.use(...centralHub([]))
   open(NEW)
-  const panel = await clientsPanel()
+  const panel = await companiesPanel()
   expect(await panel.findByText('Nenhum cliente cadastrado.')).toBeTruthy()
   expect(panel.getByRole('link', { name: 'Cadastrar cliente' })).toBeTruthy()
   expect(panel.queryByRole('heading', { name: /clientes? cadastrados?/ })).toBeNull()
@@ -134,7 +134,7 @@ test('o painel diz o total do servidor acima dos clientes, mesmo com mais págin
   server.use(
     http.get('*/api/clients', () =>
       HttpResponse.json({
-        clients: clientsNamed('Padaria Silva', 'Mercado Sol', 'Oficina Lua'),
+        clients: companiesNamed('Padaria Silva', 'Mercado Sol', 'Oficina Lua'),
         total: 120,
         next: { kind: 'MORE', page: 'p2' },
       }),
@@ -142,7 +142,7 @@ test('o painel diz o total do servidor acima dos clientes, mesmo com mais págin
     ...centralHub([]),
   )
   open(NEW)
-  const panel = await clientsPanel()
+  const panel = await companiesPanel()
   expect(await panel.findByRole('heading', { name: '120 clientes cadastrados' })).toBeTruthy()
   expect(panel.getByRole('link', { name: 'Ver todos os clientes' })).toBeTruthy()
   const count = panel.getByRole('heading', { name: '120 clientes cadastrados' })
@@ -151,27 +151,27 @@ test('o painel diz o total do servidor acima dos clientes, mesmo com mais págin
 })
 
 test('com um cliente, o painel diz "1 cliente cadastrado" (critério 6)', async () => {
-  server.use(...centralHub(clientsNamed('Padaria Silva')))
+  server.use(...centralHub(companiesNamed('Padaria Silva')))
   open(NEW)
-  const panel = await clientsPanel()
+  const panel = await companiesPanel()
   expect(await panel.findByRole('heading', { name: '1 cliente cadastrado' })).toBeTruthy()
 })
 
 test('cadastrar um cliente sobe o número do painel sem recarregar (critério 7)', async () => {
-  const clients = clientsNamed('Padaria Silva')
-  const registered = awaitingClient()
+  const companies = companiesNamed('Padaria Silva')
+  const registered = awaitingCompany()
   server.use(
     http.post('*/api/clients', () => {
-      clients.push(registered)
+      companies.push(registered)
       return HttpResponse.json(
         registerClient.success.body.parse({ client: registered, mailBounced: false }),
         { status: 201 },
       )
     }),
-    ...centralHub(clients),
+    ...centralHub(companies),
   )
   open(NEW)
-  const panel = await clientsPanel()
+  const panel = await companiesPanel()
   expect(await panel.findByRole('heading', { name: '1 cliente cadastrado' })).toBeTruthy()
   expect(await screen.findByText('Ele recebe um convite e entra como primeiro dono.')).toBeTruthy()
   fireEvent.change(screen.getByLabelText('CNPJ'), { target: { value: '12.abc.345/01de-35' } })
@@ -198,7 +198,7 @@ test('enquanto lê os clientes, o painel mostra as linhas de esqueleto (critéri
     ...centralHub([]),
   )
   open(NEW)
-  const panel = await clientsPanel()
+  const panel = await companiesPanel()
   const waiting = await panel.findByRole('status')
   expect(waiting.querySelectorAll('[data-slot="sidebar-menu-skeleton"]')).toHaveLength(3)
   expect(panel.queryByRole('heading', { name: /clientes? cadastrados?/ })).toBeNull()
@@ -212,7 +212,7 @@ test('com a leitura dos clientes recusada, o painel mostra a frase do Hub e a p�
     ...centralHub([]),
   )
   open(NEW)
-  const panel = await clientsPanel()
+  const panel = await companiesPanel()
   expect((await panel.findByRole('alert')).textContent).toBe(sentenceOfCode('DATABASE_UNAVAILABLE'))
   expect(panel.queryByRole('heading', { name: /clientes? cadastrados?/ })).toBeNull()
   expect((await sheet()).getByRole('heading', { name: 'Cadastrar cliente' })).toBeTruthy()

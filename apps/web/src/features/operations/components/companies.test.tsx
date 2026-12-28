@@ -1,13 +1,13 @@
-import { Client } from '@conexus/contracts'
+import { CompanyRecord } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import {
-  ACTIVE_CLIENT,
-  awaitingClient,
+  ACTIVE_COMPANY,
+  awaitingCompany,
   centralHub,
-  DELETING_CLIENT,
+  DELETING_COMPANY,
   homeHub,
   hubServer,
   NO_COMPANIES,
@@ -43,13 +43,13 @@ test('lista vazia: "Nenhum cliente cadastrado." e "Cadastrar cliente", que abre 
 
 test('cada linha: nome, razão social, CNPJ com máscara, "Cadastrado em" e o estado do convite ou "Ativo"', async () => {
   const states = ['PENDING', 'EXPIRED', 'DECLINED', 'CANCELED'] as const
-  const clients: Client[] = [
+  const companies: CompanyRecord[] = [
     ...states.map((state, index) =>
-      Client.parse({ ...awaitingClient(state), companyId: String(index).repeat(32) }),
+      CompanyRecord.parse({ ...awaitingCompany(state), companyId: String(index).repeat(32) }),
     ),
-    ACTIVE_CLIENT,
+    ACTIVE_COMPANY,
   ]
-  server.use(...centralHub(clients))
+  server.use(...centralHub(companies))
   open('/operations/clients')
   const page = await sheet()
   expect(await page.findAllByText('Empresa Teste Ltda · 12.ABC.345/01DE-35')).toHaveLength(5)
@@ -98,7 +98,7 @@ test('sem o papel de operador, /operations/clients e o detalhe dão a página 40
 })
 
 test('detalhe aguardando, pendente: Reenviar, Cancelar convite e Corrigir dados; sem Convidar outro e-mail', async () => {
-  server.use(...centralHub([awaitingClient('PENDING')]))
+  server.use(...centralHub([awaitingCompany('PENDING')]))
   open(DETAIL)
   expect(await screen.findByRole('heading', { name: 'Empresa Teste' })).toBeTruthy()
   expect(screen.getByText('12.ABC.345/01DE-35')).toBeTruthy()
@@ -111,7 +111,7 @@ test('detalhe aguardando, pendente: Reenviar, Cancelar convite e Corrigir dados;
 test('detalhe aguardando, vencido: Convidar de novo reemite com replaces; recusado: só Convidar outro e-mail', async () => {
   const sent: unknown[] = []
   server.use(
-    ...centralHub([awaitingClient('EXPIRED')]),
+    ...centralHub([awaitingCompany('EXPIRED')]),
     http.post('*/api/companies/:companyId/invitations', async ({ request }) => {
       sent.push(await request.json())
       return refusal('OWNER_INVITATION_OPEN')
@@ -130,7 +130,7 @@ test('detalhe aguardando, vencido: Convidar de novo reemite com replaces; recusa
 
 test('convidar outro e-mail: o e-mail de um operador fica no campo; Convidando… enquanto envia', async () => {
   server.use(
-    ...centralHub([awaitingClient('DECLINED')]),
+    ...centralHub([awaitingCompany('DECLINED')]),
     http.post('*/api/companies/:companyId/invitations', () => refusal('CLIENT_OWNER_IS_OPERATOR')),
   )
   open(DETAIL)
@@ -149,7 +149,7 @@ test('convidar outro e-mail: o e-mail de um operador fica no campo; Convidando�
 })
 
 test('detalhe ativo: "Ativo desde", as pessoas com tirar e mudar papel, e o convite só de dono', async () => {
-  server.use(...centralHub([ACTIVE_CLIENT]))
+  server.use(...centralHub([ACTIVE_COMPANY]))
   open(DETAIL)
   expect(await screen.findByText('17/10/2026')).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Pessoas' })).toBeTruthy()
@@ -170,7 +170,7 @@ test('cliente que não existe: a página 404', async () => {
 })
 
 test('um cliente que está sendo apagado diz "Exclusão em andamento" na lista', async () => {
-  server.use(...centralHub([DELETING_CLIENT]))
+  server.use(...centralHub([DELETING_COMPANY]))
   open('/operations/clients')
   expect(await (await sheet()).findByText('Exclusão em andamento')).toBeTruthy()
 })

@@ -1,13 +1,13 @@
-import { Client } from '@conexus/contracts'
+import { CompanyRecord } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { awaitingClient, centralHub, hubServer, refusal } from '../../../lib/test-hub.tsx'
+import { awaitingCompany, centralHub, hubServer, refusal } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
 
 const server = hubServer()
-const CLIENT = awaitingClient()
+const COMPANY = awaitingCompany()
 
 function hub(answer: () => Response) {
   const sent: unknown[] = []
@@ -16,14 +16,14 @@ function hub(answer: () => Response) {
       sent.push(await request.json())
       return answer()
     }),
-    ...centralHub([CLIENT]),
+    ...centralHub([COMPANY]),
   )
   return sent
 }
 
 async function correct(legalName: string) {
   const conexus = createConexus(
-    createMemoryHistory({ initialEntries: [`/operations/clients/${CLIENT.companyId}`] }),
+    createMemoryHistory({ initialEntries: [`/operations/clients/${COMPANY.companyId}`] }),
   )
   render(<Conexus conexus={conexus} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Corrigir dados' }))
@@ -33,7 +33,7 @@ async function correct(legalName: string) {
 }
 
 test('200: envia os valores com a revisão lida e volta aos dados', async () => {
-  const corrected = Client.parse({ ...CLIENT, legalName: 'Razão Corrigida', revision: 1 })
+  const corrected = CompanyRecord.parse({ ...COMPANY, legalName: 'Razão Corrigida', revision: 1 })
   const sent = hub(() => HttpResponse.json({ client: corrected }))
   await correct('Razão Corrigida')
   // Back to the data: "Salvar" leaves as soon as the save is pending, before the Hub has answered.

@@ -7,7 +7,7 @@ import {
   acceptFirstOwnerInvitation,
   createPassword,
   ownerInvitationLink,
-  registerClient,
+  registerCompany,
   walkCentral,
 } from './central-journey.ts'
 import {
@@ -24,8 +24,8 @@ import {
   watchConsole,
 } from './live-hub.ts'
 
-// Step 4.2's journey in Chromium: the operator registers a client in the Operations Central, and
-// its administrator joins as the first owner; then a second client with the same administrator.
+// Step 4.2's journey in Chromium: the operator registers a company in the Operations Central, and
+// its administrator joins as the first owner; then a second company with the same administrator.
 const ANA = { name: 'Ana Lima', email: 'ana@example.test', role: 'admin' }
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 
@@ -55,7 +55,7 @@ test('o roteiro da Central: cadastrar, o administrador cria a senha e entra como
   await ana.goto(`${TEST_ORIGIN}/`)
   await signIn(ana, ANA.email, PASSWORD)
   await ana.getByRole('main').getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
-  await registerClient(
+  await registerCompany(
     ana,
     { cnpj: '12.ABC.345/01DE-35', legalName: 'Empresa Teste Ltda', name: 'Empresa Teste' },
     DAVI.email,
@@ -64,7 +64,7 @@ test('o roteiro da Central: cadastrar, o administrador cria a senha e entra como
   await createPassword(davi, DAVI.name)
   await accept(davi, 'Empresa Teste')
 
-  await registerClient(
+  await registerCompany(
     ana,
     { cnpj: '11.222.333/0001-81', legalName: 'Outra Empresa Ltda', name: 'Outra Empresa' },
     DAVI.email,

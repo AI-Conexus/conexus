@@ -1,4 +1,4 @@
-import type { Client, ClientLake } from '@conexus/contracts'
+import type { CompanyLake, CompanyRecord } from '@conexus/contracts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
@@ -17,8 +17,8 @@ import { clockOf, dayOf } from '../../../lib/dates.ts'
 import { failurePhrase } from '../../../lib/failure-sentence.ts'
 import { HubFailure, sentenceOf } from '../../../lib/hub.ts'
 import { i18n } from '../../../lib/i18n.ts'
-import { clientLakeQuery, sendLakeCreation, sendLakeDeletion } from '../api/queries.ts'
-import { useNameConfirmation } from './client-fields.tsx'
+import { companyLakeQuery, sendLakeCreation, sendLakeDeletion } from '../api/queries.ts'
+import { useNameConfirmation } from './company-fields.tsx'
 
 const LOST = i18n.t('operations:lake.deleteWarning')
 const OUTDATED = i18n.t('operations:lake.outdated')
@@ -30,16 +30,24 @@ const OUTDATED = i18n.t('operations:lake.outdated')
 type Acted = RefObject<boolean>
 
 /** The lake the Hub answered, kept as the block's state until the next read. */
-function useKeep(client: Client) {
+function useKeep(company: CompanyRecord) {
   const queryClient = useQueryClient()
-  const { queryKey } = clientLakeQuery(client.companyId)
-  return (answer: { lake: ClientLake }) => queryClient.setQueryData(queryKey, answer)
+  const { queryKey } = companyLakeQuery(company.companyId)
+  return (answer: { lake: CompanyLake }) => queryClient.setQueryData(queryKey, answer)
 }
 
 /** A refusal to create the lake leaves the block in its previous state. */
-function CreateLake({ client, label, acted }: { client: Client; label: string; acted: Acted }) {
+function CreateLake({
+  company,
+  label,
+  acted,
+}: {
+  company: CompanyRecord
+  label: string
+  acted: Acted
+}) {
   const { t } = useTranslation('operations')
-  const keep = useKeep(client)
+  const keep = useKeep(company)
   const send = useMutation({
     ...sendLakeCreation,
     onMutate: () => {
@@ -52,7 +60,7 @@ function CreateLake({ client, label, acted }: { client: Client; label: string; a
       <Button
         className="max-sm:w-full"
         disabled={send.isPending}
-        onClick={() => send.mutate({ params: { companyId: client.companyId } })}
+        onClick={() => send.mutate({ params: { companyId: company.companyId } })}
       >
         {send.isPending ? t('creating') : label}
       </Button>
@@ -62,23 +70,23 @@ function CreateLake({ client, label, acted }: { client: Client; label: string; a
 }
 
 function DeleteForm({
-  client,
+  company,
   acted,
   onDone,
 }: {
-  client: Client
+  company: CompanyRecord
   acted: Acted
   onDone: () => void
 }) {
   const { t } = useTranslation('operations')
-  const keep = useKeep(client)
+  const keep = useKeep(company)
   const send = useMutation(sendLakeDeletion)
-  const { form, ready } = useNameConfirmation(client.name)
+  const { form, ready } = useNameConfirmation(company.name)
 
   async function submit({ name }: { name: string }) {
     acted.current = true
     try {
-      keep(await send.mutateAsync({ params: { companyId: client.companyId }, body: { name } }))
+      keep(await send.mutateAsync({ params: { companyId: company.companyId }, body: { name } }))
       onDone()
     } catch (error) {
       if (error instanceof HubFailure && error.code === 'CLIENT_NAME_MISMATCH') {
@@ -91,7 +99,7 @@ function DeleteForm({
     <Form form={form} onSubmit={submit}>
       <TextField
         name="name"
-        label={t('lake.typeToConfirm', { name: client.name })}
+        label={t('lake.typeToConfirm', { name: company.name })}
         type="text"
         autoComplete="off"
         invalid={failurePhrase('CLIENT_NAME_MISMATCH')}
@@ -108,7 +116,7 @@ function DeleteForm({
 }
 
 /** Lake deletion is permanent once the company's name is confirmed (decision B). */
-function DeleteLake({ client, acted }: { client: Client; acted: Acted }) {
+function DeleteLake({ company, acted }: { company: CompanyRecord; acted: Acted }) {
   const { t } = useTranslation('operations')
   const [open, setOpen] = useState(false)
   return (
@@ -116,17 +124,17 @@ function DeleteLake({ client, acted }: { client: Client; acted: Acted }) {
       <AlertDialogTrigger render={<Button variant="danger" className="max-sm:w-full" />}>
         {t('lake.delete')}
       </AlertDialogTrigger>
-      <AlertDialogContent title={t('lake.deleteTitle', { name: client.name })} description={LOST}>
-        <DeleteForm client={client} acted={acted} onDone={() => setOpen(false)} />
+      <AlertDialogContent title={t('lake.deleteTitle', { name: company.name })} description={LOST}>
+        <DeleteForm company={company} acted={acted} onDone={() => setOpen(false)} />
       </AlertDialogContent>
     </AlertDialog>
   )
 }
 
 /** "Tentar apagar de novo": the deletion already confirmed, sent again with no name to type. */
-function DeleteAgain({ client, acted }: { client: Client; acted: Acted }) {
+function DeleteAgain({ company, acted }: { company: CompanyRecord; acted: Acted }) {
   const { t } = useTranslation('operations')
-  const keep = useKeep(client)
+  const keep = useKeep(company)
   const send = useMutation({
     ...sendLakeDeletion,
     onMutate: () => {
@@ -141,7 +149,7 @@ function DeleteAgain({ client, acted }: { client: Client; acted: Acted }) {
         variant="danger"
         disabled={send.isPending}
         onClick={() =>
-          send.mutate({ params: { companyId: client.companyId }, body: { name: client.name } })
+          send.mutate({ params: { companyId: company.companyId }, body: { name: company.name } })
         }
       >
         {send.isPending ? t('deleting') : t('lake.retryDelete')}
@@ -151,13 +159,13 @@ function DeleteAgain({ client, acted }: { client: Client; acted: Acted }) {
   )
 }
 
-function stateOf(client: Client, lake: ClientLake, acted: Acted): ReactNode {
+function stateOf(company: CompanyRecord, lake: CompanyLake, acted: Acted): ReactNode {
   switch (lake.state) {
     case 'NONE':
       return (
         <>
           <p>{i18n.t('operations:lake.none')}</p>
-          <CreateLake client={client} label={i18n.t('operations:lake.create')} acted={acted} />
+          <CreateLake company={company} label={i18n.t('operations:lake.create')} acted={acted} />
         </>
       )
     case 'CREATING':
@@ -193,7 +201,7 @@ function stateOf(client: Client, lake: ClientLake, acted: Acted): ReactNode {
             {lake.outdated && <p>{OUTDATED}</p>}
           </div>
           <div className="shrink-0">
-            <DeleteLake client={client} acted={acted} />
+            <DeleteLake company={company} acted={acted} />
           </div>
         </div>
       )
@@ -201,7 +209,7 @@ function stateOf(client: Client, lake: ClientLake, acted: Acted): ReactNode {
       return (
         <>
           <p>{i18n.t('operations:lake.createFailed')}</p>
-          <CreateLake client={client} label={i18n.t('operations:retry')} acted={acted} />
+          <CreateLake company={company} label={i18n.t('operations:retry')} acted={acted} />
         </>
       )
     case 'DELETING':
@@ -210,7 +218,7 @@ function stateOf(client: Client, lake: ClientLake, acted: Acted): ReactNode {
       return (
         <>
           <p>{i18n.t('operations:lake.deleteFailed')}</p>
-          <DeleteAgain client={client} acted={acted} />
+          <DeleteAgain company={company} acted={acted} />
         </>
       )
     default:
@@ -219,12 +227,12 @@ function stateOf(client: Client, lake: ClientLake, acted: Acted): ReactNode {
 }
 
 /**
- * Lakehouse on a client's page (decision A): the lake's six states, read again every 5 s
+ * Lakehouse on a company's page (decision A): the lake's six states, read again every 5 s
  * while it moves; a read that fails stays in the block and the rest of the page stands.
  */
-export function ClientLakeBlock({ client }: { client: Client }) {
+export function CompanyLakeBlock({ company }: { company: CompanyRecord }) {
   const { t } = useTranslation('operations')
-  const read = useQuery(clientLakeQuery(client.companyId))
+  const read = useQuery(companyLakeQuery(company.companyId))
   const block = useRef<HTMLElement>(null)
   const acted = useRef(false)
   const state = read.data?.lake.state
@@ -244,7 +252,7 @@ export function ClientLakeBlock({ client }: { client: Client }) {
     >
       <SectionTitle>{t('lake.title')}</SectionTitle>
       {read.data !== undefined ? (
-        stateOf(client, read.data.lake, acted)
+        stateOf(company, read.data.lake, acted)
       ) : read.isError ? (
         <div className="flex flex-col items-start gap-sm">
           <p>{t('lake.unreadable')}</p>

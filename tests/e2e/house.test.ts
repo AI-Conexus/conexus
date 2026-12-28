@@ -7,7 +7,7 @@ import {
   acceptFirstOwnerInvitation,
   createPassword,
   ownerInvitationLink,
-  registerClient,
+  registerCompany,
 } from './central-journey.ts'
 import type { LiveDatabase } from './live-hub.ts'
 import {
@@ -50,7 +50,7 @@ async function ownerArrives(
   await operator.goto(`${TEST_ORIGIN}/`)
   await signIn(operator, OPERATOR.email, PASSWORD)
   await operator.getByRole('main').getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
-  await registerClient(
+  await registerCompany(
     operator,
     { cnpj: '12.ABC.345/01DE-35', legalName: 'Padaria Teste Ltda', name: COMPANY },
     OWNER.email,

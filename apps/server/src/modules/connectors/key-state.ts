@@ -5,7 +5,7 @@ import { databaseFailure } from '../../infra/database/database.ts'
 import type { FailureLog } from '../../infra/failure.ts'
 import { logFailure } from '../../infra/failure.ts'
 import { NOT_REMOVING } from './removing.ts'
-import { connection, databaseReach } from './schema.ts'
+import { connection, databaseConnectivity } from './schema.ts'
 
 // The one owner of what a login said about a connection's key (card #2424). Every path that logs in
 // tells it, and only a refused login or an accepted one moves the state: a network fall, a 5xx, a
@@ -140,7 +140,7 @@ export async function unprovenSince(
     tx
       .select({ since: connection.linkedAt })
       .from(connection)
-      .innerJoin(databaseReach, eq(databaseReach.connectionId, connection.id))
+      .innerJoin(databaseConnectivity, eq(databaseConnectivity.connectionId, connection.id))
       .where(
         and(
           eq(connection.id, at.connectionId),
