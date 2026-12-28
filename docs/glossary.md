@@ -194,20 +194,21 @@ _Avoid_: edge, gateway.
 **Lab**: Where the operator measures agents against datasets. It has no screen yet and runs from a
 terminal.
 
-**Dataset**: A versioned set of questions with their expected answers.
+**Dataset** (on screen "conjunto"): A versioned set of questions with their expected answers.
 _Avoid_: question set, benchmark.
 
-**Dataset item**: One question with its expected answer and traps.
+**Dataset item** (on screen "pergunta"): One question with its expected answer, the ground truth
+("gabarito"), and traps.
 _Avoid_: case.
 
-**Experiment**: Running the variants over one dataset and comparing them. The evals code says
-"round".
+**Experiment** (on screen "rodada"): One variant answering a dataset. A comparison ("comparação") is
+two experiments side by side; the evals code calls a whole comparison a "round".
 _Avoid_: round.
 
 **Variant**: One agent configuration measured in an experiment. `arm` in the evals code.
 _Avoid_: arm.
 
-**Scorer**: What grades one answer; a judge is a scorer that uses a model.
+**Scorer**: What gives one answer its score ("nota"); a judge is a scorer that uses a model.
 
 ## Code
 
