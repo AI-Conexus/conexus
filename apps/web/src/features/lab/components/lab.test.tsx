@@ -1,7 +1,7 @@
 import type { LabComparison, LabPair, LabScore } from '@conexus/contracts'
 import { getLabComparison, ItemIdSchema } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { render, within } from '@testing-library/react'
+import { fireEvent, render, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import {
@@ -18,7 +18,7 @@ const server = hubServer()
 
 const FIRST = '11111111-1111-4111-8111-111111111111'
 const SECOND = '22222222-2222-4222-8222-222222222222'
-const ITEM = 'g1.purchasing.purchasing_without_period.0001'
+const ITEM = ItemIdSchema.parse('g1.purchasing.purchasing_without_period.0001')
 
 function open(path: string) {
   const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
@@ -77,7 +77,14 @@ function labHub(comparisons: Record<string, LabComparison>) {
     ),
     http.get('*/api/lab/mastra/datasets/:datasetId/items', () =>
       HttpResponse.json({
-        items: [{ externalId: ITEM, input: 'Quanto compramos?' }],
+        items: [
+          {
+            id: 'mastra-1',
+            externalId: ITEM,
+            input: 'Quanto compramos?',
+            groundTruth: { gold: { kind: 'count', value: 197 } },
+          },
+        ],
         pagination: { total: 40 },
       }),
     ),
@@ -124,21 +131,24 @@ test('a lista diz o que cada comparação deu, e abre a comparação', async () 
   expect(router.state.location.pathname).toBe(`/operations/lab/${SECOND}`)
 })
 
-const SENTENCES: ReadonlyArray<readonly [string, LabComparison, string]> = [
+const SENTENCES: ReadonlyArray<[string, LabComparison, ...string[]]> = [
   [
     'pior',
     finished(score(35, 40), score(26, 40), 'distinguished'),
-    'Atual: 35 de 40 certas. Nova: 26 de 40. A nova é pior.',
+    'Atual: 35 de 40 certas. Nova: 26 de 40.',
+    'A nova é pior.',
   ],
   [
     'pode ser sorte',
     finished(score(15, 20), score(18, 20), 'not_distinguished'),
-    'Atual: 15 de 20. Nova: 18 de 20. A nova acertou mais, mas pode ser sorte. Rode mais perguntas para ter certeza.',
+    'Atual: 15 de 20. Nova: 18 de 20.',
+    'A nova acertou mais, mas pode ser sorte. Rode mais perguntas para ter certeza.',
   ],
   [
     'pode ser sorte sem a nova acertar mais',
     finished(score(18, 20), score(15, 20), 'not_distinguished'),
-    'Atual: 18 de 20. Nova: 15 de 20. Pode ser sorte. Rode mais perguntas para ter certeza.',
+    'Atual: 18 de 20. Nova: 15 de 20.',
+    'Pode ser sorte. Rode mais perguntas para ter certeza.',
   ],
   [
     'uma pergunta fora por erro do fornecedor',
@@ -168,11 +178,11 @@ const SENTENCES: ReadonlyArray<readonly [string, LabComparison, string]> = [
   ['falhou', { state: 'failed', code: 'RUN_FAILED' }, 'A comparação falhou. Sem veredito.'],
 ]
 
-test.each(SENTENCES)('uma comparação, %s', async (_name, comparison, sentence) => {
+test.each(SENTENCES)('uma comparação, %s', async (_name, comparison, ...said) => {
   server.use(...labHub({ [FIRST]: comparison }))
   open(`/operations/lab/${FIRST}`)
   const page = await sheet()
-  expect(await page.findByText(sentence)).toBeTruthy()
+  for (const sentence of said) expect(await page.findByText(sentence)).toBeTruthy()
 })
 
 test('uma comparação rodando mostra o custo, cada pergunta e a que está sendo feita', async () => {
@@ -181,7 +191,7 @@ test('uma comparação rodando mostra o custo, cada pergunta e a que está sendo
       [FIRST]: {
         ...{ state: 'running', answered: 1, total: 80, costUsd: 0.5 },
         scored: [],
-        asking: ItemIdSchema.parse(ITEM),
+        asking: ITEM,
       },
     }),
   )
@@ -216,6 +226,40 @@ test('uma comparação que falhou mostra o código de suporte', async () => {
   open(`/operations/lab/${FIRST}`)
   const page = await sheet()
   expect(await page.findByText(new RegExp(FIRST))).toBeTruthy()
+})
+
+test('uma comparação terminada mostra as erradas, o que cada versão respondeu e o gabarito', async () => {
+  const wrong = [{ itemId: ITEM, traceId: null, outcome: 'wrong' as const }]
+  server.use(
+    http.get(
+      '*/api/lab/mastra/datasets/:datasetId/experiments/:experimentId/results',
+      ({ params }) =>
+        HttpResponse.json({
+          results: [
+            {
+              itemId: 'mastra-1',
+              output: {
+                via: 'text',
+                text: String(params.experimentId).endsWith('.draft')
+                  ? '197 linhas.'
+                  : '128 linhas.',
+              },
+            },
+          ],
+        }),
+    ),
+    ...labHub({ [FIRST]: finished(score(39, 40, { wrong }), score(40, 40), 'not_distinguished') }),
+  )
+  open(`/operations/lab/${FIRST}`)
+  const page = await sheet()
+  const row = await page.findByRole('button', { name: /1\. Quanto compramos\?/ })
+  expect(row.textContent).toContain('melhorou')
+  expect(await page.findByText('128 linhas.')).toBeTruthy()
+  expect(page.getByText('197 linhas.')).toBeTruthy()
+  expect(page.getByText('gabarito: 197')).toBeTruthy()
+  expect(page.getByText('bate com o gabarito')).toBeTruthy()
+  fireEvent.click(row)
+  await waitFor(() => expect(row.getAttribute('aria-expanded')).toBe('false'))
 })
 
 test('uma comparação que não existe é não encontrada', async () => {

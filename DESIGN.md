@@ -849,6 +849,11 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Progress cells** (`components/progress-cells.tsx`). One 36px cell per item, eight to a row: its
   number while it waits, an `accent` ring, pulse and light while it runs (`run`), a check or a cross
   on `success` or `danger` once done, each with its name for a screen reader.
+- **Answer mark** (`components/answer-mark.tsx`). A 24px pill that says an answer was right or wrong:
+  a check or a cross with its name for a screen reader, on `success` or `danger`; it `pop`s in.
+- **Measure bars** (`components/measure-bars.tsx`). One measure of two things, bar against bar, the
+  second in `text` and the first in `line-strong`, with how far it moved in `success` or `danger`;
+  the bars `grow` and the values `count` up.
 - **Tabs** (`components/ui/tabs.tsx`, coss ui's `tabs`). A rail on `surface-3` with `object` corners
   and `xs` inset; `spacing.control-sm` triggers in `label` that reach 44 on touch. Base UI's
   `Tabs.Indicator` is a `raised` thumb with shadow `1` that slides to the open one in

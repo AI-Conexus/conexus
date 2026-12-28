@@ -5,9 +5,22 @@ import { i18n } from '../../../lib/i18n.ts'
 type Finished = Extract<LabComparison, { state: 'finished' }>
 
 /** Which way the pair went. `luckier`: the new one got more right, though it may be luck. */
-function verdictOf({ pair }: Finished) {
+export function verdictOf({ pair }: Finished) {
   if (pair.verdict === 'distinguished') return pair.meanDiff > 0 ? 'better' : 'worse'
   return pair.meanDiff > 0 ? 'luckier' : 'luck'
+}
+
+/** A finished comparison's two lines: how many each version got right, and what it says. */
+export function finishedLines(comparison: Finished): { counts: string; say: string } {
+  const { baseline, candidate } = comparison
+  const verdict = verdictOf(comparison)
+  const sure = verdict === 'better' || verdict === 'worse'
+  const counts = i18n.t(sure ? 'lab:finished.counts' : 'lab:finished.countsShort', {
+    ...{ current: baseline.correct, currentTotal: baseline.answered },
+    ...{ draft: candidate.correct, draftTotal: candidate.answered },
+  })
+  const say = i18n.t(`lab:finished.${verdict}`)
+  return { counts, say: sure ? say : `${say} ${i18n.t('lab:finished.runMore')}` }
 }
 
 /** What a comparison gave, as the card writes each state (#2578). */
@@ -30,15 +43,8 @@ export function sentenceOfComparison(comparison: LabComparison): string {
     case 'failed':
       return i18n.t(comparison.code === 'GOLD_MISMATCH' ? 'lab:goldMismatch' : 'lab:runFailed')
     case 'finished': {
-      const { baseline, candidate } = comparison
-      const verdict = verdictOf(comparison)
-      const sure = verdict === 'better' || verdict === 'worse'
-      const counts = i18n.t(sure ? 'lab:finished.counts' : 'lab:finished.countsShort', {
-        ...{ current: baseline.correct, currentTotal: baseline.answered },
-        ...{ draft: candidate.correct, draftTotal: candidate.answered },
-      })
-      const say = i18n.t(`lab:finished.${verdict}`)
-      return sure ? `${counts} ${say}` : `${counts} ${say} ${i18n.t('lab:finished.runMore')}`
+      const { counts, say } = finishedLines(comparison)
+      return `${counts} ${say}`
     }
     default:
       return comparison satisfies never

@@ -5,20 +5,16 @@ import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
-import { CostGauge } from '../cost-gauge.tsx'
 import { CutText } from '../cut-text.tsx'
 import { DataGrid, GridFoot } from '../data-grid.tsx'
-import { EmptyPair } from '../empty-pair.tsx'
 import { Fact } from '../fact.tsx'
 import { folderLinks } from '../folder-links.tsx'
 import { LayerFlow, LayerStage } from '../layer-flow.tsx'
 import { LayerGlyph, LayerRing } from '../layer-glyph.tsx'
 import { List, Row, SectionTitle } from '../list.tsx'
 import { ObjectPath } from '../object-page.tsx'
-import { ProgressCells } from '../progress-cells.tsx'
 import { PanelFact, PanelFactButton, SidePanel } from '../side-panel.tsx'
 import { SqlName } from '../sql-name.tsx'
-import { StatusDot } from '../status-dot.tsx'
 import { Avatar, AvatarFallback } from '../ui/avatar.tsx'
 import { Badge } from '../ui/badge.tsx'
 import { Button } from '../ui/button.tsx'
@@ -337,40 +333,5 @@ export const DATA: readonly ShowcaseEntry[] = [
     'Dados',
     'Os detalhes ao lado de uma página, uma folha no celular.',
     () => <SidePanelSample />,
-  ),
-  entry(
-    'status-dot.tsx',
-    'Dados',
-    'A cor de uma linha, sempre ao lado das palavras que dizem o mesmo; a que roda solta um anel.',
-    () => <StatusDot tone="good" />,
-    [['loading', () => <StatusDot tone="running" />]],
-  ),
-  entry(
-    'empty-pair.tsx',
-    'Dados',
-    'Onde duas coisas ainda vão ser comparadas: duas folhas vazias e a frase.',
-    () => <EmptyPair sentence="Nenhuma comparação ainda." />,
-  ),
-  entry(
-    'cost-gauge.tsx',
-    'Dados',
-    'O que foi gasto do máximo que pode ser gasto, em meio círculo.',
-    () => <CostGauge share={0.3} spent="US$ 4,50" limit="máximo US$ 15" label="Custo" />,
-  ),
-  entry(
-    'progress-cells.tsx',
-    'Dados',
-    'Uma casa por item de um trabalho longo, oito por linha: esperando, rodando ou pronta.',
-    () => (
-      <ProgressCells
-        label="Itens"
-        cells={[
-          { key: '1', label: 'Item 1: certo', state: 'right' },
-          { key: '2', label: 'Item 2: errado', state: 'wrong' },
-          { key: '3', label: 'Item 3: em andamento', state: 'running' },
-          { key: '4', label: 'Item 4: esperando', state: 'waiting' },
-        ]}
-      />
-    ),
   ),
 ]

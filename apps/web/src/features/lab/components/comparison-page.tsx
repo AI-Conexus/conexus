@@ -7,19 +7,20 @@ import { useTranslation } from 'react-i18next'
 import { useRise } from '../../../brand/motion.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { comparisonQuery } from '../api/queries.ts'
-import { leftOutOf, sentenceOfComparison, supportLineOfComparison } from '../utils/sentence.ts'
+import { sentenceOfComparison, supportLineOfComparison } from '../utils/sentence.ts'
 import { Cockpit } from './cockpit.tsx'
+import { Verdict } from './verdict.tsx'
+import { WrongAnswers } from './wrong-answers.tsx'
 
 /** One comparison: running, or how it ended. */
 export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId }) {
   const { t } = useTranslation('lab')
   const { data: comparison } = useSuspenseQuery(comparisonQuery(comparisonId))
   const running = comparison.state === 'running'
-  const note = leftOutOf(comparison)
   const rise = useRise()
   const head = (
     <div className="flex items-start gap-md">
-      {!running && comparison.state !== 'finished' && (
+      {!running && (
         <span className="grid size-11 flex-none place-items-center rounded-object bg-surface-4">
           <CircleAlertIcon aria-hidden="true" className="size-5 text-text-2" />
         </span>
@@ -43,20 +44,26 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
         }
         title={running ? t('runningTitle') : t('setTitle')}
       />
-      <motion.div {...rise}>
-        {comparison.state === 'running' || comparison.state === 'stopped' ? (
-          <Cockpit comparison={comparison} head={head} />
-        ) : (
-          <div className="flex flex-col gap-md rounded-card bg-raised p-lg shadow-1">
-            {head}
-            {note !== undefined && <p className="text-text-2">{note}</p>}
-            {comparison.state === 'invalid' && <p className="text-text-2">{t('invalidWhy')}</p>}
-            {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
-              <p className="text-text-2">{supportLineOfComparison(comparisonId)}</p>
-            )}
-          </div>
-        )}
-      </motion.div>
+      {comparison.state === 'finished' ? (
+        <>
+          <Verdict comparison={comparison} />
+          <WrongAnswers comparisonId={comparisonId} comparison={comparison} />
+        </>
+      ) : (
+        <motion.div {...rise}>
+          {comparison.state === 'running' || comparison.state === 'stopped' ? (
+            <Cockpit comparison={comparison} head={head} />
+          ) : (
+            <div className="flex flex-col gap-md rounded-card bg-raised p-lg shadow-1">
+              {head}
+              {comparison.state === 'invalid' && <p className="text-text-2">{t('invalidWhy')}</p>}
+              {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
+                <p className="text-text-2">{supportLineOfComparison(comparisonId)}</p>
+              )}
+            </div>
+          )}
+        </motion.div>
+      )}
     </section>
   )
 }
