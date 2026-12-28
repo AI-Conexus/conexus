@@ -15,23 +15,31 @@ import { usd } from '../utils/sentence.ts'
 
 type Unfinished = Extract<LabComparison, { state: 'running' | 'stopped' }>
 
-/** Each question's cell: how the new version did once it answered, or where the run is. */
+function stateOf(outcome: Unfinished['scored'][number]['outcome'] | undefined): Cell['state'] {
+  if (outcome === undefined) return 'waiting'
+  if (outcome === 'error') return 'none'
+  return outcome === 'right' ? 'right' : 'wrong'
+}
+
+/**
+ * The questions' cells in the order they are asked, each with how the new version did. The stored
+ * results come in the order they started; Mastra's listing of the set does not keep that order.
+ */
 function cellsOf(comparison: Unfinished, questions: readonly Question[]) {
-  const answered = new Map(
+  const asking = comparison.state === 'running' ? comparison.asking : null
+  const started = new Set(comparison.scored.map((one) => one.itemId))
+  if (asking !== null) started.add(asking)
+  const inTurn = [
+    ...started,
+    ...questions.map((one) => one.itemId).filter((id) => !started.has(id)),
+  ]
+  const answers = new Map(
     comparison.scored.filter((one) => one.version === 'draft').map((one) => [one.itemId, one]),
   )
-  const asking = comparison.state === 'running' ? comparison.asking : null
   return Array.from({ length: questions.length || comparison.total / 2 }, (_, at) => {
-    const itemId = questions[at]?.itemId
-    const outcome = itemId === undefined ? undefined : answered.get(itemId)?.outcome
-    const state: Cell['state'] =
-      itemId !== undefined && itemId === asking
-        ? 'running'
-        : outcome === undefined || outcome === 'error'
-          ? 'waiting'
-          : outcome === 'right'
-            ? 'right'
-            : 'wrong'
+    const itemId = inTurn[at]
+    const answered = itemId === undefined ? undefined : answers.get(itemId)
+    const state = itemId === asking && asking !== null ? 'running' : stateOf(answered?.outcome)
     return { key: itemId ?? String(at), number: at + 1, state }
   })
 }
@@ -46,14 +54,21 @@ export function Cockpit({ comparison, head }: { comparison: Unfinished; head: Re
   const asked = running ? questions.find((one) => one.itemId === comparison.asking) : undefined
   const swap = useSwap()
   const maximum = t('cockpit.maximum', { maximum: usd(LAB_MAXIMUM_USD) })
-  const spent = comparison.costUsd === null ? t('cockpit.noPrice') : usd(comparison.costUsd)
+  // Before the first answer nothing was spent; after it, a missing price is said.
+  const cost = comparison.answered === 0 ? 0 : comparison.costUsd
+  const spent = cost === null ? t('cockpit.noPrice') : usd(cost)
   const right = cells.filter((cell) => cell.state === 'right').length
   const done = right + cells.filter((cell) => cell.state === 'wrong').length
   return (
     <div className="flex flex-col gap-md rounded-card bg-raised p-lg shadow-1">
       {head}
       <div className={cn('grid gap-md', running && 'md:grid-cols-2')}>
-        <div className="flex flex-col items-center gap-sm rounded-object bg-canvas p-md shadow-ring">
+        <div
+          className={cn(
+            'flex flex-col items-center gap-sm rounded-object bg-canvas p-md shadow-ring',
+            !running && 'md:w-full md:max-w-column md:justify-self-center',
+          )}
+        >
           <CostGauge
             share={(comparison.costUsd ?? 0) / LAB_MAXIMUM_USD}
             spent={spent}

@@ -40,5 +40,6 @@
   "cockpit.cell.running": "Pergunta {{number}}: em andamento",
   "cockpit.cell.right": "Pergunta {{number}}: certa",
   "cockpit.cell.wrong": "Pergunta {{number}}: errada",
-  "cockpit.right": "{{right}} certas de {{done}} na nova"
+  "cockpit.right": "{{right}} certas de {{done}} na nova",
+  "cockpit.cell.none": "Pergunta {{number}}: sem resposta"
 }

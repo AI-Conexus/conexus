@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useGrow, useRise, useSlide } from '../brand/motion.ts'
+import { useGrow, useRise, useSlide, useStill } from '../brand/motion.ts'
 
 /** A line of a sheet, filling to its share of the sheet's width. */
 function Line({ share, delay }: { share: number; delay: number }) {
@@ -22,8 +22,11 @@ function Sheet({ from, lines }: { from: number; lines: readonly number[] }) {
 /** Where two things are yet to be compared: two empty sheets and the words. */
 export function EmptyPair({ sentence }: { sentence: string }) {
   const rise = useRise()
+  // Remounted when the person turns motion off, so an entry under way stands at its end.
+  const still = useStill()
   return (
     <motion.div
+      key={String(still)}
       {...rise}
       className="grid justify-items-center gap-lg rounded-card px-lg py-2xl shadow-ring"
     >

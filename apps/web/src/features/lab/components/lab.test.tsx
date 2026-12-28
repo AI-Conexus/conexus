@@ -189,7 +189,44 @@ test('uma comparação rodando mostra o custo, cada pergunta e a que está sendo
   const page = await sheet()
   expect(await page.findByRole('img', { name: /Custo: US\$\s0,50/ })).toBeTruthy()
   expect(await page.findByRole('listitem', { name: 'Pergunta 1: em andamento' })).toBeTruthy()
-  expect(page.getByText('Quanto compramos?')).toBeTruthy()
+  expect(await page.findByText('Quanto compramos?')).toBeTruthy()
+})
+
+const LATER = ItemIdSchema.parse('g1.purchasing.purchasing_without_period.0002')
+
+test('as casas seguem a ordem em que as perguntas saíram, não a do nome', async () => {
+  server.use(
+    http.get('*/api/lab/mastra/datasets/:datasetId/items', () =>
+      HttpResponse.json({
+        items: [ITEM, LATER].map((externalId) => ({ externalId, input: externalId })),
+        pagination: { total: 2 },
+      }),
+    ),
+    ...labHub({
+      [FIRST]: {
+        ...{ state: 'running', answered: 2, total: 4, costUsd: 0.1, asking: ITEM },
+        scored: [{ itemId: LATER, version: 'draft', outcome: 'right' }],
+      },
+    }),
+  )
+  open(`/operations/lab/${FIRST}`)
+  const page = await sheet()
+  expect(await page.findByRole('listitem', { name: 'Pergunta 1: certa' })).toBeTruthy()
+  expect(await page.findByRole('listitem', { name: 'Pergunta 2: em andamento' })).toBeTruthy()
+})
+
+test('uma pergunta que terminou em erro aparece sem resposta', async () => {
+  server.use(
+    ...labHub({
+      [FIRST]: {
+        ...{ state: 'stopped', why: 'interrupted', answered: 2, total: 80, costUsd: null },
+        scored: [{ itemId: ITEM, version: 'draft', outcome: 'error' }],
+      },
+    }),
+  )
+  open(`/operations/lab/${FIRST}`)
+  const page = await sheet()
+  expect(await page.findByRole('listitem', { name: 'Pergunta 1: sem resposta' })).toBeTruthy()
 })
 
 test('uma comparação rodando é lida de novo até terminar', { timeout: 15_000 }, async () => {

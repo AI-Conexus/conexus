@@ -40,5 +40,6 @@
   "cockpit.cell.running": "Question {{number}}: in progress",
   "cockpit.cell.right": "Question {{number}}: right",
   "cockpit.cell.wrong": "Question {{number}}: wrong",
-  "cockpit.right": "{{right}} right of {{done}} in the new one"
+  "cockpit.right": "{{right}} right of {{done}} in the new one",
+  "cockpit.cell.none": "Question {{number}}: no answer"
 }

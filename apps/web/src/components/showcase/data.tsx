@@ -369,6 +369,7 @@ export const DATA: readonly ShowcaseEntry[] = [
           { key: '2', label: 'Item 2: errado', state: 'wrong' },
           { key: '3', label: 'Item 3: em andamento', state: 'running' },
           { key: '4', label: 'Item 4: esperando', state: 'waiting' },
+          { key: '5', label: 'Item 5: sem resposta', state: 'none' },
         ]}
       />
     ),

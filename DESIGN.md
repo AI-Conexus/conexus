@@ -848,7 +848,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
   arc advances (`run`), the amount in `heading` and the maximum in `fact` inside it.
 - **Progress cells** (`components/progress-cells.tsx`). One 36px cell per item, eight to a row: its
   number while it waits, an `accent` ring, pulse and light while it runs (`run`), a check or a cross
-  on `success` or `danger` once done, each with its name for a screen reader.
+  on `success` or `danger` once done, a dash when it ended with no answer, each with its name for a
+  screen reader.
 - **Tabs** (`components/ui/tabs.tsx`, coss ui's `tabs`). A rail on `surface-3` with `object` corners
   and `xs` inset; `spacing.control-sm` triggers in `label` that reach 44 on touch. Base UI's
   `Tabs.Indicator` is a `raised` thumb with shadow `1` that slides to the open one in
