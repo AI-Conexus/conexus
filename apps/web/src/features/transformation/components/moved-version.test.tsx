@@ -78,7 +78,7 @@ test('a versão do mover diz que só o nome trocou', async () => {
   expect(line(1)).not.toContain('Aprovada por')
 })
 
-test('a proposta regravada diz que o Hub trocou o nome', async () => {
+test('a proposta regravada diz que o Conexus trocou o nome', async () => {
   open()
   const page = await main()
   fireEvent.click(await page.findByRole('link', { name: /Espera aprovação/ }))

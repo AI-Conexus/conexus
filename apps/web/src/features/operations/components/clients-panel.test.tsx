@@ -265,6 +265,8 @@ test('Estado do Conexus abre em /operations/status, na Central, e deixa Clientes
   expect(await screen.findByText('Conexus no ar.')).toBeTruthy()
   expect(await screen.findByText('v0.1.0')).toBeTruthy()
   expect(router.state.location.pathname).toBe('/operations/status')
-  expect(nav.getByRole('link', { name: 'Estado do Conexus' }).getAttribute('aria-current')).toBe('page')
+  expect(nav.getByRole('link', { name: 'Estado do Conexus' }).getAttribute('aria-current')).toBe(
+    'page',
+  )
   expect(nav.getByRole('link', { name: 'Clientes' }).getAttribute('aria-current')).toBeNull()
 })

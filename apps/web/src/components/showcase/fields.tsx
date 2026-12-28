@@ -295,7 +295,10 @@ export const FIELDS: readonly ShowcaseEntry[] = [
         () => (
           <Folders
             names={[]}
-            read={{ kind: 'FAILED', sentence: 'Não conseguimos falar com o Conexus. Tente de novo.' }}
+            read={{
+              kind: 'FAILED',
+              sentence: 'Não conseguimos falar com o Conexus. Tente de novo.',
+            }}
           />
         ),
       ],
