@@ -44,7 +44,9 @@ A `dist/` path below is inside the installed `@mastra/core`, unless it names ano
 ### The Lab
 
 [`lab/lab.ts`](../../apps/server/src/modules/agents/mastra/lab/lab.ts) makes a `Mastra` of its own, in
-schema `mastra_lab` of Mastra's database, with no retention, scheduler or traces. After the server
+schema `mastra_lab` of Mastra's database, with no retention or scheduler. Its traces and token metrics go
+to the same schema, set up by [`observability.ts`](../../apps/server/src/modules/agents/mastra/observability.ts)
+as the server's own are, so a turn has a price; the server's shutdown flushes them. After the server
 answers, [`seed.ts`](../../apps/server/src/modules/agents/mastra/lab/seed.ts) puts the 40 invented
 questions of `@conexus/evals` into one dataset whose id is its name; the same file again adds
 nothing. A failed seed logs `LAB_SEED_FAILED`, and the next start tries again.
