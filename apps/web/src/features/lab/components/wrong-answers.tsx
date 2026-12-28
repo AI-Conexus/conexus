@@ -65,7 +65,7 @@ function WrongRow({ row, open, onToggle }: { row: Row; open: boolean; onToggle: 
       >
         <Mark right={row.currentRight} />
         <Mark right={row.draftRight} />
-        <span className="min-w-0 flex-1 text-label">{`${row.number}. ${row.asked}`}</span>
+        {t('question', { number: row.number, asked: row.asked })}
         {moved !== undefined && (
           <span
             className={cn(

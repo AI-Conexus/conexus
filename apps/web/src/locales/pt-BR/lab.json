@@ -51,5 +51,6 @@
   "gold.unknown": "Dizer que não dá para saber",
   "gold.refuse": "Recusar",
   "setTitle": "Perguntas do Lab",
-  "gold.analysis": "Análise: conferir pela lista"
+  "gold.analysis": "Análise: conferir pela lista",
+  "question": "{{number}}. {{asked}}"
 }

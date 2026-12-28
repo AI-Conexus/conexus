@@ -51,5 +51,6 @@
   "gold.unknown": "Say it cannot be known",
   "gold.refuse": "Refuse",
   "setTitle": "Lab questions",
-  "gold.analysis": "Analysis: check against its list"
+  "gold.analysis": "Analysis: check against its list",
+  "question": "{{number}}. {{asked}}"
 }
