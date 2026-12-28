@@ -16,9 +16,9 @@ import type {
 function sentenceOf(props: TreatmentMailProps): string {
   switch (props.kind) {
     case 'TREATMENT_HELD':
-      return `A tabela ${props.table} não trocou na rodada das ${props.at}: um teste que trava falhou, ou uma tabela que ela confere não trocou. A versão anterior segue no ar.`
+      return `A tabela ${props.table} não trocou na execução das ${props.at}: um teste que trava falhou, ou uma tabela que ela confere não trocou. A versão anterior segue no ar.`
     case 'TREATMENT_BACK':
-      return `A tabela ${props.table} voltou a trocar na rodada das ${props.at}.`
+      return `A tabela ${props.table} voltou a trocar na execução das ${props.at}.`
     default:
       return props.kind satisfies never
   }

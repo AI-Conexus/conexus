@@ -27,16 +27,16 @@ Owner: VISION.md: the three Solutions on the Platform, and "What Conexus is not"
 
 ## Capabilities and Constraints
 
-What exists: knowledge/. The direction and the milestones: docs/roadmap.md.
-Web rules: docs/guides/web.md (W21 shadcn on Base UI,
-W22 strict CSP, no CDN fonts). Design rules: docs/guides/design.md (V17 no inline style, V18 390 px and
+What exists: docs/explanation/. The direction and the milestones: docs/roadmap.md.
+Web rules: docs/rules/web.md (W21 shadcn on Base UI,
+W22 strict CSP, no CDN fonts). Design rules: docs/rules/design.md (V17 no inline style, V18 390 px and
 200% zoom). Visible text comes from the i18n catalogs, `pt-BR` and `en`; everything else English (delivery L23). Questions for the
 founder go through firstmate, never a direct interview.
 
 ## Brand Commitments
 
 Direction B in graphite and the Encaixe mark: DESIGN.md holds the values and the pieces,
-docs/guides/design.md the rules. Interface names, area and group names included, are Portuguese
+docs/rules/design.md the rules. Interface names, area and group names included, are Portuguese
 ("Dados e contexto", "Agentes e apps"). Voice: V39.
 
 ## Quality Bar
@@ -58,4 +58,4 @@ Owner: VISION.md: its principle sections and the "aligns" / "is refused" test.
 
 ## Accessibility & Inclusion
 
-docs/guides/design.md V8, V18, V28 to V31.
+docs/rules/design.md V8, V18, V28 to V31.

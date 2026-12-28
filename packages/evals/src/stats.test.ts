@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ArmMarks } from './stats.ts'
+import type { VariantMarks } from './stats.ts'
 import { mcnemarExact, nativeAverage, pairedDifference, passK, tally, wilson95 } from './stats.ts'
 
-function arm(entries: [string, string, (0 | 1)[]][]): ArmMarks {
+function variant(entries: [string, string, (0 | 1)[]][]): VariantMarks {
   return new Map(entries.map(([id, cluster, marks]) => [id, { cluster, marks }]))
 }
 
@@ -11,9 +11,9 @@ function near(got: number, want: number, slack = 0.0006): void {
   assert.ok(Math.abs(got - want) <= slack, `${got} is not within ${slack} of ${want}`)
 }
 
-/** An arm of `length` questions q0, q1, ..., each with one attempt, its template and its mark given by position. */
-function armOver(length: number, cluster: (i: number) => string, right: (i: number) => 0 | 1) {
-  return arm(Array.from({ length }, (_, i) => [`q${i}`, cluster(i), [right(i)]]))
+/** A variant of `length` questions q0, q1, ..., each with one attempt, its template and its mark given by position. */
+function variantOver(length: number, cluster: (i: number) => string, right: (i: number) => 0 | 1) {
+  return variant(Array.from({ length }, (_, i) => [`q${i}`, cluster(i), [right(i)]]))
 }
 
 test('Wilson interval matches the table of the skill', () => {
@@ -38,8 +38,8 @@ test('exact McNemar matches the values of the skill', () => {
   assert.equal(mcnemarExact(3, 3), 1)
 })
 
-// The prototype of the study: 7 questions, the baseline right on 4, the arm right on all 7.
-const prototypeBaseline = arm([
+// The prototype of the study: 7 questions, the baseline right on 4, the variant right on all 7.
+const prototypeBaseline = variant([
   ['q1', 'a', [1]],
   ['q2', 'a', [1]],
   ['q3', 'b', [1]],
@@ -48,7 +48,7 @@ const prototypeBaseline = arm([
   ['q6', 'c', [0]],
   ['q7', 'd', [0]],
 ])
-const prototypeArm = arm([
+const prototypeVariant = variant([
   ['q1', 'a', [1]],
   ['q2', 'a', [1]],
   ['q3', 'b', [1]],
@@ -59,10 +59,10 @@ const prototypeArm = arm([
 ])
 
 test('the paired difference reproduces the numbers of the prototype', () => {
-  function alone(marks: ArmMarks): ArmMarks {
+  function alone(marks: VariantMarks): VariantMarks {
     return new Map([...marks].map(([id, entry]) => [id, { ...entry, cluster: id }]))
   }
-  const result = pairedDifference(alone(prototypeArm), alone(prototypeBaseline))
+  const result = pairedDifference(alone(prototypeVariant), alone(prototypeBaseline))
   assert.equal(result.pairs, 7)
   near(result.meanDiff, 0.429, 0.001)
   near(result.se, 0.202, 0.001)
@@ -74,12 +74,12 @@ test('the paired difference reproduces the numbers of the prototype', () => {
 })
 
 test('the interval stays inside the range of a difference', () => {
-  const wins = armOver(
+  const wins = variantOver(
     12,
     (i) => `t${i}`,
     (i) => (i < 11 ? 1 : 0),
   )
-  const loses = armOver(
+  const loses = variantOver(
     12,
     (i) => `t${i}`,
     () => 0,
@@ -90,7 +90,7 @@ test('the interval stays inside the range of a difference', () => {
 })
 
 test('only the pairs both arms answered count', () => {
-  const lost = new Map(prototypeArm)
+  const lost = new Map(prototypeVariant)
   lost.delete('q7')
   const result = pairedDifference(lost, prototypeBaseline)
   assert.equal(result.pairs, 6)
@@ -98,13 +98,13 @@ test('only the pairs both arms answered count', () => {
 })
 
 test('an interval that crosses zero is not distinguished', () => {
-  const a = arm([
+  const a = variant([
     ['q1', 'a', [1]],
     ['q2', 'b', [0]],
     ['q3', 'c', [1]],
     ['q4', 'd', [0]],
   ])
-  const b = arm([
+  const b = variant([
     ['q1', 'a', [0]],
     ['q2', 'b', [1]],
     ['q3', 'c', [1]],
@@ -124,12 +124,12 @@ test('questions of one template are not counted as independent', () => {
     return `q${i}`
   }
   const together = pairedDifference(
-    armOver(8, template, (i) => (i < 4 ? 1 : 0)),
-    armOver(8, template, () => 0),
+    variantOver(8, template, (i) => (i < 4 ? 1 : 0)),
+    variantOver(8, template, () => 0),
   )
   const apart = pairedDifference(
-    armOver(8, own, (i) => (i < 4 ? 1 : 0)),
-    armOver(8, own, () => 0),
+    variantOver(8, own, (i) => (i < 4 ? 1 : 0)),
+    variantOver(8, own, () => 0),
   )
   assert.equal(together.se, apart.se)
   assert.ok(together.seClustered > apart.seClustered)
@@ -137,7 +137,7 @@ test('questions of one template are not counted as independent', () => {
 })
 
 test('pass^k counts the questions right on every attempt', () => {
-  const repeated = arm([
+  const repeated = variant([
     ['q1', 'a', [1, 1, 1]],
     ['q2', 'a', [1, 0, 1]],
     ['q3', 'b', [0, 0, 0]],
@@ -148,7 +148,7 @@ test('pass^k counts the questions right on every attempt', () => {
 })
 
 test('the native average is unpaired and the tally counts a question once', () => {
-  const repeated = arm([
+  const repeated = variant([
     ['q1', 'a', [1, 0]],
     ['q2', 'a', [1]],
   ])
@@ -158,15 +158,15 @@ test('the native average is unpaired and the tally counts a question once', () =
 })
 
 test('a difference of one pair, or of four wins to none in 24 questions, is not distinguished', () => {
-  const one = pairedDifference(arm([['q1', 'a', [1]]]), arm([['q1', 'a', [0]]]))
+  const one = pairedDifference(variant([['q1', 'a', [1]]]), variant([['q1', 'a', [0]]]))
   assert.equal(one.verdict, 'not_distinguished')
   const four = pairedDifference(
-    armOver(
+    variantOver(
       24,
       (i) => `t${i}`,
       (i) => (i < 4 ? 1 : 0),
     ),
-    armOver(
+    variantOver(
       24,
       (i) => `t${i}`,
       () => 0,
@@ -180,12 +180,12 @@ test('a difference of one pair, or of four wins to none in 24 questions, is not 
 
 function wins(won: number, lost: number) {
   return pairedDifference(
-    armOver(
+    variantOver(
       20,
       (i) => `t${i}`,
       (i) => (i < won ? 1 : 0),
     ),
-    armOver(
+    variantOver(
       20,
       (i) => `t${i}`,
       (i) => (i >= won && i < won + lost ? 1 : 0),
@@ -201,8 +201,8 @@ test('a non-zero mean whose test does not reach 5% is not distinguished, and one
 })
 
 test('a mean that leans one way while the first attempts lean the other is not distinguished', () => {
-  // Ten questions, three attempts: the arm wins the first attempt of 8 questions and loses the other two attempts,
-  // the baseline wins every later attempt; the mean favours the baseline, McNemar on first attempts favours the arm.
+  // Ten questions, three attempts: the variant wins the first attempt of 8 questions and loses the other two attempts,
+  // the baseline wins every later attempt; the mean favours the baseline, McNemar on first attempts favours the variant.
   const rows = Array.from({ length: 10 }, (_, i): [string, string, (0 | 1)[]] => [
     `q${i}`,
     `t${i}`,
@@ -213,7 +213,7 @@ test('a mean that leans one way while the first attempts lean the other is not d
     `t${i}`,
     i < 8 ? [0, 1, 1] : [0, 0, 0],
   ])
-  const result = pairedDifference(arm(rows), arm(against))
+  const result = pairedDifference(variant(rows), variant(against))
   assert.ok(result.meanDiff < 0)
   assert.ok(result.mcnemar.onlyArm > result.mcnemar.onlyBaseline)
   assert.equal(result.verdict, 'not_distinguished')

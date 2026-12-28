@@ -4,7 +4,7 @@ import type {
   CompanyId,
   Connection,
   ConnectorEntry,
-  DatabaseReachKind,
+  DatabaseConnectivityKind,
   DatabaseStatus,
 } from '@conexus/contracts'
 import { ConnectionId, ConnectionName } from '@conexus/contracts'
@@ -21,7 +21,7 @@ import { categoryOf } from './catalog-subjects.ts'
 import { recordConnection } from './connection-records.ts'
 import type { DatabaseLogin } from './database-address.ts'
 import { assertPublic, pastedOf } from './database-address.ts'
-import { reachKinds, reachOf, writeReach } from './database-reach.ts'
+import { reachKinds, reachOf, writeReach } from './database-connectivity.ts'
 import type { Deps, OfConnection, Viewer } from './rows.ts'
 import { columns, ofCompany, sealContext, sealedOf, sealOf, viewOf, whoOf } from './rows.ts'
 import { connection } from './schema.ts'
@@ -85,7 +85,7 @@ function sameFields(a: Record<string, string>, b: Record<string, string>): boole
 export type LinkDatabase = Viewer & {
   name: string
   credential: Record<string, string>
-  reach: DatabaseReachKind
+  reach: DatabaseConnectivityKind
   attemptKey: string
 }
 
@@ -236,7 +236,7 @@ export async function relinkDatabase(
   source: DatabaseSource,
   input: OfConnection & {
     credential: Record<string, string>
-    reach?: DatabaseReachKind | undefined
+    reach?: DatabaseConnectivityKind | undefined
   },
 ): Promise<Connection> {
   const pasted = pastedOf(source, input.credential)

@@ -52,7 +52,7 @@ test('Qualidade da Prata: as execuções de hoje numa faixa, uma barra cada, e a
   const strip = within(await page.findByRole('region', { name: 'As últimas 2 execuções, de hoje' }))
   const bars = strip.getAllByRole('listitem').map((bar) => bar.textContent)
   expect(bars).toHaveLength(2)
-  expect(bars[0]).toMatch(/^08:00 · A última rodada falhou/)
+  expect(bars[0]).toMatch(/^08:00 · A última execução falhou/)
   expect(bars[1]).toMatch(/^09:00 · 128\.402 linhas/)
   const rules = within(page.getByRole('list', { name: 'Regras' }))
   expect(rules.getByText('A coluna nunota nunca vem vazia.')).toBeTruthy()

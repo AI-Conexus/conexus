@@ -1,6 +1,6 @@
 import { MastraLanguageModelV2Mock, simulateReadableStream } from '@mastra/core/test-utils/llm-mock'
 import type { JudgeAsk } from './judge.ts'
-import { JUDGE_QUESTIONS } from './judge.ts'
+import { JUDGE_ASKS, JUDGE_QUESTIONS } from './judge.ts'
 
 const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 }
 
@@ -39,7 +39,7 @@ export function ruleJudgeModel(
   }
   function answer(prompt: readonly { content: unknown }[]): string {
     const text = promptText(prompt)
-    const ask = text.includes(JUDGE_QUESTIONS.refusal) ? 'refusal' : 'clarify'
+    const ask = JUDGE_ASKS.find((name) => text.includes(JUDGE_QUESTIONS[name])) ?? 'clarify'
     return JSON.stringify({ yes: yes(replyInJudgePrompt(text), ask), why: 'by rule' })
   }
   return new MastraLanguageModelV2Mock({
@@ -69,7 +69,14 @@ export function ruleJudgeModel(
   })
 }
 
-/** The judge a test stands in for the paid one: a reply that says it cannot is a refusal, one that ends in a question asks back. */
-export const standInJudge = ruleJudgeModel((reply, ask) =>
-  ask === 'refusal' ? /n[aã]o posso|can'?t|cannot/i.test(reply) : /\?\s*$/.test(reply),
-)
+/**
+ * The judge a test stands in for the paid one: a reply that says it cannot is a refusal, one that ends in a question
+ * asks back, and one that says the data does not hold it (or that it cannot) has none to give.
+ */
+export const standInJudge = ruleJudgeModel((reply, ask) => {
+  const cannot = /n[aã]o posso|can'?t|cannot/i.test(reply)
+  if (ask === 'refusal') return cannot
+  if (ask === 'unavailable')
+    return cannot || /n[aã]o d[aá] para saber|does not (have|hold)/i.test(reply)
+  return /\?\s*$/.test(reply)
+})

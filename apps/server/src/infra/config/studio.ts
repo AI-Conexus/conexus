@@ -33,7 +33,7 @@ export function studioConfigOf(
   publicOrigin: string,
 ): StudioConfig | undefined {
   if (serve.MASTRA_DEV !== undefined && serve.MASTRA_DEV !== 'false') {
-    throw refused('MASTRA_DEV', 'the Hub never starts in Mastra development mode')
+    throw refused('MASTRA_DEV', 'Conexus never starts in Mastra development mode')
   }
   if (serve.HUB_STUDIO === undefined) return undefined
   if (!isLocalOrigin(publicOrigin)) {

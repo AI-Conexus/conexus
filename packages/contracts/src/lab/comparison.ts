@@ -1,0 +1,99 @@
+import { z } from 'zod'
+import { ModelId } from '../conversations/conversations.ts'
+import { ItemIdSchema } from './item.ts'
+
+/** The new version under test: the current agent with its instructions, its model, or both, replaced. */
+export const LabDraft = z
+  .strictObject({
+    instructions: z.string().trim().min(1).optional(),
+    model: ModelId.optional(),
+  })
+  .refine((draft) => draft.instructions !== undefined || draft.model !== undefined, {
+    message: 'a draft changes the instructions or the model',
+  })
+export type LabDraft = z.infer<typeof LabDraft>
+
+const Money = z.number().nonnegative()
+
+export const LabEstimate = z.object({
+  questions: z.number().int().positive(),
+  expectedUsd: Money,
+  maximumUsd: Money,
+  /** False while some version has no measured price yet, so the figure is a fixed guess per question. */
+  measured: z.boolean(),
+})
+export type LabEstimate = z.infer<typeof LabEstimate>
+
+/** The Lab's dataset of questions, as Mastra names it. */
+export const LabDatasetId = z.string().min(1).max(200).brand<'LabDatasetId'>()
+export type LabDatasetId = z.infer<typeof LabDatasetId>
+
+export const LabComparisonId = z.uuid().brand<'LabComparisonId'>()
+export type LabComparisonId = z.infer<typeof LabComparisonId>
+
+export const LabScore = z.object({
+  correct: z.number().int().nonnegative(),
+  answered: z.number().int().nonnegative(),
+  notAttempted: z.number().int().nonnegative(),
+  providerErrors: z.number().int().nonnegative(),
+  harnessErrors: z.number().int().nonnegative(),
+  /** Null when no trace of this version had a price. */
+  costUsd: Money.nullable(),
+  wrong: z.array(
+    z.object({
+      itemId: ItemIdSchema,
+      traceId: z.string().nullable(),
+      outcome: z.enum(['wrong', 'not_attempted']),
+    }),
+  ),
+})
+export type LabScore = z.infer<typeof LabScore>
+
+export const LabPair = z.object({
+  pairs: z.number().int().nonnegative(),
+  meanDiff: z.number(),
+  se: z.number(),
+  seClustered: z.number(),
+  ci95: z.object({ low: z.number(), high: z.number() }),
+  mcnemar: z.object({
+    onlyArm: z.number().int().nonnegative(),
+    onlyBaseline: z.number().int().nonnegative(),
+    p: z.number(),
+  }),
+  verdict: z.enum(['distinguished', 'not_distinguished']),
+})
+export type LabPair = z.infer<typeof LabPair>
+
+export const LabDecisionKind = z.enum(['follow', 'discard'])
+export const LabDecision = z.object({
+  kind: LabDecisionKind,
+  reason: z.string().min(1),
+  by: z.string().min(1),
+  at: z.iso.datetime(),
+})
+export type LabDecision = z.infer<typeof LabDecision>
+
+/** Why a comparison that started has no verdict: the answer key did not match the data, or the run broke. */
+export const LabFailureCode = z.enum(['GOLD_MISMATCH', 'RUN_FAILED'])
+export type LabFailureCode = z.infer<typeof LabFailureCode>
+
+const Progress = { answered: z.number().int().nonnegative(), total: z.number().int().positive() }
+
+export const LabComparison = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('running'), ...Progress }),
+  z.object({ state: z.literal('stopped'), why: z.enum(['maximum', 'interrupted']), ...Progress }),
+  z.object({
+    state: z.literal('invalid'),
+    providerErrors: z.number().int().positive(),
+    questions: z.number().int().positive(),
+  }),
+  z.object({ state: z.literal('failed'), code: LabFailureCode }),
+  z.object({
+    state: z.literal('finished'),
+    baseline: LabScore,
+    candidate: LabScore,
+    pair: LabPair,
+    decision: LabDecision.nullable(),
+  }),
+])
+export type LabComparison = z.infer<typeof LabComparison>

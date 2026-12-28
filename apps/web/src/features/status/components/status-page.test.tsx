@@ -48,7 +48,7 @@ test('mostra a versão e os dois inícios na hora de Brasília', async () => {
     '14/10 14:02',
     '14/10 00:30',
   ])
-  expect(screen.getByText('Hub do Conexus no ar.')).toBeTruthy()
+  expect(screen.getByText('Conexus no ar.')).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -71,13 +71,13 @@ test('mostra a falha', async () => {
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toBe('Algo deu errado dentro do Conexus.')
   expect(screen.queryByText(/^v\d/)).toBeNull()
-  expect(screen.queryByText('Hub do Conexus no ar.')).toBeNull()
+  expect(screen.queryByText('Conexus no ar.')).toBeNull()
 })
 
 test('mostra a falha quando o Hub não responde', async () => {
   server.use(http.get('*/api/status', () => HttpResponse.error()))
   open()
-  expect((await screen.findByRole('alert')).textContent).toBe('Algo deu errado dentro do Conexus.')
+  expect((await screen.findByRole('alert')).textContent).toBe('Não deu para falar com o Conexus.')
   expect(screen.queryByText(/^v\d/)).toBeNull()
 })
 
@@ -92,9 +92,9 @@ test('o operador abre /operations/status na moldura da Central (critério 8)', a
   const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/status'] }))
   render(<Conexus conexus={conexus} />)
   expect(
-    await within(await pageMain()).findByRole('heading', { name: 'Estado do Hub' }),
+    await within(await pageMain()).findByRole('heading', { name: 'Estado do Conexus' }),
   ).toBeTruthy()
-  expect(await screen.findByText('Hub do Conexus no ar.')).toBeTruthy()
+  expect(await screen.findByText('Conexus no ar.')).toBeTruthy()
   expect(screen.getByRole('navigation', { name: 'Navegação' })).toBeTruthy()
   expect(conexus.router.state.location.pathname).toBe('/operations/status')
 })
@@ -122,6 +122,6 @@ test('quem não opera: "Não encontramos o que você procurou.", sem pedir o est
   expect(
     await screen.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
   ).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Estado do Hub' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Estado do Conexus' })).toBeNull()
   expect(asked).toBe(0)
 })

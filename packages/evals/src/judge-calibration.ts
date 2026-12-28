@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import type { MastraModelConfig } from '@mastra/core/llm'
 import type { Mastra } from '@mastra/core/mastra'
 import { z } from 'zod'
 import type { JudgeAsk, Judges } from './judge.ts'
-import { JUDGE_ASKS, JUDGE_BAR } from './judge.ts'
+import { JUDGE_ASKS, JUDGE_BAR, judgeFingerprint, judgesOn } from './judge.ts'
 
 const Ask = z.enum(JUDGE_ASKS)
 
@@ -41,12 +42,82 @@ export function factsOf(set: CalibrationSet, digest: string): CalibrationSetFact
   function count(ask: JudgeAsk): number {
     return set.items.filter((item) => item.asks === ask && item.label !== null).length
   }
-  return { digest, marked: { refusal: count('refusal'), clarify: count('clarify') } }
+  return {
+    digest,
+    marked: {
+      refusal: count('refusal'),
+      clarify: count('clarify'),
+      unavailable: count('unavailable'),
+    },
+  }
 }
 
 const Output = z.object({ score: z.number() })
 
-/** A calibration that did not measure: an item the judge could not answer. */
+export type JudgeUsage = { inputTokens: number; outputTokens: number }
+
+/** What a calibration may spend, and what it has spent. */
+export type JudgeMeter = {
+  ceilingUsd: number
+  spentUsd: number
+  /** What one call is expected to cost: the estimate, and the price of a call that reports no usage. */
+  perCallUsd: number
+  callUsd(usage: JudgeUsage): number
+}
+
+/**
+ * Counts each call of the judge under the ceiling and starts none once it is reached. It wraps `run` because a scorer
+ * experiment keeps only the score and the reason, never the tokens. A call with no usage costs what one is expected to.
+ */
+function underCeiling(judge: Judges[JudgeAsk], meter: JudgeMeter): void {
+  const run = judge.run.bind(judge)
+  judge.run = async (input) => {
+    if (meter.spentUsd >= meter.ceilingUsd) throw new CalibrationFailed('BUDGET_REACHED')
+    let spent = meter.perCallUsd
+    try {
+      const result = await run(input)
+      const calls = result.judge?.analyze?.executions ?? []
+      const priced = calls.flatMap(({ usage }) => {
+        const { inputTokens, outputTokens } = usage ?? {}
+        if (inputTokens === undefined || outputTokens === undefined) return []
+        return [meter.callUsd({ inputTokens, outputTokens })]
+      })
+      if (priced.length > 0) spent = priced.reduce((sum, usd) => sum + usd, 0)
+      return result
+    } finally {
+      meter.spentUsd += spent
+    }
+  }
+}
+
+/** The dataset of one question's marked replies: the one under `name`, or a new one, holding every mark. */
+async function markedDataset(
+  mastra: Mastra,
+  name: string,
+  digest: string,
+  marked: readonly CalibrationItem[],
+) {
+  const { datasets } = await mastra.datasets.list({ filters: { name }, perPage: false })
+  const held = datasets.find((record) => record.name === name)
+  const dataset = held
+    ? await mastra.datasets.get({ id: held.id })
+    : await mastra.datasets.create({ name, metadata: { setDigest: digest } })
+  await dataset.addItems({
+    items: marked.map((item) => ({
+      externalId: item.id,
+      input: { input: item.question, output: item.reply },
+      groundTruth: { score: item.label ? 1 : 0 },
+    })),
+  })
+  return dataset
+}
+
+function refuseCutShort(meter: JudgeMeter | undefined, results: readonly { error: unknown }[]) {
+  if (!meter || meter.spentUsd < meter.ceilingUsd) return
+  if (results.some((one) => one.error)) throw new CalibrationFailed('BUDGET_REACHED')
+}
+
+/** A calibration that did not measure: an item the judge could not answer, or the ceiling stopped it. */
 export class CalibrationFailed extends Error {}
 
 /**
@@ -58,26 +129,17 @@ export async function judgeTheSet(
   set: CalibrationSet,
   digest: string,
   judges: Judges,
+  meter?: JudgeMeter,
 ): Promise<Map<string, boolean>> {
   const verdicts = new Map<string, boolean>()
   for (const ask of JUDGE_ASKS) {
     const marked = set.items.filter((item) => item.asks === ask && item.label !== null)
     if (marked.length === 0) continue
     const judge = judges[ask]
+    if (meter) underCeiling(judge, meter)
     mastra.addScorer(judge, judge.id)
     const name = `judge-calibration.${ask}.${digest.slice(0, 12)}`
-    const { datasets } = await mastra.datasets.list({ filters: { name }, perPage: false })
-    const held = datasets.find((record) => record.name === name)
-    const dataset = held
-      ? await mastra.datasets.get({ id: held.id })
-      : await mastra.datasets.create({ name, metadata: { setDigest: digest } })
-    await dataset.addItems({
-      items: marked.map((item) => ({
-        externalId: item.id,
-        input: { input: item.question, output: item.reply },
-        groundTruth: { score: item.label ? 1 : 0 },
-      })),
-    })
+    const dataset = await markedDataset(mastra, name, digest, marked)
     const listed = await dataset.listItems({ page: 0, perPage: 100000 })
     const rows = Array.isArray(listed) ? listed : listed.items
     const ids = new Map(
@@ -88,7 +150,10 @@ export async function judgeTheSet(
       targetType: 'scorer',
       targetId: judge.id,
       maxRetries: 0,
+      // One call at a time, so one call passes the ceiling at most.
+      ...(meter && { maxConcurrency: 1 }),
     })
+    refuseCutShort(meter, summary.results)
     for (const result of summary.results) {
       const score = Output.safeParse(result.output).data?.score
       const id = ids.get(result.itemId)
@@ -126,7 +191,7 @@ export function agreement(
       missed: marked.filter((item) => verdicts.get(item.id) !== item.label).map((item) => item.id),
     }
   }
-  return { refusal: of('refusal'), clarify: of('clarify') }
+  return { refusal: of('refusal'), clarify: of('clarify'), unavailable: of('unavailable') }
 }
 
 /** What a calibration leaves behind: the judge, the set it was measured on and the rates it measured. */
@@ -140,7 +205,10 @@ export const JudgeCalibration = z.object({
 })
 export type JudgeCalibration = z.infer<typeof JudgeCalibration>
 
-/** The record of a calibration, or null when a question has a rate with no marked item behind it or under `JUDGE_BAR`. */
+/**
+ * The record of a calibration, or null when a marked question has a rate with no item behind it or under `JUDGE_BAR`.
+ * A question with no mark yet is left out of the record, so a set that asks it stays refused (`calibrationHolds`).
+ */
 export function calibrationOf(
   judge: string,
   setDigest: string,
@@ -149,10 +217,11 @@ export function calibrationOf(
   const out: JudgeCalibration['measured'] = {}
   for (const ask of JUDGE_ASKS) {
     const { n, tpr, tnr } = measured[ask]
+    if (n === 0) continue
     if (tpr === null || tnr === null || tpr < JUDGE_BAR.tpr || tnr < JUDGE_BAR.tnr) return null
     out[ask] = { n, tpr, tnr }
   }
-  return { judge, setDigest, measured: out }
+  return Object.keys(out).length === 0 ? null : { judge, setDigest, measured: out }
 }
 
 /**
@@ -176,4 +245,46 @@ export function calibrationHolds(
       held.tnr >= JUDGE_BAR.tnr
     )
   })
+}
+
+/** What `--arms` gives a calibration: the judge's model, where its experiments live and what its calls cost. */
+export type CalibrationArms = {
+  mastra: Mastra
+  model: MastraModelConfig
+  perCallUsd: number
+  callUsd(usage: JudgeUsage): number
+  close?: () => Promise<void>
+}
+
+/**
+ * Judges the marked set under a ceiling and returns the record, or null under the bar. A question with no mark, or
+ * an expected cost over the ceiling, is refused before any call. The estimate and the spend are logged.
+ */
+export async function calibrate(
+  args: CalibrationArms & {
+    set: CalibrationSet
+    digest: string
+    ceilingUsd: number
+    log: (line: string) => void
+  },
+): Promise<JudgeCalibration | null> {
+  const { mastra, model, set, digest, ceilingUsd, perCallUsd, log } = args
+  const marked = factsOf(set, digest).marked
+  const unmarked = JUDGE_ASKS.filter((ask) => marked[ask] === 0)
+  if (unmarked.length > 0) throw new CalibrationFailed(`UNMARKED ${unmarked.join(',')}`)
+  const calls = marked.refusal + marked.clarify + marked.unavailable
+  const expectedUsd = calls * perCallUsd
+  log(`ESTIMATE calls=${calls} usd=${expectedUsd.toFixed(2)} ceiling=${ceilingUsd.toFixed(2)}`)
+  if (expectedUsd > ceilingUsd) throw new CalibrationFailed('BUDGET_ESTIMATE_OVER_CEILING')
+  const meter: JudgeMeter = {
+    ...{ ceilingUsd, spentUsd: 0, perCallUsd },
+    callUsd: (usage) => args.callUsd(usage),
+  }
+  try {
+    const measured = agreement(set, await judgeTheSet(mastra, set, digest, judgesOn(model), meter))
+    log(JSON.stringify(measured))
+    return calibrationOf(judgeFingerprint(model), digest, measured)
+  } finally {
+    log(`SPENT usd=${meter.spentUsd.toFixed(4)} ceiling=${ceilingUsd.toFixed(2)}`)
+  }
 }

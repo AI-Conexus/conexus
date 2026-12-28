@@ -37,8 +37,8 @@ const FULL_IN_WEB = [
 
 function isLow(file: string): boolean {
   if (file.startsWith('apps/web/')) return !FULL_IN_WEB.some((full) => full.test(file))
-  if (file.startsWith('docs/')) return !file.startsWith('docs/guides/')
-  return file.startsWith('knowledge/') || /^(DESIGN|PRODUCT|README)\.md$/.test(file)
+  if (file.startsWith('docs/')) return !file.startsWith('docs/rules/')
+  return /^(DESIGN|PRODUCT|README)\.md$/.test(file)
 }
 
 type Verdict = { login: string; reviewed: string | undefined; approves: boolean }

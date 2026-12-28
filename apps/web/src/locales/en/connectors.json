@@ -287,7 +287,7 @@
   "totals.outside": "{{totals}}. It may be activity during the read. If the next full read repeats it, some rows are not coming through.",
   "link": "Connect",
   "link.system": "Connect {{name}}",
-  "link.keysStored": "The keys are stored in the Hub and are not shown again.",
+  "link.keysStored": "The keys are stored in Conexus and are not shown again.",
   "unconfirmed.link": "the connection",
   "unconfirmed.retry": "Try again.",
   "unconfirmed.unlink": "the disconnection",

@@ -10,8 +10,8 @@ the founder has not settled. A word in `code` is an identifier that keeps its ol
 
 ## The product
 
-**Conexus**: The whole product: the web app, the server, the edge and the data tasks. Screens, code
-and documents still say "Hub" for parts of it.
+**Conexus**: The whole product: the web app, the server, the edge and the data tasks. Code and
+documents still say "Hub" for parts of it.
 _Avoid_: Hub.
 
 **Web app**: The screens of Conexus that run in the browser, for the people who prepare a company and
@@ -106,7 +106,7 @@ _Avoid_: data lake, data warehouse.
 _Avoid_: copy, extraction, replication. `copies` stays as the database schema.
 
 **Run**: One execution of a sync or of a transformation, with a state the server records. On screen
-"rodada", as an experiment is in the Lab; some code says "round".
+"execução"; the Lab keeps "rodada" for an experiment; some code says "round".
 _Avoid_: round, job.
 
 **Transformation**: A versioned, approved step that builds Silver or Gold tables. `treatment` in the
@@ -203,10 +203,10 @@ _Avoid_: question set, benchmark.
 _Avoid_: case.
 
 **Experiment** (on screen "rodada"): One variant answering a dataset. A comparison ("comparação") is
-two experiments side by side; the evals code calls a whole comparison a "round".
+two experiments side by side.
 _Avoid_: round.
 
-**Variant**: One agent configuration measured in an experiment. `arm` in the evals code.
+**Variant**: One agent configuration measured in an experiment. A stored report still keys it `arm`.
 _Avoid_: arm.
 
 **Trace** (on screen "rastro"): What the agent read, the tools it called and its answer, for one

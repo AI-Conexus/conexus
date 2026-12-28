@@ -11,15 +11,6 @@ export { readsRecords } from './admission.ts'
 
 import { createAuth, libraryCommandOn } from './auth.ts'
 import { registerAuthRoute } from './auth-route.ts'
-import {
-  companyNameOf,
-  deleteCompanyOn,
-  markCompanyDeleting,
-  markedDeleting,
-  readOperatedCompanies,
-  registerCompanyOn,
-  renameCompanyOn,
-} from './clients.ts'
 import { companyById } from './companies.ts'
 import { registerCompanyRoutes } from './company-routes.ts'
 import { createFirstPerson } from './first-person.ts'
@@ -32,6 +23,15 @@ import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
 import { companyMembersOf, membersAllowed, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
+import {
+  companyNameOf,
+  deleteCompanyOn,
+  markCompanyDeleting,
+  markedDeleting,
+  readOperatedCompanies,
+  registerCompanyOn,
+  renameCompanyOn,
+} from './operated-companies.ts'
 import type { PersonWithPassword } from './person-with-password.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
 import type { ProjectApps } from './project-apps.ts'

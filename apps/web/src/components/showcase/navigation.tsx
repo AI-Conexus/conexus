@@ -38,7 +38,7 @@ function ObjectSample() {
       }
       header={{ title: 'Notas fiscais' }}
       tabs={[
-        { id: 'overview', label: 'Visão geral', content: 'Como a última rodada terminou.' },
+        { id: 'overview', label: 'Visão geral', content: 'Como a última execução terminou.' },
         { id: 'columns', label: 'Colunas', content: 'O nome e o tipo de cada coluna.' },
       ]}
       tab={tab}
@@ -133,7 +133,7 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
             <TabsList>
               <TabsTrigger value="overview">Visão geral</TabsTrigger>
               <TabsTrigger value="columns">Colunas</TabsTrigger>
-              <TabsTrigger value="runs">Rodadas</TabsTrigger>
+              <TabsTrigger value="runs">Execuções</TabsTrigger>
               <TabsTrigger value="details">Detalhes</TabsTrigger>
             </TabsList>
             <TabsContent value="overview">

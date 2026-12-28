@@ -5,18 +5,18 @@ import { parseArgs } from 'node:util'
 import type { Mastra } from '@mastra/core/mastra'
 import { z } from 'zod'
 import { readDatasetFile, syncDataset } from './dataset.ts'
-import { RoundRefused, runRound } from './driver.ts'
+import { ComparisonRefused, compareVariants } from './driver.ts'
 import { GoldCheckReceipt } from './gold-check.ts'
 import { factsOf, JudgeCalibration, readCalibrationSet } from './judge-calibration.ts'
 import { formatReport } from './report.ts'
-import type { ArmId, Target } from './targets.ts'
+import type { Target, VariantId } from './targets.ts'
 
-/** What a lab's arms module gives the round: the Mastra it stores in, the arms, and the baseline among them. */
-export type ArmsModule = {
-  default: () => Promise<{ mastra: Mastra; arms: Target[]; baseline: ArmId }>
+/** What a lab's variants module gives the comparison: the Mastra it stores in, the variants, and the baseline among them. */
+export type VariantsModule = {
+  default: () => Promise<{ mastra: Mastra; arms: Target[]; baseline: VariantId }>
 }
 
-function isArmsModule(value: unknown): value is ArmsModule {
+function isVariantsModule(value: unknown): value is VariantsModule {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -87,16 +87,17 @@ const { set: marks, digest: marksDigest } = await readCalibrationSet(
   new URL('../fixtures/judge-calibration.json', import.meta.url),
 )
 const lab: unknown = await import(pathToFileURL(resolve(values.arms)).href)
-if (!isArmsModule(lab)) throw new Error(`${values.arms} has no default export that builds the arms`)
-const { mastra, arms, baseline } = await lab.default()
+if (!isVariantsModule(lab))
+  throw new Error(`${values.arms} has no default export that builds the arms`)
+const { mastra, arms: variants, baseline } = await lab.default()
 const synced = await syncDataset(mastra, file)
 console.log(`DATASET_SYNCED v${synced.version} added=${synced.added} unchanged=${synced.unchanged}`)
 
 try {
-  const report = await runRound({
+  const report = await compareVariants({
     mastra,
     dataset: { id: synced.datasetId, version: synced.version, digest, file, receipts },
-    arms,
+    variants,
     baseline,
     attempts: numbers.data.attempts,
     ceilingUsd: numbers.data.ceiling,
@@ -115,7 +116,7 @@ try {
   if (values.out) await writeFile(values.out, `${JSON.stringify(report, null, 2)}\n`)
   process.exit(report.kind === 'valid' ? 0 : 1)
 } catch (error) {
-  if (error instanceof RoundRefused) {
+  if (error instanceof ComparisonRefused) {
     console.error(`${error.code} ${error.message} experiments=${error.experimentIds.join(',')}`)
     process.exit(1)
   }

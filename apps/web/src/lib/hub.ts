@@ -3,7 +3,7 @@ import { createHubClient, failureOfProblem, HubFailure } from '@conexus/client'
 import type { EditOperation, FailureCode, Operation, StateOf } from '@conexus/contracts'
 import { Problem } from '@conexus/contracts'
 import type { MutationKey, QueryFunctionContext, QueryKey } from '@tanstack/react-query'
-import { notFound } from '@tanstack/react-router'
+import { notFound, redirect } from '@tanstack/react-router'
 import type { z } from 'zod'
 import type { Sentence } from './auth-failures.ts'
 import { authTextOf, TOO_MANY } from './auth-failures.ts'
@@ -44,13 +44,13 @@ type AuthResult<T> = {
   error: { status: number; code?: string | undefined } | null
 }
 
-/** What a call of the auth client gives: its data, or the failure its error says; a cut is the generic failure. */
+/** What a call of the auth client gives: its data, or the failure its error says; no answer is the unreachable Hub. */
 export async function authData<T>(
   call: Promise<AuthResult<T>>,
   tooMany?: Sentence,
 ): Promise<T | null> {
   const { data, error } = await call.catch((cause: unknown) => {
-    throw new HubFailure('INTERNAL_UNEXPECTED', { cause })
+    throw new HubFailure('HUB_UNREACHABLE', { cause })
   })
   if (error) throw failureOfAuth(error, tooMany)
   return data
@@ -178,6 +178,26 @@ export async function readOrNotFound<T>(read: Promise<T>): Promise<T> {
   } catch (error) {
     if (isNotFound(error)) throw notFound()
     throw error
+  }
+}
+
+/**
+ * A list read by the page tokens the address names under `pages`. A token is opaque to the web
+ * (code C44), so one edited by hand is refused only by the Hub: the address drops its pages and the
+ * first one is read, as any other bad search value is ignored.
+ */
+export async function readOrFirstPage<T>(
+  read: Promise<T>,
+  search: object,
+  ...pages: string[]
+): Promise<T> {
+  try {
+    return await readOrNotFound(read)
+  } catch (error) {
+    const named = pages.some((page) => Reflect.get(search, page) !== undefined)
+    if (!named || !(error instanceof HubFailure) || error.code !== 'REQUEST_MALFORMED') throw error
+    const dropped = Object.fromEntries(pages.map((page) => [page, undefined]))
+    throw redirect({ to: '.', search: { ...search, ...dropped }, replace: true })
   }
 }
 

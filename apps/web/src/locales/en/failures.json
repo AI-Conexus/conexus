@@ -3,6 +3,8 @@
   "defaults.operation": "that operation",
   "INTERNAL_UNEXPECTED.phrase": "Something went wrong inside Conexus.",
   "INTERNAL_UNEXPECTED.action": "The error was logged. Tell whoever looks after Conexus.",
+  "HUB_UNREACHABLE.phrase": "Couldn't reach Conexus.",
+  "HUB_UNREACHABLE.action": "Check your connection and try again.",
   "NOT_FOUND.phrase": "We didn't find what you were looking for.",
   "NOT_FOUND.action": "Check the address.",
   "REQUEST_ORIGIN_REFUSED.phrase": "Conexus refused a request that did not come from its pages.",
@@ -265,5 +267,11 @@
   "TOOL_IN_USE.phrase": "This tool is in use.",
   "TOOL_UNAVAILABLE.phrase": "This tool couldn't be deleted right now.",
   "TOOL_UNAVAILABLE.action": "Try again in a few minutes.",
-  "TREATMENT_TEST_INVALID.numbered": "Check test {{number}}: what it says is not accepted."
+  "TREATMENT_TEST_INVALID.numbered": "Check test {{number}}: what it says is not accepted.",
+  "LAB_NOT_CONFIGURED.phrase": "The Lab has no test company configured.",
+  "LAB_NO_MODEL_ACCOUNT.phrase": "No model account is connected.",
+  "LAB_JUDGE_NOT_CALIBRATED.phrase": "The judge has not been checked yet.",
+  "LAB_DATA_NOT_READY.phrase": "The test data is not ready.",
+  "LAB_ALREADY_RUNNING.phrase": "A comparison is already running.",
+  "LAB_MAXIMUM_TOO_LOW.phrase": "The expected cost is over the maximum."
 }

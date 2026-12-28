@@ -10,17 +10,17 @@ Conexus joins a company's systems and know-how into one context that its agents 
 [The vision](/VISION.md) says what Conexus is for, what it owns and what it refuses.
 
 This page is for a new teammate, and for the agents that work beside the team. Agents also read
-`knowledge/llms.txt`, which lists every document of the repository.
+`docs/llms.txt`, which lists every document of the repository.
 
 ## Your first week
 
 1. Read [the vision](/VISION.md), so that you know what a change must keep.
 2. Learn the words of the product in [the glossary](glossary.md).
 3. [Make your first change](tutorials/first-change.md): run a test, break it and mend it.
-4. Read [Conexus from the inside](../knowledge/start/index.md), the map of the code, and then the
+4. Read [Conexus from the inside](explanation/start/index.md), the map of the code, and then the
    overview of the part you will work on, in the **Understand** tab.
 5. Read [AGENTS.md](../AGENTS.md) and
-   [the delivery guide](guides/delivery.md), which say how a change moves from a card on
+   [the delivery guide](rules/delivery.md), which say how a change moves from a card on
    [the project board](https://github.com/orgs/AI-Conexus/projects/1) to `main`.
 6. Pick a task in the **Do** tab, and check facts in the **Look up** tab while you work.
 

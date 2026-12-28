@@ -6,7 +6,7 @@ description: What Conexus is, its parts and who owns what.
 
 What Conexus is, its parts, where each runs and who owns what. A costly choice has a record in
 [`decisions/`](decisions/), cited as [0020], with its reason, the founder's words and what reopens
-it. The rules live in the [guides](guides/).
+it. The rules live in the [guides](rules/).
 
 ## 1. Introduction and goals
 
@@ -142,15 +142,15 @@ docs/  scripts/  infra/  tests/e2e/  .agents/skills/  .github/
 
 A server subject holds its own routes, tables
 and tests, and an `index.ts` with what others may use. The import law is
-[code C3 to C8](guides/code.md); the web side's tree, with no door, is
-[web W1](guides/web.md) [0088]. A new one follows
+[code C3 to C8](rules/code.md); the web side's tree, with no door, is
+[web W1](rules/web.md) [0088]. A new one follows
 [adding a subject](how-to/add-a-subject.md). `conexus-hq` is historic [0003].
 
 **Other subjects.** `modules/lakehouse/ingestion` copies to the lake [0070];
 `modules/lakehouse/transformation` treats the copies; `modules/lakehouse/orchestration` starts and sweeps both rounds
-([the lakehouse](../knowledge/lakehouse/overview.md)).
+([the lakehouse](explanation/lakehouse/overview.md)).
 `modules/ontology` is tables and a contract. Audit: `platform/audit`; saved queries: `modules/saved-queries`. `platform/notifications` sends bell and e-mails,
-`platform/operations` keeps the Central's clients, `platform/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](../knowledge/apps/app-package.md), [authoring](../knowledge/apps/app-authoring.md),
+`platform/operations` keeps the Central's clients, `platform/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](explanation/apps/app-package.md), [authoring](explanation/apps/app-authoring.md),
 [connectors](../.agents/skills/conexus-connector/SKILL.md).
 
 ## 7. Deployment
@@ -165,10 +165,10 @@ and tests, and an `index.ts` with what others may use. The import law is
 
 **Publish.** Merging a release note tags `main`, builds the image and puts it live with no command
 on the server [0035] [0044] [0081]; a merge of code publishes only the test Hub [0087]. Migrations
-run before the program starts ([data D9](guides/data.md)).
+run before the program starts ([data D9](rules/data.md)).
 
 **Roll back.** One button restores an earlier release's image; migrations only add, so it runs on
-the migrated database ([data D6](guides/data.md)). No image runs from
+the migrated database ([data D6](rules/data.md)). No image runs from
 before v0.5.0 (old test companies deleted [0039]), 14.2 (`run_event` (D30), `builder.run`,
 `companies_with_runs()`, `hub_runs`), v0.24.101 (`copies.copy.readers_set`) or the closing of A
 Prévia em endereço próprio (`apps.app_session.environment`, `apps.handoff.environment`) or v0.24.119,
@@ -193,8 +193,8 @@ e-mail the founder; the route skips the database, so a hung program shows [0035]
 
 **The data path of an app** [0045]. The capability, inside the dispatcher, picks that app's login
 and talks to Neon's HTTP driver: `db.query` in a read-only transaction, `db.batch` in one
-transaction for a call's writes. Nothing carries between calls ([data D28](guides/data.md)). The
-limits are `APP_CALL_LIMITS` [0047], listed in [the contract and the dispatcher](../knowledge/apps/app-contract-and-dispatcher.md).
+transaction for a call's writes. Nothing carries between calls ([data D28](rules/data.md)). The
+limits are `APP_CALL_LIMITS` [0047], listed in [the contract and the dispatcher](explanation/apps/app-contract-and-dispatcher.md).
 Made by hand: the session check, as no call may reach an app without it (purpose); the 10 s call
 deadline and the run login's statement and transaction timeouts, as no platform limit cuts a
 waiting app and a slow statement outlives the caller's error (measured [0047]).
@@ -219,10 +219,10 @@ program, for one attempt, by Mastra's processors.
 
 **Work that runs alone.** Scheduled work is rows of Mastra's `mastra.schedules`: the daily trace
 prune. The Sync's copies have the Hub's own clock in `modules/lakehouse/ingestion`, with each next
-time in its row. A single owner follows [data D25](guides/data.md), as in a
+time in its row. A single owner follows [data D25](rules/data.md), as in a
 copy's run and a model account's refresh. Basis: implemented so; Redis serves
 a scale that does not exist. Lake copies end by a queue, with no lease [0076]. Sessions,
-handoffs and invitations are expired on read; the scheduler sleeps between fires ([data D27](guides/data.md)).
+handoffs and invitations are expired on read; the scheduler sleeps between fires ([data D27](rules/data.md)).
 
 No job touches a machine; it ends with its conversation.
 

@@ -15,7 +15,7 @@ test('uma rodada que caiu é uma falha, dita uma vez', () => {
   const table = venda({ lastRun: failed('TREAT_ENGINE_FAILED') })
   expect(noticeOf(table, [table])).toEqual({
     kind: 'failed',
-    text: expect.stringMatching(/^A última rodada falhou: /),
+    text: expect.stringMatching(/^A última execução falhou: /),
   })
 })
 

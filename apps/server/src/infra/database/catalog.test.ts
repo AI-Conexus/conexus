@@ -80,6 +80,7 @@ async function snapshotOf(test: Dumped): Promise<string> {
     '--create',
     '--schema-only',
     '--exclude-schema=mastra',
+    '--exclude-schema=mastra_lab',
     mastra,
   ])
   const roles = await dump(test, 'pg_dumpall', ['--roles-only', '--no-role-passwords'])

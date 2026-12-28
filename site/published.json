@@ -5,9 +5,9 @@
   "VISION.md",
   "docs/architecture.md",
   "docs/how-to/*.md",
-  "docs/guides/*.md",
+  "docs/rules/*.md",
   "docs/decisions/**/*.md",
-  "docs/reference/{stack,boundaries,screens,packages}.md",
-  "knowledge/*/**/*.md",
+  "docs/reference/{stack,stack-roles,boundaries,screens,packages}.md",
+  "docs/explanation/*/**/*.md",
   "packages/*/README.md"
 ]

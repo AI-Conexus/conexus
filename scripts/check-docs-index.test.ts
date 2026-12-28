@@ -19,14 +19,14 @@ after(removeChecked)
 
 /** A tree with one document of each section, in another module order than the repository's. */
 const ORDERED: Record<string, string> = {
-  'knowledge/AGENTS.md': '# Knowledge\n',
-  'knowledge/apps/builder.md': page({ title: 'title: Builder' }),
-  'knowledge/start/index.md': page({ title: 'title: Start' }),
-  'knowledge/connectors/kit.md': page({ title: 'title: Kit' }),
-  'knowledge/connectors/calls.md': page({ title: 'title: Calls' }),
+  'docs/explanation/AGENTS.md': '# Knowledge\n',
+  'docs/explanation/apps/builder.md': page({ title: 'title: Builder' }),
+  'docs/explanation/start/index.md': page({ title: 'title: Start' }),
+  'docs/explanation/connectors/kit.md': page({ title: 'title: Kit' }),
+  'docs/explanation/connectors/calls.md': page({ title: 'title: Calls' }),
   'docs/how-to/mail.md': described('# Mail\n'),
   'docs/decisions/platform/0001-x.md': '# 0001. X\n\nStatus: Superseded by [0002]\n',
-  'docs/guides/code.md': described('# Code guide\n'),
+  'docs/rules/code.md': described('# Code guide\n'),
   'docs/architecture.md': described('# Architecture\n'),
   'docs/reference/stack.md': described('# Stack\n'),
   'packages/b/README.md': '\n# Package B [beta]\n\nText.\n',
@@ -47,10 +47,10 @@ const ORDERED: Record<string, string> = {
     'docs/architecture.md',
     'docs/product/{conceito,mapa}.md',
     'docs/how-to/*.md',
-    'docs/guides/*.md',
+    'docs/rules/*.md',
     'docs/decisions/**/*.md',
     'docs/reference/*.md',
-    'knowledge/*/**/*.md',
+    'docs/explanation/*/**/*.md',
     'packages/*/README.md',
   ]),
 }
@@ -63,16 +63,16 @@ test('o índice agrupa por módulo, na ordem de Docs, e depois decisões, regras
   const expected = [
     '# Conexus',
     `> Each link is a path from the repository root; on the site it is \`https://dev.conexus.fun<path>\`. The links under "${REPOSITORY_SECTION}" are read in the repository.`,
-    ['## Apps e Construtor', entry('Builder', 'knowledge/apps/builder.md')].join('\n'),
-    ['## Começar', entry('Start', 'knowledge/start/index.md')].join('\n'),
+    ['## Apps e Construtor', entry('Builder', 'docs/explanation/apps/builder.md')].join('\n'),
+    ['## Começar', entry('Start', 'docs/explanation/start/index.md')].join('\n'),
     [
       '## Conectores',
-      entry('Calls', 'knowledge/connectors/calls.md'),
-      entry('Kit', 'knowledge/connectors/kit.md'),
+      entry('Calls', 'docs/explanation/connectors/calls.md'),
+      entry('Kit', 'docs/explanation/connectors/kit.md'),
     ].join('\n'),
     '## How-to\n- [Mail](/docs/how-to/mail.md): A planted page.',
     '## Decisions\n- [0001 X](/docs/decisions/platform/0001-x.md): Superseded by [0002]',
-    '## Rules\n- [Architecture](/docs/architecture.md): A planted page.\n- [Code guide](/docs/guides/code.md): A planted page.',
+    '## Rules\n- [Architecture](/docs/architecture.md): A planted page.\n- [Code guide](/docs/rules/code.md): A planted page.',
     [
       '## Reference',
       '- [Stack](/docs/reference/stack.md): A planted page.',
@@ -126,7 +126,7 @@ test('o colchete e a barra invertida de um título não quebram o link do índic
   assert.equal(generate(dir).status, 0)
   assert.ok(
     readFileSync(join(dir, INDEX), 'utf8').includes(
-      '- [A \\] b \\[ c \\\\](/knowledge/data/lake.md): The lake on AWS.\n',
+      '- [A \\] b \\[ c \\\\](/docs/explanation/data/lake.md): The lake on AWS.\n',
     ),
   )
 })

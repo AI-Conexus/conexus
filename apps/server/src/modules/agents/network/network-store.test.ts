@@ -7,7 +7,7 @@ import { sql } from 'drizzle-orm'
 import { plantCompany, removeMemberOf } from '../../../platform/identity/test-library.ts'
 import { queued, silent, withOwnerLock } from '../../../testing/test-database.ts'
 import { call, hubOn, personOn } from '../../../testing/test-hub.ts'
-import { clientOn } from '../../lakehouse/provisioning/test-lake.ts'
+import { lakeCompanyOn } from '../../lakehouse/provisioning/test-lake.ts'
 import { createNetwork } from './index.ts'
 import { EDU, networkCompany } from './test-network.ts'
 
@@ -268,7 +268,7 @@ test('ao apagar: a empresa leva as duas listas e a internet toda', async (t) => 
   const hub = await hubOn(t)
   const operator = await personOn(hub, OPERATOR)
   const owner = await personOn(hub, EDU)
-  const client = await clientOn(hub, owner, 'Cliente')
+  const client = await lakeCompanyOn(hub, owner, 'Cliente')
   const { companyId } = client
   const { store } = createNetwork({
     database: hub.test.database,

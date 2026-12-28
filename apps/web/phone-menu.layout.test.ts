@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { listNotifications } from '@conexus/contracts'
+import { atRest } from './at-rest.ts'
 import { owner } from './frame-replies.ts'
-import { createHarness, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
-import { COMPANY } from './src/lib/fixtures.ts'
+import { createHarness, ok, PHONE, SMALL_PHONE, sessionReply } from './layout-harness.ts'
+import { ANA, COMPANY } from './src/lib/fixtures.ts'
+import { companies, LONG_EMAIL, LONG_NAME, projectsPage, startsOn } from './sweep-replies.ts'
 
-// The phone top bar's menu button and the unread dot on it (step 13.3, Opção 2B of the founder).
+// The phone's menus: the top bar's button and its unread dot (step 13.3, Opção 2B of the founder),
+// and the menus its navigation opens.
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
 after(async () => {
@@ -38,6 +41,38 @@ for (const viewport of [PHONE, SMALL_PHONE]) {
         const box = await dot.boundingBox()
         assert.ok(box && box.x + box.width <= viewport.width, 'the dot leaves the screen')
       }
+      await page.close()
+    }
+  })
+}
+
+for (const viewport of [PHONE, SMALL_PHONE]) {
+  test(`um menu com um nome comprido fica dentro da tela, em ${viewport.width}px`, async () => {
+    const id = '0'.repeat(32)
+    const replies = {
+      ...companies(
+        [
+          { name: LONG_NAME, role: 'owner' },
+          { name: `${LONG_NAME} Filial`, role: 'admin' },
+        ],
+        false,
+      ),
+      ...projectsPage(id),
+      ...startsOn(id),
+      'GET /api/auth/get-session': sessionReply({ ...ANA, name: LONG_NAME, email: LONG_EMAIL }),
+    }
+    for (const name of [/^Trocar de empresa/, /^Conta de /]) {
+      const page = await harness.open('/empresa-teste', { viewport, replies })
+      await page.locator('[data-sidebar=trigger]').click()
+      await page.getByRole('button', { name }).click()
+      const menu = page.getByRole('menu')
+      await menu.waitFor()
+      await atRest(page)
+      const box = await menu.boundingBox()
+      assert.ok(
+        box && box.x >= 0 && box.x + box.width <= viewport.width,
+        `the menu ${name.source} leaves the screen: ${JSON.stringify(box)}`,
+      )
       await page.close()
     }
   })

@@ -57,7 +57,7 @@ test('Tratamentos mostra a proposta à espera, as duas listas e as colunas aprov
   expect(band.getByText(/Bia/)).toBeTruthy()
 
   expect(page.getByRole('heading', { name: 'Do Bronze à Prata' })).toBeTruthy()
-  expect(page.getByText(/Última rodada/)).toBeTruthy()
+  expect(page.getByText(/Última execução/)).toBeTruthy()
   expect(page.getByRole('button', { name: 'Rodar agora' })).toBeTruthy()
   expect(page.getByRole('button', { name: 'Novo tratamento' })).toBeTruthy()
 
@@ -160,7 +160,7 @@ test('a Última de cada estado segue a tabela de frescor', async () => {
   })
   openTreatment(server, { path: PAGE, view: { list: listOf({ tables: [held] }) } })
   const page = await main()
-  expect(await page.findByText(/Retida na última rodada/)).toBeTruthy()
+  expect(await page.findByText(/Retida na última execução/)).toBeTruthy()
 })
 
 // Founder, 2026-12-16 ("15: A"): on a Prata table, Abrir o tratamento opens Tratamentos on its row.

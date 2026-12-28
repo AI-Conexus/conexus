@@ -10,7 +10,7 @@ import { checkTree, OTHER, plant, removeChecked, stack } from './test-check-docs
 after(removeChecked)
 
 const GENERATOR = resolve(import.meta.dirname, 'knowledge-index.ts')
-const INDEX = 'knowledge/llms.txt'
+const INDEX = 'docs/llms.txt'
 
 function generate(dir: string) {
   return spawnSync('node', [GENERATOR, dir], { encoding: 'utf8', timeout: 120_000 })

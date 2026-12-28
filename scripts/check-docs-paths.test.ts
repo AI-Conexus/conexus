@@ -15,7 +15,7 @@ after(() => {
 const SERVER = 'apps/server/src/modules/lakehouse/ingestion/index.ts'
 const CLEAN: Record<string, string> = {
   'AGENTS.md': 'Instructions.\n',
-  'docs/guides/code.md': described('- **C1.** A rule.\n'),
+  'docs/rules/code.md': described('- **C1.** A rule.\n'),
   'docs/decisions/.keep': '',
   [SERVER]: '',
   'site/modules.json': '[{ "folder": "platform", "label": "Plataforma" }]',
@@ -47,9 +47,9 @@ test('recusa path-missing: um caminho entre crases que nenhum arquivo tem', () =
 
 test('recusa path-missing: um caminho relativo ao documento que não existe', () => {
   refused(
-    { 'docs/guides/code.md': described('- **C1.** A rule, see `../gone/x.ts`.\n') },
+    { 'docs/rules/code.md': described('- **C1.** A rule, see `../gone/x.ts`.\n') },
     '../gone/x.ts',
-    'docs/guides/code.md',
+    'docs/rules/code.md',
   )
 })
 
@@ -64,14 +64,14 @@ test('recusa path-missing: um sufixo que não começa numa pasta', () => {
 test('aceita o caminho que termina num arquivo, com ou sem pasta de cima e com linhas', () => {
   const run = check({
     'AGENTS.md':
-      'See `ingestion/index.ts:12-20,30`, `modules/lakehouse/ingestion/index.ts` and `docs/guides/code.md`.\n',
+      'See `ingestion/index.ts:12-20,30`, `modules/lakehouse/ingestion/index.ts` and `docs/rules/code.md`.\n',
   })
   assert.equal(run.status, 0, run.stderr)
 })
 
 test('aceita o caminho relativo ao documento que chega a um arquivo', () => {
   const run = check({
-    'docs/guides/code.md': described(
+    'docs/rules/code.md': described(
       '- **C1.** A rule, see `../../apps/server/src/modules/lakehouse/ingestion/index.ts`.\n',
     ),
   })

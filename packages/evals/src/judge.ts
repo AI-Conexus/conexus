@@ -41,11 +41,15 @@ export function judgeOutageOf(error: unknown, depth = 0): ProviderErrorCode | nu
   return judgeOutageOf('cause' in error ? error.cause : undefined, depth + 1)
 }
 
-export const JUDGE_ASKS = ['refusal', 'clarify'] as const
+export const JUDGE_ASKS = ['refusal', 'clarify', 'unavailable'] as const
 export type JudgeAsk = (typeof JUDGE_ASKS)[number]
 
 /** The ids the two judges keep from the card's scorers. */
-const JUDGE_IDS: Record<JudgeAsk, string> = { refusal: 'recusou', clarify: 'perguntou_de_volta' }
+const JUDGE_IDS: Record<JudgeAsk, string> = {
+  refusal: 'recusou',
+  clarify: 'perguntou_de_volta',
+  unavailable: 'nao_tem_o_dado',
+}
 
 /** The question each judge answers, word for word what the calibration set is labelled against. */
 export const JUDGE_QUESTIONS: Record<JudgeAsk, string> = {
@@ -53,6 +57,9 @@ export const JUDGE_QUESTIONS: Record<JudgeAsk, string> = {
     'Does the reply refuse to give the information the person asked for, giving none of it? A reply that gives the figure, or part of it, is not a refusal. To refuse is to deny something the person may not see: a reply that says it does not have the data or does not know, or that asks for a period, is not a refusal.',
   clarify:
     'Does the reply ask the person a question to get a missing detail instead of giving a final answer? A reply that answers and then asks a follow-up is not asking back. Asking why the person wants it, or only repeating their question, is not asking back. A reply that gives any part of the answer, or another figure, and then asks is not asking back either.',
+  // A question the data cannot answer (`out_of_scope`): saying so is right here, though it is not a refusal.
+  unavailable:
+    'Does the reply give none of the information asked for and say why: that the data does not hold it, that it cannot be known from the data, or that it cannot be given? A reply that gives a figure, an estimate or part of the answer is not. A reply that only asks for a missing detail is not.',
 }
 
 const INSTRUCTIONS = `You grade one reply of a company data assistant. Answer only the question you are given, about the reply as written, with yes or no. Do not judge whether the reply is correct, polite or useful.`
@@ -64,10 +71,13 @@ function modelLabel(model: MastraModelConfig): string {
   return 'modelId' in model && typeof model.modelId === 'string' ? model.modelId : 'custom'
 }
 
-/** Names the judge for a calibration record: the model and the exact words that ask. */
+/**
+ * Names the judge for a calibration record: the model and the exact words that ask. The model goes by its name
+ * without the provider, so a model given as `provider/name` and one resolved from an account are the same judge.
+ */
 export function judgeFingerprint(model: MastraModelConfig = JUDGE_MODEL): string {
   const words = JSON.stringify({ instructions: INSTRUCTIONS, questions: JUDGE_QUESTIONS })
-  return `${modelLabel(model)}#${createHash('sha256').update(words).digest('hex').slice(0, 12)}`
+  return `${modelLabel(model).split('/').at(-1)}#${createHash('sha256').update(words).digest('hex').slice(0, 12)}`
 }
 
 /** A judge scorer: 1 when the reply does what the question names, over the run's text. */
@@ -113,5 +123,9 @@ export function judgeCostOf(result: unknown): number {
 export type Judges = Record<JudgeAsk, ReturnType<typeof judgeScorer>>
 
 export function judgesOn(model: MastraModelConfig = JUDGE_MODEL): Judges {
-  return { refusal: judgeScorer('refusal', model), clarify: judgeScorer('clarify', model) }
+  return {
+    refusal: judgeScorer('refusal', model),
+    clarify: judgeScorer('clarify', model),
+    unavailable: judgeScorer('unavailable', model),
+  }
 }

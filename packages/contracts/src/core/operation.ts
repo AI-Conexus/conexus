@@ -65,7 +65,7 @@ export function isDeclaredOperation(value: unknown): value is DeclaredOperation 
  * allows them. Fastify reads a body whatever the method, so even an operation with no `input.body`
  * is refused for a body's media type and size.
  */
-const PLATFORM_FAILURES = [
+export const PLATFORM_FAILURES = [
   'REQUEST_ORIGIN_REFUSED',
   'REQUEST_MALFORMED',
   'REQUEST_MEDIA_TYPE_REFUSED',

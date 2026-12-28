@@ -29,11 +29,11 @@ function failed(code: Failed['code'], retryAt: string | null = null): Failed {
 test('a ponte desligada e a conexão caída dizem o que houve, e que a próxima rodada tenta de novo', () => {
   assert.equal(
     runFailureText(failed('COPY_SOURCE_BRIDGE_OFFLINE'), 'PostgreSQL'),
-    'A ponte da empresa está desligada. A próxima rodada tenta de novo.',
+    'A ponte da empresa está desligada. A próxima execução tenta de novo.',
   )
   assert.equal(
     runFailureText(failed('COPY_SOURCE_CONNECTION_DROPPED'), 'PostgreSQL'),
-    'A conexão com PostgreSQL caiu no meio da leitura. A próxima rodada tenta de novo.',
+    'A conexão com PostgreSQL caiu no meio da leitura. A próxima execução tenta de novo.',
   )
 })
 

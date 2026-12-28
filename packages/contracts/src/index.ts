@@ -82,8 +82,8 @@ export {
   type ConnectionState,
   ConnectorEntry,
   ConnectorId,
-  DATABASE_REACH_KINDS,
-  type DatabaseReachKind,
+  DATABASE_CONNECTIVITY_KINDS,
+  type DatabaseConnectivityKind,
   DatabaseStatus,
   GRANT_DEADLINE_MS,
   getConnection,
@@ -141,6 +141,7 @@ export {
   failuresOf,
   isDeclaredOperation,
   type Operation,
+  PLATFORM_FAILURES,
 } from './core/operation.ts'
 export { REDIRECT_PATH } from './core/pages.ts'
 export * from './core/write.ts'
@@ -193,6 +194,7 @@ export { Member } from './identity/members.ts'
 export { getCompanyByNickname, setCompanyNickname } from './identity/nickname.ts'
 export * from './identity/roles.ts'
 export * from './identity/teams.ts'
+export * from './lab/index.ts'
 export * from './lakehouse/data-runs.ts'
 export * from './lakehouse/lake-catalog.ts'
 export * from './lakehouse/lake-columns.ts'
@@ -202,7 +204,7 @@ export * from './lakehouse/lake-layers.ts'
 export * from './lakehouse/lake-moves.ts'
 export * from './lakehouse/lake-run-parts.ts'
 export { LakeTableMissing } from './lakehouse/lake-source-table.ts'
-export { ClientLake, createClientLake, deleteClientLake, getClientLake } from './lakehouse/lakes.ts'
+export * from './lakehouse/lakes.ts'
 export * from './lakehouse/treatment.ts'
 export { ProblemPosition } from './lakehouse/treatment-failures.ts'
 export * from './lakehouse/treatment-tests.ts'
@@ -256,9 +258,9 @@ export * from './network/network.ts'
 export * from './notifications/notifications.ts'
 export * from './ontology/ontology.ts'
 export {
-  Client,
-  ClientSummary,
   Cnpj,
+  CompanyRecord,
+  CompanyRecordSummary,
   correctClient,
   deleteClient,
   getClient,

@@ -6,7 +6,7 @@ description: "Reviews a Conexus code pull request at its exact commit, as one re
 # Review
 
 Every code pull request, at its exact head; a full-risk card's whole once more
-([delivery L9](../../references/delivery.md)). One reviewer; a panel only when the founder asks. It
+([delivery L9](../../../docs/rules/delivery.md)). One reviewer; a panel only when the founder asks. It
 reads the card and its sub-issues, nothing from the builders' conversation. A low-risk card has only
 its short issue, and a changed file outside L30's low list stops the review.
 
@@ -16,13 +16,13 @@ instead of steps 2 to 9.
 ## Steps
 
 1. Take [the brief](../../references/brief.md)'s first step. Read from `main`: `AGENTS.md`,
-   [the vision](../../../VISION.md), the card, [code](../../../docs/guides/code.md) and its guides,
+   [the vision](../../../VISION.md), the card, [code](../../../docs/rules/code.md) and its guides,
    the skills the units name, for code `typescript-best-practices`, and for connectors
    [`conexus-connector`](../conexus-connector/SKILL.md).
 2. **Your own design first.** From the criteria (with no card, the problem) and your own search of the references, write how you
    would build it and what you would delete, before reading the diff, the reference table or the
    pull request text. It is not revised.
-3. Read the whole diff, with the `knowledge/` pages its `code` crosses.
+3. Read the whole diff, with the `docs/explanation/` pages its `code` crosses.
 
 **What was asked**
 
@@ -37,19 +37,19 @@ instead of steps 2 to 9.
 **How well it is made**
 
 7. Walk the reference table and your design: a nativo row uses the named API, an embrulhado adds only
-   its line, a remendo has its run ([code C75](../../../docs/guides/code.md)); a piece, stored field,
+   its line, a remendo has its run ([code C75](../../../docs/rules/code.md)); a piece, stored field,
    guard or file with no row or contract, or a built piece with no trace of its reference, is a
    Bloqueia. A mechanism a library or our own code already
    does is the finding. The card names the owning module, the interface it gains and what `main.ts`
    gains: check each in the diff.
-8. Hand-mutate the key lines ([testing T27](../../../docs/guides/testing.md)); one no test kills is a
+8. Hand-mutate the key lines ([testing T27](../../../docs/rules/testing.md)); one no test kills is a
    finding. Read every CI log. Never run Stryker.
 9. Answer [the questions](references/verdict.md#the-questions) and judge each vision section the diff
    touches.
 
 ## The verdict
 
-Label each finding by [delivery L12](../../references/delivery.md), with its fix line. Argue the
+Label each finding by [delivery L12](../../../docs/rules/delivery.md), with its fix line. Argue the
 strongest case for request changes; if it survives, request changes. Post one verdict on the pull
 request with its head commit, always, also when firstmate keeps a copy, in [the template](references/verdict.md#the-template).
 A verdict without its own design or both readings approves no head.
@@ -57,4 +57,4 @@ A verdict without its own design or both readings approves no head.
 ## Stop and ask
 
 The card contradicts a guide: report both lines. A departure from the references goes to the founder
-([delivery L28](../../references/delivery.md)).
+([delivery L28](../../../docs/rules/delivery.md)).

@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, mock, test } from 'node:test'
 import { ItemIdSchema } from './dataset.ts'
-import { RoundRefused, runRound } from './driver.ts'
+import { ComparisonRefused, compareVariants } from './driver.ts'
 import { must } from './must.ts'
 import {
-  armId,
-  armOf,
   base,
   dataset,
   freshMastra,
@@ -18,6 +16,8 @@ import {
   scriptedLake,
   six,
   spied,
+  variantId,
+  variantOf,
 } from './test-kit.ts'
 
 // Mastra prints a failing model call with `console.error`; the 529 test makes the model fail on purpose.
@@ -28,34 +28,34 @@ after(() => {
 
 test('a round whose estimate passes the ceiling does not start', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const probe = spied(armOf('base', (q) => says(questionNumber(q))).target)
+  const probe = spied(variantOf('base', (q) => says(questionNumber(q))).target)
   await assert.rejects(
-    runRound({
+    compareVariants({
       ...base({ ceilingUsd: 0.05, perQuestionUsd: 0.01 }),
       mastra,
       dataset: ds,
-      arms: [probe.target],
-      baseline: armId('base'),
+      variants: [probe.target],
+      baseline: variantId('base'),
     }),
     (error: unknown) =>
-      error instanceof RoundRefused && error.code === 'BUDGET_ESTIMATE_OVER_CEILING',
+      error instanceof ComparisonRefused && error.code === 'BUDGET_ESTIMATE_OVER_CEILING',
   )
   assert.equal(probe.seen.length, 0)
 })
 
 test('the round stops when the measured cost reaches the ceiling, keeping what already ran', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const only = spied(armOf('base', (q) => says(questionNumber(q))).target)
+  const only = spied(variantOf('base', (q) => says(questionNumber(q))).target)
   await assert.rejects(
-    runRound({
+    compareVariants({
       ...base({ ceilingUsd: 0.3, perQuestionUsd: 0.01, cost: async () => 0.1 }),
       mastra,
       dataset: ds,
-      arms: [only.target],
-      baseline: armId('base'),
+      variants: [only.target],
+      baseline: variantId('base'),
     }),
     (error: unknown) =>
-      error instanceof RoundRefused &&
+      error instanceof ComparisonRefused &&
       error.code === 'BUDGET_REACHED' &&
       error.experimentIds.length === 1,
   )
@@ -69,13 +69,13 @@ test('the round stops when the measured cost reaches the ceiling, keeping what a
 
 test('a null cost is reported as null, never as zero', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const only = armOf('base', (q) => says(questionNumber(q)))
-  const report = await runRound({
+  const only = variantOf('base', (q) => says(questionNumber(q)))
+  const report = await compareVariants({
     ...base({ cost: async () => null }),
     mastra,
     dataset: ds,
-    arms: [only.target],
-    baseline: armId('base'),
+    variants: [only.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
   assert.equal(report.arms[0]?.costUsd, null)
@@ -84,13 +84,13 @@ test('a null cost is reported as null, never as zero', async () => {
 
 test('the cost of an arm sums what the traces priced and divides it by the right answers', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const only = armOf('base', (q) => says(questionNumber(q) <= 3 ? questionNumber(q) : 0))
-  const report = await runRound({
+  const only = variantOf('base', (q) => says(questionNumber(q) <= 3 ? questionNumber(q) : 0))
+  const report = await compareVariants({
     ...base({ cost: async () => 0.02 }),
     mastra,
     dataset: ds,
-    arms: [only.target],
-    baseline: armId('base'),
+    variants: [only.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
   assert.ok(Math.abs((report.arms[0]?.costUsd ?? 0) - 0.12) < 1e-9)
@@ -100,18 +100,25 @@ test('the cost of an arm sums what the traces priced and divides it by the right
 test('a lake that is not ready keeps the round from starting', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
   const dead = spied(
-    armOf('base', (q) => says(questionNumber(q)), scriptedLake({ kind: 'LAKE_NOT_READY' })).target,
+    variantOf('base', (q) => says(questionNumber(q)), scriptedLake({ kind: 'LAKE_NOT_READY' }))
+      .target,
   )
   await assert.rejects(
-    runRound({ ...base(), mastra, dataset: ds, arms: [dead.target], baseline: armId('base') }),
-    (error: unknown) => error instanceof RoundRefused && error.code === 'LAKE_NOT_READY',
+    compareVariants({
+      ...base(),
+      mastra,
+      dataset: ds,
+      variants: [dead.target],
+      baseline: variantId('base'),
+    }),
+    (error: unknown) => error instanceof ComparisonRefused && error.code === 'LAKE_NOT_READY',
   )
   assert.equal(dead.seen.length, 0)
 })
 
 test('a busy lake makes the arm wait and read again, and the question still counts', async () => {
   const { mastra, dataset: ds } = await freshMastra(dataset([item(1, { kind: 'count', value: 1 })]))
-  const busy = armOf(
+  const busy = variantOf(
     'base',
     readsThenSays,
     scriptedLake((sql) =>
@@ -119,12 +126,12 @@ test('a busy lake makes the arm wait and read again, and the question still coun
     ),
   )
   let busyLeft = 2
-  const report = await runRound({
+  const report = await compareVariants({
     ...base(),
     mastra,
     dataset: ds,
-    arms: [busy.target],
-    baseline: armId('base'),
+    variants: [busy.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
   assert.equal(report.arms[0]?.correct, 1)
@@ -134,17 +141,17 @@ test('a busy lake makes the arm wait and read again, and the question still coun
 test('a deadline on the lake is a harness error of the question, neither right nor wrong', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
   const logged: string[] = []
-  const slow = armOf(
+  const slow = variantOf(
     'base',
     readsThenSays,
     scriptedLake((sql) => (sql === 'SELECT 1' ? { kind: 'DEADLINE' } : rows(['1']))),
   )
-  const report = await runRound({
+  const report = await compareVariants({
     ...base({ log: (line: string) => logged.push(line) }),
     mastra,
     dataset: ds,
-    arms: [slow.target],
-    baseline: armId('base'),
+    variants: [slow.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
   assert.equal(report.arms[0]?.answered, 0)
@@ -155,7 +162,7 @@ test('a deadline on the lake is a harness error of the question, neither right n
 
 test('without the receipt of the gold check on the lake the round does not start', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const probe = spied(armOf('base', (q) => says(questionNumber(q))).target)
+  const probe = spied(variantOf('base', (q) => says(questionNumber(q))).target)
   for (const receipts of [
     [],
     [receipt('g1-clean', { datasetDigest: 'f'.repeat(64) })],
@@ -173,15 +180,15 @@ test('without the receipt of the gold check on the lake the round does not start
     [receipt('other')],
   ]) {
     await assert.rejects(
-      runRound({
+      compareVariants({
         ...base(),
         mastra,
         dataset: { ...ds, receipts },
-        arms: [probe.target],
-        baseline: armId('base'),
+        variants: [probe.target],
+        baseline: variantId('base'),
       }),
       (error: unknown) =>
-        error instanceof RoundRefused && error.code === 'GOLD_NOT_CHECKED_ON_LAKE',
+        error instanceof ComparisonRefused && error.code === 'GOLD_NOT_CHECKED_ON_LAKE',
     )
   }
   assert.equal(probe.seen.length, 0)
@@ -194,16 +201,17 @@ test('a ceiling or a price that is not a number never starts a round', async () 
     { perQuestionUsd: Number.NaN },
     { ceilingUsd: 0 },
   ]) {
-    const probe = spied(armOf('base', (q) => says(questionNumber(q))).target)
+    const probe = spied(variantOf('base', (q) => says(questionNumber(q))).target)
     await assert.rejects(
-      runRound({
+      compareVariants({
         ...base(bad),
         mastra,
         dataset: ds,
-        arms: [probe.target],
-        baseline: armId('base'),
+        variants: [probe.target],
+        baseline: variantId('base'),
       }),
-      (error: unknown) => error instanceof RoundRefused && error.code === 'BUDGET_NOT_A_NUMBER',
+      (error: unknown) =>
+        error instanceof ComparisonRefused && error.code === 'BUDGET_NOT_A_NUMBER',
     )
     assert.equal(probe.seen.length, 0)
   }
@@ -211,13 +219,13 @@ test('a ceiling or a price that is not a number never starts a round', async () 
 
 test('the tool-error and tool-count checks are stored beside the answer and stay out of the verdict', async () => {
   const { mastra, dataset: ds } = await freshMastra(six())
-  const only = armOf('base', (q) => says(questionNumber(q)))
-  const report = await runRound({
+  const only = variantOf('base', (q) => says(questionNumber(q)))
+  const report = await compareVariants({
     ...base(),
     mastra,
     dataset: ds,
-    arms: [only.target],
-    baseline: armId('base'),
+    variants: [only.target],
+    baseline: variantId('base'),
   })
   assert.equal(report.kind, 'valid')
   const set = await mastra.datasets.get({ id: ds.id })

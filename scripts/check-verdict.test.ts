@@ -97,7 +97,7 @@ test('risco baixo e a nota de release sozinha não pedem veredito nem chamam o G
 
 test('um arquivo fora da lista do L30 torna o pull request de risco cheio', () => {
   for (const file of [
-    'docs/guides/code.md',
+    'docs/rules/code.md',
     'apps/web/src/routes/login.tsx',
     'apps/web/src/features/access/index.ts',
     'scripts/check-docs.ts',
@@ -107,10 +107,7 @@ test('um arquivo fora da lista do L30 torna o pull request de risco cheio', () =
 })
 
 test('a lista de features de risco cheio é a do L30', () => {
-  const delivery = readFileSync(
-    resolve(import.meta.dirname, '../.agents/references/delivery.md'),
-    'utf8',
-  )
+  const delivery = readFileSync(resolve(import.meta.dirname, '../docs/rules/delivery.md'), 'utf8')
   const listed = delivery.match(/src\/features\/\{([^}]+)\}/)?.[1]?.split(',')
   assert.deepEqual(listed, LOW_WEB_FEATURES)
 })

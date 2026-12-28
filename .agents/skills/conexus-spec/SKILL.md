@@ -30,12 +30,12 @@ This page wins.
 - **Facts are yours** (code, docs, a run): never ask for one.
 - **Four decisions are the founder's**, never answered for him: the words of Conexus; who sees which
   data; what a person sees and does; architecture hard to undo. So are spend, security, live use and
-  merge ([delivery L6](../../references/delivery.md)). Open, they wait in the card; a reversible
+  merge ([delivery L6](../../../docs/rules/delivery.md)). Open, they wait in the card; a reversible
   technical call is yours.
 - **Ask in Portuguese**, plain words, one example, recommendation first, with `AskUserQuestion`,
   one decision per question. With no person in the session, send the round to whoever launched you and wait; only the person's
   own words, quoted, answer it.
-- **Before recommending**, check it against his recorded words (card, decisions, [the log](../../references/metodo.md));
+- **Before recommending**, check it against his recorded words (card, decisions, [the log](../../references/method.md));
   one that goes against them says so.
 - **Words** live only in [`docs/glossary.md`](../../../docs/glossary.md), never a `GLOSSARY.md`, in
   [its format](../domain-modeling/GLOSSARY-FORMAT.md) where it fits (words to avoid), the on-screen
@@ -47,15 +47,15 @@ This page wins.
 ## 1. Talk and study
 
 Read the card, the glossary, [the vision](../../../VISION.md), the area's decisions and pages
-([the map](../../../knowledge/llms.txt); the code wins over a page) and the code. Grill while you
+([the map](../../../docs/llms.txt); the code wins over a page) and the code. Grill while you
 look at what `main` has (`file:line`, run when a run can tell) and what the installed library already
-does ([code C75](../../../docs/guides/code.md)). Each claim carries
+does ([code C75](../../../docs/rules/code.md)). Each claim carries
 [its origin](references/evidence.md). An unproven choice hard to undo gets a
 [proof](references/proof.md).
 
 ## 2. Design
 
-A full-risk card ([delivery L30](../../references/delivery.md)) states, or says why one does not
+A full-risk card ([delivery L30](../../../docs/rules/delivery.md)) states, or says why one does not
 apply:
 
 1. The module that owns each responsibility, and what `main.ts` gains.
@@ -76,7 +76,7 @@ apply:
   reads right on paper and may not be: its logic branch, tried by clicking.
 - **A screen or a new way of using**: three really different variants, with the real Conexus
   components, readable on a phone. When the look is open, the parts before whole screens
-  ([design V62](../../../docs/guides/design.md)).
+  ([design V62](../../../docs/rules/design.md)).
 
 Build it in a throwaway copy and keep it in `conexus-notes`, `cards/<n>-<name>/`, captures in the card.
 

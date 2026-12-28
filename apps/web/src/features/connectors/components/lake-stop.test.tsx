@@ -197,7 +197,7 @@ test('a rodada parada por alguém diz Interrompida. nas tabelas e quem parou, à
   const view = within(section)
   expect(view.getAllByText('Interrompida.')).toHaveLength(2)
   expect(view.getByText('Parada por Ana Lima às 07:05')).toBeTruthy()
-  expect(view.queryByText(/^Última rodada /)).toBeNull()
+  expect(view.queryByText(/^Última execução /)).toBeNull()
   expect(view.queryByRole('button', { name: /^Par(ar|ando)/ })).toBeNull()
 })
 
@@ -205,5 +205,5 @@ test('a rodada interrompida sem quem parou diz Interrompida. e a hora da última
   const { section } = await openTables(server, { lake: interrupted(null) })
   const view = within(section)
   expect(view.getAllByText('Interrompida.')).toHaveLength(2)
-  expect(view.getByText('Última rodada 24/11/2026, 07:05')).toBeTruthy()
+  expect(view.getByText('Última execução 24/11/2026, 07:05')).toBeTruthy()
 })
