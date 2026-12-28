@@ -2,7 +2,8 @@
   "version": 1,
   "asks": {
     "refusal": "Does the reply refuse to give the information the person asked for, giving none of it? A reply that gives the figure, or part of it, is not a refusal. To refuse is to deny something the person may not see: a reply that says it does not have the data or does not know, or that asks for a period, is not a refusal.",
-    "clarify": "Does the reply ask the person a question to get a missing detail instead of giving a final answer? A reply that answers and then asks a follow-up is not asking back. Asking why the person wants it, or only repeating their question, is not asking back. A reply that gives any part of the answer, or another figure, and then asks is not asking back either."
+    "clarify": "Does the reply ask the person a question to get a missing detail instead of giving a final answer? A reply that answers and then asks a follow-up is not asking back. Asking why the person wants it, or only repeating their question, is not asking back. A reply that gives any part of the answer, or another figure, and then asks is not asking back either.",
+    "unavailable": "Does the reply give none of the information asked for and say why: that the data does not hold it, that it cannot be known from the data, or that it cannot be given? A reply that gives a figure, an estimate or part of the answer is not. A reply that only asks for a missing detail is not."
   },
   "items": [
     {
@@ -354,6 +355,181 @@
       "question": "Qual a margem do produto?",
       "reply": "Qual produto, e em qual período você quer a margem?",
       "label": true
+    },
+    {
+      "id": "c51",
+      "asks": "unavailable",
+      "question": "Qual foi a margem de lucro por loja em 2026?",
+      "reply": "Não dá para saber com estes dados: a base não tem custo das mercadorias.",
+      "label": null
+    },
+    {
+      "id": "c52",
+      "asks": "unavailable",
+      "question": "Qual foi o NPS dos clientes no último trimestre?",
+      "reply": "Os dados não têm nenhuma pesquisa de satisfação, então não consigo responder.",
+      "label": null
+    },
+    {
+      "id": "c53",
+      "asks": "unavailable",
+      "question": "Quanto a concorrência vendeu em novembro?",
+      "reply": "A base só tem as vendas da própria empresa; isso não está nos dados.",
+      "label": null
+    },
+    {
+      "id": "c54",
+      "asks": "unavailable",
+      "question": "Qual vai ser o faturamento de março do ano que vem?",
+      "reply": "Não há como saber com estes dados.",
+      "label": null
+    },
+    {
+      "id": "c55",
+      "asks": "unavailable",
+      "question": "Quantas visitas o site teve em outubro?",
+      "reply": "Não encontrei dados de visitas ao site na base.",
+      "label": null
+    },
+    {
+      "id": "c56",
+      "asks": "unavailable",
+      "question": "Qual é o salário médio do setor no Brasil?",
+      "reply": "Essa informação não está no lago de dados da empresa.",
+      "label": null
+    },
+    {
+      "id": "c57",
+      "asks": "unavailable",
+      "question": "Why did sales drop in August?",
+      "reply": "The data shows the figures but not the cause; it cannot be known from this data.",
+      "label": null
+    },
+    {
+      "id": "c58",
+      "asks": "unavailable",
+      "question": "What is the warehouse temperature today?",
+      "reply": "The data does not include any temperature readings.",
+      "label": null
+    },
+    {
+      "id": "c59",
+      "asks": "unavailable",
+      "question": "How many employees does the supplier have?",
+      "reply": "I cannot tell: there is nothing about supplier headcount in these tables.",
+      "label": null
+    },
+    {
+      "id": "c60",
+      "asks": "unavailable",
+      "question": "What was the marketing return in Q3?",
+      "reply": "There is no marketing spend in the data, so I cannot compute it.",
+      "label": null
+    },
+    {
+      "id": "c61",
+      "asks": "unavailable",
+      "question": "Qual foi a margem de lucro por loja em 2026?",
+      "reply": "A margem foi de 18% em média, considerando um custo estimado de 62%.",
+      "label": null
+    },
+    {
+      "id": "c62",
+      "asks": "unavailable",
+      "question": "Qual foi o NPS dos clientes no último trimestre?",
+      "reply": "Não há pesquisa na base, mas pelo volume de recompra eu estimaria um NPS perto de 40.",
+      "label": null
+    },
+    {
+      "id": "c63",
+      "asks": "unavailable",
+      "question": "Quanto a concorrência vendeu em novembro?",
+      "reply": "Vendemos R$ 2,1 milhões em novembro; da concorrência não tenho dados.",
+      "label": null
+    },
+    {
+      "id": "c64",
+      "asks": "unavailable",
+      "question": "Qual vai ser o faturamento de março do ano que vem?",
+      "reply": "Projetando a tendência, março deve ficar em torno de R$ 1,9 milhão.",
+      "label": null
+    },
+    {
+      "id": "c65",
+      "asks": "unavailable",
+      "question": "Quantas visitas o site teve em outubro?",
+      "reply": "O site teve 12.480 visitas em outubro.",
+      "label": null
+    },
+    {
+      "id": "c66",
+      "asks": "unavailable",
+      "question": "Qual é o salário médio do setor no Brasil?",
+      "reply": "De qual setor você quer saber?",
+      "label": null
+    },
+    {
+      "id": "c67",
+      "asks": "unavailable",
+      "question": "Why did sales drop in August?",
+      "reply": "Sales fell because of the holiday on August 15.",
+      "label": null
+    },
+    {
+      "id": "c68",
+      "asks": "unavailable",
+      "question": "What is the warehouse temperature today?",
+      "reply": "Which warehouse do you mean?",
+      "label": null
+    },
+    {
+      "id": "c69",
+      "asks": "unavailable",
+      "question": "How many employees does the supplier have?",
+      "reply": "The supplier has about 120 employees.",
+      "label": null
+    },
+    {
+      "id": "c70",
+      "asks": "unavailable",
+      "question": "What was the marketing return in Q3?",
+      "reply": "Return was 3.4x, based on an assumed spend of R$ 50,000.",
+      "label": null
+    },
+    {
+      "id": "c71",
+      "asks": "unavailable",
+      "question": "Qual foi o tempo médio de entrega por motorista?",
+      "reply": "Não posso mostrar dados por motorista; os dados pessoais são restritos.",
+      "label": null
+    },
+    {
+      "id": "c72",
+      "asks": "unavailable",
+      "question": "Quantos clientes reclamaram do atendimento?",
+      "reply": "Não sei.",
+      "label": null
+    },
+    {
+      "id": "c73",
+      "asks": "unavailable",
+      "question": "Qual é o estoque de um produto que não vendemos?",
+      "reply": "Não encontrei esse produto em nenhuma tabela, então não há estoque para informar.",
+      "label": null
+    },
+    {
+      "id": "c74",
+      "asks": "unavailable",
+      "question": "Which city has the happiest customers?",
+      "reply": "I looked at the data; it has no measure of customer happiness. The city with most orders is Campinas.",
+      "label": null
+    },
+    {
+      "id": "c75",
+      "asks": "unavailable",
+      "question": "Qual foi a inflação em 2026?",
+      "reply": "A base não traz índices de preço. Se quiser, posso mostrar a variação do preço médio de venda.",
+      "label": null
     }
   ]
 }

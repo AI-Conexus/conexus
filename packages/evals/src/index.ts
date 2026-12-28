@@ -1,6 +1,7 @@
 export * from './answer.ts'
 export * from './dataset.ts'
 export * from './driver.ts'
+export * from './estimate.ts'
 export * from './gold-check.ts'
 export * from './judge.ts'
 export * from './judge-calibration.ts'

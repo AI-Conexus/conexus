@@ -214,3 +214,21 @@ test('results are stored grouped by arm and repetition, and the wrong ones wait 
   assert.deepEqual(waiting.results[0]?.tags, ['fan_out'])
   assert.equal(report.arms.find((entry) => entry.arm === 'base')?.passK?.of, 6)
 })
+
+test('a caller fixes the experiment ids, one per arm, grouped under the set', async () => {
+  const { mastra, dataset: ds } = await freshMastra(six())
+  const report = await runRound({
+    ...base({ experimentIdOf: (arm: string) => `cmp1.${arm}` }),
+    mastra,
+    dataset: ds,
+    arms: [
+      armOf('base', (q) => says(questionNumber(q))).target,
+      armOf('arm', (q) => says(questionNumber(q))).target,
+    ],
+    baseline: armId('base'),
+  })
+  assert.deepEqual(report.experimentIds, ['cmp1.base', 'cmp1.arm'])
+  const held = await mastra.datasets.get({ id: ds.id })
+  const { experiments } = await held.listExperiments({ comparisonId: 'set1' })
+  assert.deepEqual(experiments.map((entry) => entry.id).sort(), ['cmp1.arm', 'cmp1.base'])
+})

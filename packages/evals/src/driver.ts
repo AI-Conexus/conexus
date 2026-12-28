@@ -1,6 +1,7 @@
 import type { Mastra } from '@mastra/core/mastra'
 import { checks } from '@mastra/evals/checks'
 import type { EvalItem } from './dataset.ts'
+import { estimateRound } from './estimate.ts'
 import type { JudgeAsk } from './judge.ts'
 import { judgeFingerprint, judgesOn } from './judge.ts'
 import { calibrationHolds } from './judge-calibration.ts'
@@ -105,11 +106,13 @@ function refuseBadMoney(args: RoundArgs, judged: number): void {
 }
 
 /** The estimate counts the arm turns and the judge calls, and must fit under the ceiling. */
-function refuseOverCeiling(args: RoundArgs, judged: number, log: (line: string) => void): void {
-  const turns = args.arms.length * args.attempts
-  const estimate =
-    turns *
-    (args.dataset.file.items.length * args.perQuestionUsd + judged * (args.perJudgeUsd ?? 0))
+function refuseOverCeiling(args: RoundArgs, log: (line: string) => void): void {
+  const { usd: estimate } = estimateRound({
+    items: args.dataset.file.items,
+    arms: args.arms.map((arm) => ({ perQuestionUsd: arm.perQuestionUsd ?? args.perQuestionUsd })),
+    attempts: args.attempts,
+    perJudgeUsd: args.perJudgeUsd,
+  })
   log(`ESTIMATE usd=${estimate.toFixed(2)} ceiling=${args.ceilingUsd.toFixed(2)}`)
   if (estimate > args.ceilingUsd) {
     throw new RoundRefused(
@@ -128,7 +131,7 @@ async function preflight(args: RoundArgs, log: (line: string) => void): Promise<
   refuseBadMoney(args, asked.length)
   refuseUncheckedGold(args)
   refuseUncalibratedJudge(args, [...new Set(asked)])
-  refuseOverCeiling(args, asked.length, log)
+  refuseOverCeiling(args, log)
   for (const arm of args.arms) {
     const state = await arm.ready?.()
     if (state && !state.ready) throw new RoundRefused(state.code, arm.id)
@@ -141,7 +144,9 @@ async function openExperiments(args: RoundArgs, dataset: Dataset): Promise<Map<s
   const experiments = new Map<string, string>()
   for (const arm of args.arms) {
     for (let trial = 0; trial < args.attempts; trial += 1) {
+      const id = args.experimentIdOf?.(arm.id, trial)
       const created = await dataset.createExperiment({
+        ...(id === undefined ? {} : { id }),
         name: `${args.experimentSetId}.${arm.id}.t${trial}`,
         version: args.dataset.version,
         provenance: args.provenance,

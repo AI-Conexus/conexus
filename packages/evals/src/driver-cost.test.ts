@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict'
 import { after, mock, test } from 'node:test'
 import { RoundRefused, runRound } from './driver.ts'
+import { estimateRound, FIRST_PER_QUESTION_USD } from './estimate.ts'
 import { must } from './must.ts'
 import type { AskContext, Target } from './targets.ts'
 import {
   armId,
   armOf,
   base,
+  dataset,
   freshMastra,
+  item,
   questionNumber,
   readsThenSays,
   rows,
@@ -112,4 +115,26 @@ test('with the default exporter the measured cost reaches the ceiling and stops 
       error instanceof RoundRefused && error.code === 'BUDGET_REACHED' && error.spentUsd >= 0.0002,
   )
   assert.ok(priced.calls.size < 6, 'the round stopped before asking every question')
+})
+
+test('the estimate is every question to both versions plus the judge calls, and says when no price was measured', () => {
+  const { items } = dataset([
+    item(1, { kind: 'count', value: 1 }),
+    item(2, { kind: 'count', value: 2 }),
+    item(3, { kind: 'refusal', reason: 'sensitive' }),
+  ])
+  const guessed = estimateRound({ items, arms: [{}, {}], attempts: 1, perJudgeUsd: 0.02 })
+  assert.equal(guessed.questions, 3)
+  assert.equal(guessed.judged, 1)
+  assert.equal(guessed.measured, false)
+  assert.equal(guessed.usd.toFixed(4), (2 * (3 * FIRST_PER_QUESTION_USD + 0.02)).toFixed(4))
+  const half = estimateRound({ items, arms: [{ perQuestionUsd: 0.05 }, {}], attempts: 1 })
+  assert.equal(half.measured, false)
+  const measured = estimateRound({
+    items,
+    arms: [{ perQuestionUsd: 0.05 }, { perQuestionUsd: 0.07 }],
+    attempts: 1,
+  })
+  assert.equal(measured.measured, true)
+  assert.equal(measured.usd.toFixed(4), (3 * 0.05 + 3 * 0.07).toFixed(4))
 })

@@ -105,6 +105,8 @@ export type RoundArgs = {
   /** What one judge call is expected to cost; a dataset with refusal or clarify items names it, and its calls count under the ceiling. */
   perJudgeUsd?: number
   experimentSetId: string
+  /** The id each experiment takes, so a retried start converges on the same ones; Mastra draws one without it. */
+  experimentIdOf?: (arm: ArmId, trial: number) => string
   provenance: { source: 'ci' | 'local'; sourceId: string; sourceVersion: string }
   /** Cost of one answered turn from its trace: `estimatedCost`, and null when the trace has none. */
   cost?: (turn: { traceId: string | null; threadId: string }) => Promise<number | null>

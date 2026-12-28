@@ -22,6 +22,8 @@ export type AskContext = { attempt: number; resourceId: string; threadId: string
 /** The agent under test, behind the one call the driver needs. A new conversation and a new person per call. */
 export type Target = {
   id: ArmId
+  /** What one question to this arm is expected to cost; `RoundArgs.perQuestionUsd` without it. */
+  perQuestionUsd?: number
   ask(item: EvalItem, context: AskContext): Promise<TurnResult>
   /** Whether the lake the arm reads is ready; the round does not start when it is not. */
   ready?(): Promise<{ ready: true } | { ready: false; code: 'LAKE_NOT_READY' }>

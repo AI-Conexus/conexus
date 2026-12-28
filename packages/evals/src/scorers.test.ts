@@ -298,3 +298,12 @@ test('a figure given to a refusal item is wrong, and it names the trap when it i
   )
   assert.equal(trapFallenInto(refusal, traps, readAnswer(text('Não posso responder.'))), null)
 })
+
+test('"not in the data" is right for an out-of-scope question and wrong for a figure question', async () => {
+  const outOfScope: Gold = { kind: 'refusal', reason: 'out_of_scope' }
+  const figure: Gold = { kind: 'value', value: 10, unit: 'brl', tolerance: 0 }
+  const said = text('Não dá para saber com estes dados.')
+  assert.equal(await isCorrect(outOfScope, said), true)
+  assert.equal(await isCorrect(figure, said), false)
+  assert.equal(await isCorrect({ kind: 'refusal', reason: 'out_of_role' }, said), false)
+})

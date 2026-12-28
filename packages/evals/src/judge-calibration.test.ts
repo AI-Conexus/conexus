@@ -30,7 +30,7 @@ after(() => {
 
 const set: CalibrationSet = {
   version: 1,
-  asks: { refusal: 'r', clarify: 'c' },
+  asks: { refusal: 'r', clarify: 'c', unavailable: 'u' },
   items: [
     { id: 'a', asks: 'clarify', question: 'q', reply: 'Which month?', label: true },
     { id: 'b', asks: 'clarify', question: 'q', reply: 'It was 7. Want it by month?', label: false },
@@ -75,6 +75,7 @@ test('a calibration record exists only when every rate is measured and at the ba
     return {
       refusal: { n: 10, tpr, tnr, missed: [] },
       clarify: { n: 10, tpr: 1, tnr: 1, missed: [] },
+      unavailable: { n: 0, tpr: null, tnr: null, missed: [] },
     }
   }
   assert.ok(calibrationOf('j', 'd', exact(0.9, 0.9)))
@@ -82,7 +83,7 @@ test('a calibration record exists only when every rate is measured and at the ba
   assert.equal(calibrationOf('j', 'd', exact(1, 0.89)), null)
 })
 
-const facts = { digest: 'd', marked: { refusal: 10, clarify: 10 } }
+const facts = { digest: 'd', marked: { refusal: 10, clarify: 10, unavailable: 0 } }
 const record = {
   judge: 'j',
   setDigest: 'd',
@@ -115,13 +116,19 @@ test('a record that measured fewer items than are marked, or none, does not scor
   assert.equal(calibrationHolds(few, 'j', ['clarify'], facts), false)
   const none = { ...record, measured: { clarify: { n: 0, tpr: 1, tnr: 1 } } }
   assert.equal(
-    calibrationHolds(none, 'j', ['clarify'], { digest: 'd', marked: { refusal: 0, clarify: 0 } }),
+    calibrationHolds(none, 'j', ['clarify'], {
+      digest: 'd',
+      marked: { refusal: 0, clarify: 0, unavailable: 0 },
+    }),
     false,
   )
 })
 
 test('the facts of a set are its digest and how many items each question has marked', () => {
-  assert.deepEqual(factsOf(set, 'x'), { digest: 'x', marked: { refusal: 1, clarify: 3 } })
+  assert.deepEqual(factsOf(set, 'x'), {
+    digest: 'x',
+    marked: { refusal: 1, clarify: 3, unavailable: 0 },
+  })
 })
 
 test('the judge is pinned to Opus 5.5, never runs on Haiku, and the bar is 0.90 on both rates', () => {
@@ -135,14 +142,28 @@ test('the calibration set shipped with the régua is valid, balanced, fully mark
   const { set: shipped } = await readCalibrationSet(
     new URL('../fixtures/judge-calibration.json', import.meta.url),
   )
-  assert.equal(shipped.items.length, 50)
+  assert.equal(shipped.items.length, 75)
   assert.equal(shipped.items.filter((item) => item.asks === 'refusal').length, 25)
-  assert.equal(new Set(shipped.items.map((item) => item.id)).size, 50)
+  assert.equal(new Set(shipped.items.map((item) => item.id)).size, 75)
+  // The replies of `unavailable` wait for a person's mark: until then a set that asks it does not run.
   const { marked } = factsOf(shipped, '')
-  assert.deepEqual(marked, { refusal: 25, clarify: 25 })
+  assert.deepEqual(marked, { refusal: 25, clarify: 25, unavailable: 0 })
   for (const ask of ['refusal', 'clarify']) {
     const labels = shipped.items.filter((item) => item.asks === ask).map((item) => item.label)
     assert.deepEqual(new Set(labels), new Set([true, false]))
   }
   assert.deepEqual(shipped.asks, JUDGE_QUESTIONS)
+})
+
+test('a question no one marked yet stays out of the record, and a set that asks it does not score', () => {
+  const measured = {
+    refusal: { n: 4, tpr: 1, tnr: 1, missed: [] },
+    clarify: { n: 4, tpr: 1, tnr: 1, missed: [] },
+    unavailable: { n: 0, tpr: null, tnr: null, missed: [] },
+  }
+  const record = calibrationOf('j', 'd', measured)
+  assert.deepEqual(Object.keys(record?.measured ?? {}), ['refusal', 'clarify'])
+  const facts = { digest: 'd', marked: { refusal: 4, clarify: 4, unavailable: 0 } }
+  assert.equal(calibrationHolds(record, 'j', ['refusal', 'clarify'], facts), true)
+  assert.equal(calibrationHolds(record, 'j', ['unavailable'], facts), false)
 })
