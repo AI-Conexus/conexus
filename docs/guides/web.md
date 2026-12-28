@@ -18,19 +18,19 @@ errors, [security](security.md) for authority and CSP, [testing](testing.md) for
   addresses]
 
 ```text
-main.tsx          imports {platform,lib}/jitless.ts first, then mounts the router and the cache
+main.tsx          imports lib/jitless.ts first, then mounts the router and the cache
 routeTree.gen.ts  written by the router plugin; never edited; ignored by Biome and knip
 routes/           one file per address: who enters, what loads, which screen opens
   __root.tsx      the router's context, holding the query client; nothing visible
   _public/        route.tsx (the centred column); sign in, accept an invitation, recover a password
   _app/           route.tsx: beforeLoad checks the session; index.tsx opens the last company; the
                   company, Configurações, first entry and Central layouts each draw their frame
-{hub,features}/   one folder per subject; inside it api/, components/, hooks/, utils/ as needed
+features/         one folder per subject; inside it api/, components/, hooks/, utils/ as needed
 components/       pieces with no subject, composed from components/ui/; layouts/ holds the frames
   ui/             the shadcn primitives on Base UI, where `shadcn add` writes (aliases.ui)
 locales/          the i18n catalogs: pt-BR/ and en/, one namespace per subject
-{platform,lib}/   jitless.ts, hub.ts (the only fetch), cache, attempt key, failure reader,
-                  auth.ts (the Better Auth client), theme, dates
+lib/              jitless.ts, hub.ts (the only fetch), cache, attempt key, failure reader,
+                  auth-client.ts (Better Auth), theme, dates
 config/           the Hub's places, read by the sidebar, the drawer and the palette; imports no
                   subject and no route
 brand/            tokens, fonts, mark
@@ -40,8 +40,8 @@ brand/            tokens, fonts, mark
 
 - **W4.** A subject **must** import another only when the pair is on its allowed list, which only
   shrinks, and then imports the file directly: no `{public,index}.ts` door. [dependency-cruiser]
-- **W5.** `components/`, `{platform,lib}/` and `brand/` **must not** import a subject or a route;
-  `components/` **may** import `{platform,lib}/`. [dependency-cruiser]
+- **W5.** `components/`, `lib/` and `brand/` **must not** import a subject or a route;
+  `components/` **may** import `lib/`. [dependency-cruiser]
 - **W6.** `routes/` **must** import a subject's files directly. [dependency-cruiser]
 - **W8.** A screen **must** read route parameters and data through `getRouteApi`, never by importing
   the route. A piece drawn above the route that owns the parameter, such as the Workbench drawn by
@@ -50,9 +50,9 @@ brand/            tokens, fonts, mark
 
 ## 3. Calling the Hub
 
-- **W9.** A screen **must** call the Hub only through `{platform,lib}/hub.ts`, which builds the address
-  from the operation in `packages/{hub-api,contracts}`, sends cookies same-origin and parses the reply with the
-  operation's schema. `{platform,lib}/hub.ts` exports that one `fetch`: a library client that calls the
+- **W9.** A screen **must** call the Hub only through `lib/hub.ts`, which builds the address
+  from the operation in `packages/contracts`, sends cookies same-origin and parses the reply with the
+  operation's schema. `lib/hub.ts` exports that one `fetch`: a library client that calls the
   Hub, such as Better Auth's, **must** receive it as its fetch, and **must not** keep its own cache
   of a fact TanStack Query holds, so Better Auth's `useSession` is not used. [Biome, review]
 - **W10.** Only a subject's `queries.ts` **may** use `hubQuery` and `hubMutation`. [rule to write]
@@ -64,7 +64,7 @@ brand/            tokens, fonts, mark
   fresh (`queryClient.query`), never `ensureQueryData`, which returns data a write marked stale. A
   write whose effect appears later (Rodar agora, Ligar) **must** be followed for a bounded time: its
   own re-read can come first, so `refetchInterval` also watches the person's request. [review]
-- **W13.** `{platform,lib}/hub.ts` **must not** know a subject. [dependency-cruiser]
+- **W13.** `lib/hub.ts` **must not** know a subject. [dependency-cruiser]
 
 ## 4. Routes and state
 
@@ -102,8 +102,8 @@ brand/            tokens, fonts, mark
   without alert semantics gives a screen-reader user no feedback. [review]
 - **W24.** Every write that creates something **must** use the attempt key of
   [code C37](code.md): two clicks, one request. [review, a case per form, and one on a real socket]
-- **W27.** `{platform,lib}/jitless.ts` **must** set Zod's `jitless` before any schema exists, in the
-  chunk that holds Zod. [`{platform,lib}/cache.test.tsx`, `vite.config.test.ts`]
+- **W27.** `lib/jitless.ts` **must** set Zod's `jitless` before any schema exists, in the
+  chunk that holds Zod. [`lib/cache.test.tsx`, `vite.config.test.ts`]
 - **W37.** Every visible string, accessible name and placeholder **must** come from the i18n
   catalog, in `pt-BR` and `en`; code, keys and documents are English. Dates and numbers stay
   Brazilian in both until a card adds a format per language. A connector's declared names follow

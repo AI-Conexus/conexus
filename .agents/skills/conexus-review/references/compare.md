@@ -39,8 +39,6 @@ Every finding ends in one (founder, 2026-11-30):
 
 ## The verdict template
 
-One verdict, posted on the pull request:
-
 ```markdown
 Rodada <n> de 3 (n: os vereditos que pediram mudanças, contando este se pedir). Rules read: <files> at <main commit>. Reviewed: <head commit>.
 O que foi pedido: <atendido | não>. Como foi feito: <bom | tem Bloqueia>.

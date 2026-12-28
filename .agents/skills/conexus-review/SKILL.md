@@ -88,7 +88,8 @@ The pull request already has a verdict and its head changed: follow
 
 ## What it produces
 
-One verdict posted on the pull request, in [the template](references/compare.md#the-verdict-template).
+One verdict posted on the pull request with its head commit, always, also when firstmate keeps a
+copy, in [the template](references/compare.md#the-verdict-template).
 Without "Meu desenho", both readings and "Comparação com as referências" it is incomplete and
 approves no head.
 
