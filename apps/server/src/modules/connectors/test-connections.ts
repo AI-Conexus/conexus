@@ -6,11 +6,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import type { AppKeys, Connector } from '@conexus/connectors'
-import { CONNECTORS, connectorOf } from '@conexus/connectors'
+import { connectorOf } from '@conexus/connectors'
 import type { OAuthFake } from '@conexus/connectors/testing'
 import {
-  cofre,
-  cofreFake,
   gmailFake,
   googleAgendaFake,
   hubspotFake,
@@ -72,7 +70,7 @@ export function appsOf(id: string, app: AppKeys): Config['connectorApps'] {
   return ConnectorApps.parse(JSON.stringify({ [id]: app }))
 }
 
-type OAuthOn = {
+export type OAuthOn = {
   change?: (config: Config) => Config
   /** The origin the Hub is given for the double, when something stands in front of it. */
   through?: (origin: string) => Promise<string>
@@ -85,7 +83,10 @@ type OAuthOn = {
  * person back to the Hub's return page, with the double's app keys: Ana its owner, Bruno an
  * administrator, Carla a member.
  */
-async function oauthOn<F extends OAuthFake>(t: TestContext, a: OAuthOn & { id: string; fake: F }) {
+export async function oauthOn<F extends OAuthFake>(
+  t: TestContext,
+  a: OAuthOn & { id: string; fake: F },
+) {
   const { fake } = a
   const served = await fake.serve()
   t.after(() => served.close())
@@ -107,12 +108,6 @@ async function oauthOn<F extends OAuthFake>(t: TestContext, a: OAuthOn & { id: s
   const carla = await memberOn(hub, companyId, CARLA, 'member')
   const base = `/api/companies/${companyId}/connections`
   return { hub, fake, served, ana, bruno, carla, companyId, base }
-}
-
-/** Empresa Teste on a Hub whose catalog adds the kit's invented system with a long-lived key, and its double. */
-export function cofreOn(t: TestContext) {
-  const fake = cofreFake({ redirectUri: `${TEST_ORIGIN}${REDIRECT_PATH}` })
-  return oauthOn(t, { id: 'cofre', fake, tuning: { catalog: [...CONNECTORS, cofre] } })
 }
 
 /** Empresa Teste on a Hub whose Mercado Livre is the kit's double. */

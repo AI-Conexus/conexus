@@ -31,8 +31,5 @@ test('a key call that does not send the key is refused', () => {
 })
 
 test('a long key is never shareable', () => {
-  assert.throws(
-    () => oauth2Code({ ...cofreAuth(), credentialClass: 'SHAREABLE' }),
-    /not shareable/,
-  )
+  assert.throws(() => oauth2Code({ ...cofreAuth(), credentialClass: 'SHAREABLE' }), /not shareable/)
 })

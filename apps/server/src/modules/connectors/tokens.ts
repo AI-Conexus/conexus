@@ -7,7 +7,13 @@ import type {
   Session,
   TokenSource,
 } from '@conexus/connectors'
-import { KEY_RENEW_AFTER_MS, keyRequest, refreshRequest, sessionOf } from '@conexus/connectors'
+import {
+  codeRequest,
+  KEY_RENEW_AFTER_MS,
+  keyRequest,
+  refreshRequest,
+  sessionOf,
+} from '@conexus/connectors'
 import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import { GRANT_DEADLINE_MS } from '@conexus/contracts'
 import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
@@ -22,6 +28,7 @@ import { refuseKeyIn } from './key-state.ts'
 import type { Deps } from './rows.ts'
 import { ofCompany, sealContext, sealedOf } from './rows.ts'
 import { connection } from './schema.ts'
+import type { Where } from './send.ts'
 
 // How long one refresh holds its connection (data D25), past the refresh's own 10 s deadline; a
 // second caller rereads every step until it lands, fails or its own deadline ends.
@@ -81,6 +88,32 @@ export type ConnectionSession = Session<TokenFailure>
 
 /** The revision and tokens a refresh starts from: the opened row's, then each newer one this Testar saw. */
 type Held = { revision: number; tokens: ConnectionTokens }
+
+/** The key a sign-in keeps: the code's own, or the long one a `longLived` login trades it for. */
+export async function signInGrant(
+  deps: Deps,
+  where: Where,
+  connector: OAuthConnector,
+  given: Readonly<{ code: string; verifier: string; redirectUri: string }>,
+) {
+  const app = appKeysOf(deps.apps, connector)
+  const short = await deps.executor.grant(
+    where,
+    connector,
+    codeRequest(connector.auth, app, given),
+    [app.clientSecret, given.code, given.verifier],
+    GRANT_DEADLINE_MS,
+  )
+  const { longLived } = connector.auth
+  if (longLived === undefined || short.kind !== 'OK') return short
+  return deps.executor.grant(
+    where,
+    connector,
+    keyRequest(longLived.exchange, app, short.accessToken),
+    [app.clientSecret, short.accessToken],
+    GRANT_DEADLINE_MS,
+  )
+}
 
 /** The session's grant ends when the key is due for renewal. */
 function grantOf(tokens: ConnectionTokens): Grant {

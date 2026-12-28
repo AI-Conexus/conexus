@@ -1,12 +1,11 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { AccountOf, ConnectorId, GrantAnswered } from '@conexus/connectors'
-import { authorizeUrl, codeRequest, keyRequest } from '@conexus/connectors'
+import { authorizeUrl } from '@conexus/connectors'
 import type { Connection, SignInCompleted } from '@conexus/contracts'
 import {
   ConnectionId,
   ConnectionName,
   ConnectionSignInId,
-  GRANT_DEADLINE_MS,
   REDIRECT_PATH,
 } from '@conexus/contracts'
 import { and, eq, lte, sql } from 'drizzle-orm'
@@ -26,7 +25,7 @@ import { columns, connectorIn, ofCompany, viewOf, whoOf } from './rows.ts'
 import { connection, connectionSignIn } from './schema.ts'
 import { newSlug } from './slugs.ts'
 import type { ConnectionTokens } from './tokens.ts'
-import { sealTokens, statusOf, tokensOfGrant } from './tokens.ts'
+import { sealTokens, signInGrant, statusOf, tokensOfGrant } from './tokens.ts'
 
 /** How long a started authorization waits for its code (decision 0049's ten minutes). */
 const SIGN_IN_SECONDS = 600
@@ -221,33 +220,6 @@ function refusedRedirect(
   return refusedGrant({ kind, native }, where, log)
 }
 
-/** The key the connection keeps: the code's own, or the long one a `longLived` login trades it for. */
-async function granted(
-  deps: Deps,
-  where: Readonly<{ signInId: ConnectionSignInId; connector: ConnectorId }>,
-  connector: OAuthConnector,
-  given: Readonly<{ code: string; verifier: string }>,
-) {
-  const app = appKeysOf(deps.apps, connector)
-  const exchange = { ...given, redirectUri: redirectUriOf(deps) }
-  const short = await deps.executor.grant(
-    where,
-    connector,
-    codeRequest(connector.auth, app, exchange),
-    [app.clientSecret, given.code, given.verifier],
-    GRANT_DEADLINE_MS,
-  )
-  const { longLived } = connector.auth
-  if (longLived === undefined || short.kind !== 'OK') return short
-  return deps.executor.grant(
-    where,
-    connector,
-    keyRequest(longLived.exchange, app, short.accessToken),
-    [app.clientSecret, short.accessToken],
-    GRANT_DEADLINE_MS,
-  )
-}
-
 /**
  * Completes an authorization (criteria 7, 8, 16, 18): taken first, then the code exchanged and the
  * account asked with no transaction open (D22), then written in one command, admitted again.
@@ -266,7 +238,10 @@ export async function completeSignIn(
   const where = { signInId: input.signInId, connector: connector.id }
   if ('error' in input.answer) return refusedRedirect(input.answer, connector, where, input.log)
   const given = { code: input.answer.code, verifier: verifier.reveal() }
-  const got = await granted(deps, where, connector, given)
+  const got = await signInGrant(deps, where, connector, {
+    ...given,
+    redirectUri: redirectUriOf(deps),
+  })
   if (got.kind === 'UNREACHABLE')
     return { result: 'UNREACHABLE', connector: connector.id, native: got.native }
   if (got.kind !== 'OK') return refusedGrant(got, where, input.log)

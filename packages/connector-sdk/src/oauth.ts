@@ -66,6 +66,14 @@ export type OAuth2CodeAuth = Readonly<{
   filePick?: Readonly<{ choose: LocalizedText; none: LocalizedText }>
 }>
 
+/** The key renews itself, so handing it to the copy task (0077) would hand out the renewal. */
+function assertLongKey({ longLived, credentialClass }: Omit<OAuth2CodeAuth, 'kind'>): void {
+  if (longLived === undefined) return
+  if (credentialClass === 'SHAREABLE') throw new Error('A long-lived key is not shareable')
+  for (const { query } of [longLived.exchange, longLived.renew])
+    if (!Object.values(query).includes('{key}')) throw new Error('A key call must send the {key}')
+}
+
 /** The one way to declare an OAuth login: it refuses an authorization page that is not https, a token origin that is not a bare https origin, an error listed as both the grant's and the app's, a key call without `{key}` and a long key that could be copied. */
 export function oauth2Code(auth: Omit<OAuth2CodeAuth, 'kind'>): OAuth2CodeAuth {
   if (!URL.canParse(auth.authorize.url) || new URL(auth.authorize.url).protocol !== 'https:')
@@ -84,16 +92,10 @@ export function oauth2Code(auth: Omit<OAuth2CodeAuth, 'kind'>): OAuth2CodeAuth {
   const both = auth.refusals.grant.filter((error) => auth.refusals.app.includes(error))
   if (both.length > 0)
     throw new Error(`Refusal listed as the grant's and the app's: ${both.join(', ')}`)
-  const { longLived } = auth
-  if (longLived !== undefined) {
-    // The key renews itself, so handing it to the copy task (0077) would hand out the renewal.
-    if (auth.credentialClass === 'SHAREABLE') throw new Error('A long-lived key is not shareable')
-    for (const { query } of [longLived.exchange, longLived.renew])
-      if (!Object.values(query).includes('{key}')) throw new Error('A key call must send the {key}')
-  }
+  assertLongKey(auth)
   return Object.freeze({
     ...auth,
-    longLived: longLived === undefined ? undefined : Object.freeze({ ...longLived }),
+    longLived: auth.longLived === undefined ? undefined : Object.freeze({ ...auth.longLived }),
     kind: 'oauth2_code',
     token: Object.freeze({ ...auth.token }),
     revoke: auth.revoke === undefined ? undefined : Object.freeze({ ...auth.revoke }),
