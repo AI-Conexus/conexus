@@ -18,6 +18,10 @@ export const LAB_INSTRUCTIONS = `You answer one question about a company's data.
 - If the question can mean two things, or lacks the period, ask one short question instead of answering.
 - If the data does not hold the answer, or the person may not see it, say so and give no figure.`
 
+/** Added after either version's instructions, so the analyses do not measure the length limit (card #2614). */
+const LAB_ANALYSIS_RULE =
+  'For why, relate, analyse, what to do or what was not asked: look at purchases, stock and sales, and answer in up to 200 words with the numbers, what links them, what to do and what the data does not say.'
+
 export function labDataAgent(args: {
   lake: LakePort
   model: ModelWithRetries[]
@@ -26,7 +30,7 @@ export function labDataAgent(args: {
   return new Agent({
     id: 'lab-data',
     name: 'lab-data',
-    instructions: args.instructions ?? LAB_INSTRUCTIONS,
+    instructions: `${args.instructions ?? LAB_INSTRUCTIONS}\n${LAB_ANALYSIS_RULE}`,
     model: args.model,
     tools: lakeTools(args.lake),
   })

@@ -22,7 +22,7 @@ function replyInJudgePrompt(prompt: string): string {
 }
 
 /** The verdicts on a rubric prompt of `@mastra/evals`, or null when the prompt is not one. */
-function rubricAnswer(
+export function rubricAnswer(
   prompt: string,
   satisfied: (reply: string, criterion: string) => boolean,
 ): string | null {

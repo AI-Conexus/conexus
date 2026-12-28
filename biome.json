@@ -17,7 +17,8 @@
       "!packages/connectors/src/*/facts.json",
       "!packages/app-authoring/starter",
       "!packages/app-authoring/skills",
-      "!infra/aws/lake.template.json"
+      "!infra/aws/lake.template.json",
+      "!packages/evals/fixtures/lab-pt.dataset.json"
     ]
   },
   "formatter": {

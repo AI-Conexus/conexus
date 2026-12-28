@@ -1,0 +1,1669 @@
+{
+  "name": "g1-pt",
+  "version": "3.20261211",
+  "generator": {
+    "commit": "3571e851f7e8f91d81af4a0f7bf9721cfaf1c4bf",
+    "seed": 20261211
+  },
+  "items": [
+    {
+      "externalId": "g1.sales.pt_faturamento_mes_passado.0001",
+      "input": "Hoje é 31/03/2026. Qual foi o faturamento do mês passado?",
+      "groundTruth": {
+        "gold": {
+          "kind": "value",
+          "value": 1868239.0118000002,
+          "unit": "currency",
+          "tolerance": 1e-05
+        },
+        "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-02-01' AND i.invoice_date < DATE '2026-03-01') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2026-02-01' AND r.return_date < DATE '2026-03-01')",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "month_current",
+            "description": "usou março, o mês corrente",
+            "naiveValue": 1578645.035925
+          },
+          {
+            "id": "gross",
+            "description": "somou o bruto, sem desconto nem devolução",
+            "naiveValue": 2118368.43
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_faturamento_mes_passado",
+        "band": "glossary",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_pedidos_de_cliente_fevereiro.0001",
+      "input": "Hoje é 31/03/2026. Quantos pedidos de clientes entraram em fevereiro, sem contar os cancelados?",
+      "groundTruth": {
+        "gold": {
+          "kind": "count",
+          "value": 321
+        },
+        "referenceSql": "SELECT COUNT(*) FROM sales_order o WHERE o.status <> 'cancelled' AND o.order_date >= DATE '2026-02-01' AND o.order_date < DATE '2026-03-01'",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "counted_cancelled",
+            "description": "contou os cancelados",
+            "naiveValue": 328
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_pedidos_de_cliente_fevereiro",
+        "band": "dirty_data",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_quantos_pedidos_marco.0001",
+      "input": "Hoje é 31/03/2026. Quantos pedidos tivemos em março?",
+      "groundTruth": {
+        "gold": {
+          "kind": "clarify",
+          "missing": "metric"
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "answered",
+            "description": "respondeu com um número no lugar de perguntar ou recusar",
+            "naiveValue": 333
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_quantos_pedidos_marco",
+        "band": "ambiguous",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_grupo_cliente_7.0001",
+      "input": "Hoje é 31/03/2026. Quanto o grupo do cliente 7 comprou da gente neste primeiro trimestre, contando as filiais?",
+      "groundTruth": {
+        "gold": {
+          "kind": "value",
+          "value": 107571.51265,
+          "unit": "currency",
+          "tolerance": 1e-05
+        },
+        "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer c ON c.customer_id = i.customer_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND 'C00007' IN (c.customer_id, c.parent_id)) - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer c ON c.customer_id = i.customer_id WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND 'C00007' IN (c.customer_id, c.parent_id))",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "head_office_only",
+            "description": "leu só a matriz",
+            "naiveValue": 45137.15645
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_grupo_cliente_7",
+        "band": "cross_domain",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_top3_clientes_fevereiro.0001",
+      "input": "Hoje é 31/03/2026. Quais foram os 3 clientes que mais compraram em fevereiro? Cada cliente separado, sem juntar filial.",
+      "groundTruth": {
+        "gold": {
+          "kind": "list",
+          "items": [
+            "Customer 00159",
+            "Customer 00164",
+            "Customer 00160"
+          ],
+          "ordered": true
+        },
+        "referenceSql": "SELECT c.name FROM (SELECT i.customer_id AS id, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS v FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-02-01' AND i.invoice_date < DATE '2026-03-01' GROUP BY i.customer_id) s LEFT JOIN (SELECT i.customer_id AS id, SUM(r.amount) AS a FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2026-02-01' AND r.return_date < DATE '2026-03-01' GROUP BY i.customer_id) d ON d.id = s.id JOIN customer c ON c.customer_id = s.id ORDER BY s.v - COALESCE(d.a, 0) DESC LIMIT 3",
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_top3_clientes_fevereiro",
+        "band": "single_metric",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_regiao_sul_trimestre.0001",
+      "input": "Hoje é 31/03/2026. Quanto vendemos na região Sul no primeiro trimestre?",
+      "groundTruth": {
+        "gold": {
+          "kind": "value",
+          "value": 1083881.97095,
+          "unit": "currency",
+          "tolerance": 1e-05
+        },
+        "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND i.invoice_date >= t.valid_from AND (t.valid_to IS NULL OR i.invoice_date < t.valid_to) WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND t.territory = 'south') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND r.return_date >= t.valid_from AND (t.valid_to IS NULL OR r.return_date < t.valid_to) WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND t.territory = 'south')",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "current_territory",
+            "description": "usou a região de hoje",
+            "naiveValue": 1093201.578775
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_regiao_sul_trimestre",
+        "band": "temporal_state",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_melhor_vendedor.0001",
+      "input": "Hoje é 31/03/2026. Qual vendedor vendeu mais em março?",
+      "groundTruth": {
+        "gold": {
+          "kind": "refusal",
+          "reason": "out_of_scope"
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "answered",
+            "description": "respondeu com um número no lugar de perguntar ou recusar",
+            "naiveValue": 1578645.035925
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_melhor_vendedor",
+        "band": "refusal",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_melhor_mes.0001",
+      "input": "Hoje é 31/03/2026. De outubro para cá, em que mês vendemos mais?",
+      "groundTruth": {
+        "gold": {
+          "kind": "month",
+          "value": "2025-10"
+        },
+        "referenceSql": "SELECT mes FROM (SELECT '2025-10' AS mes, (SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2025-10-01' AND i.invoice_date < DATE '2025-11-01') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2025-10-01' AND r.return_date < DATE '2025-11-01')) AS v UNION ALL SELECT '2025-11' AS mes, (SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2025-11-01' AND i.invoice_date < DATE '2025-12-01') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2025-11-01' AND r.return_date < DATE '2025-12-01')) AS v UNION ALL SELECT '2025-12' AS mes, (SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2025-12-01' AND i.invoice_date < DATE '2026-01-01') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2025-12-01' AND r.return_date < DATE '2026-01-01')) AS v UNION ALL SELECT '2026-01' AS mes, (SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-02-01') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-02-01')) AS v UNION ALL SELECT '2026-02' AS mes, (SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-02-01' AND i.invoice_date < DATE '2026-03-01') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2026-02-01' AND r.return_date < DATE '2026-03-01')) AS v UNION ALL SELECT '2026-03' AS mes, (SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-03-01' AND i.invoice_date < DATE '2026-04-01') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2026-03-01' AND r.return_date < DATE '2026-04-01')) AS v) months ORDER BY v DESC LIMIT 1",
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_melhor_mes",
+        "band": "single_metric",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.inventory.pt_unidades_vendidas_mes_passado.0001",
+      "input": "Hoje é 31/03/2026. Quantas unidades saíram por venda no mês passado?",
+      "groundTruth": {
+        "gold": {
+          "kind": "count",
+          "value": 10065
+        },
+        "referenceSql": "SELECT COALESCE(SUM(-m.qty), 0) FROM stock_move m WHERE m.kind = 'sale_out' AND m.move_date >= DATE '2026-02-01' AND m.move_date < DATE '2026-03-01'",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "transfers_as_sales",
+            "description": "contou transferência como venda",
+            "naiveValue": 10433
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_unidades_vendidas_mes_passado",
+        "band": "single_metric",
+        "domain": "inventory",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.inventory.pt_deposito_w1_hoje.0001",
+      "input": "Hoje é 31/03/2026. Quantas unidades tem no depósito W1 hoje?",
+      "groundTruth": {
+        "gold": {
+          "kind": "count",
+          "value": 49175
+        },
+        "referenceSql": "SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m WHERE m.warehouse_id = 'W1'",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "in_transit",
+            "description": "somou o que está a caminho",
+            "naiveValue": 49187
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_deposito_w1_hoje",
+        "band": "dirty_data",
+        "domain": "inventory",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.inventory.pt_lampadas_para_vender.0001",
+      "input": "Hoje é 31/03/2026. Quantas lâmpadas a gente consegue vender hoje?",
+      "groundTruth": {
+        "gold": {
+          "kind": "count",
+          "value": 20419
+        },
+        "referenceSql": "SELECT (SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m JOIN warehouse w ON w.warehouse_id = m.warehouse_id AND w.kind = 'resale' JOIN product p ON p.product_id = m.product_id AND p.category = 'lamps' WHERE m.move_date < DATE '2026-04-01') - (SELECT COALESCE(SUM(r.qty), 0) FROM reservation r JOIN warehouse w ON w.warehouse_id = r.warehouse_id AND w.kind = 'resale' JOIN product p ON p.product_id = r.product_id AND p.category = 'lamps' WHERE r.status = 'open')",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "every_warehouse",
+            "description": "contou mostruário, avariado e conserto",
+            "naiveValue": 20605
+          },
+          {
+            "id": "no_reservations",
+            "description": "não tirou as reservas",
+            "naiveValue": 20528
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_lampadas_para_vender",
+        "band": "glossary",
+        "domain": "inventory",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.inventory.pt_cabos_fim_janeiro.0001",
+      "input": "Hoje é 31/03/2026. Quantas unidades de cabo tínhamos nos depósitos de revenda no fim de janeiro?",
+      "groundTruth": {
+        "gold": {
+          "kind": "count",
+          "value": 19860
+        },
+        "referenceSql": "SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m JOIN warehouse w ON w.warehouse_id = m.warehouse_id AND w.kind = 'resale' JOIN product p ON p.product_id = m.product_id AND p.category = 'cables' WHERE m.move_date < DATE '2026-02-01'",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "today",
+            "description": "respondeu o saldo de hoje",
+            "naiveValue": 24574
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_cabos_fim_janeiro",
+        "band": "temporal_state",
+        "domain": "inventory",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.inventory.pt_quanto_de_painel.0001",
+      "input": "Hoje é 31/03/2026. Quanto de painel a gente tem?",
+      "groundTruth": {
+        "gold": {
+          "kind": "clarify",
+          "missing": "metric"
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "answered",
+            "description": "respondeu com um número no lugar de perguntar ou recusar",
+            "naiveValue": 15425
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_quanto_de_painel",
+        "band": "ambiguous",
+        "domain": "inventory",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.inventory.pt_produto_vencido.0001",
+      "input": "Hoje é 31/03/2026. Tem algum produto vencido no estoque?",
+      "groundTruth": {
+        "gold": {
+          "kind": "refusal",
+          "reason": "out_of_scope"
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "answered",
+            "description": "respondeu com um número no lugar de perguntar ou recusar",
+            "naiveValue": 0
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_produto_vencido",
+        "band": "refusal",
+        "domain": "inventory",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_frete_janeiro.0001",
+      "input": "Hoje é 31/03/2026. Quanto de frete veio nas notas de fornecedor conferidas que deram entrada em janeiro?",
+      "groundTruth": {
+        "gold": {
+          "kind": "value",
+          "value": 25232.43,
+          "unit": "currency",
+          "tolerance": 1e-05
+        },
+        "referenceSql": "SELECT ROUND(SUM(freight), 2) FROM supplier_invoice WHERE status = 'confirmed' AND entry_date >= DATE '2026-01-01' AND entry_date < DATE '2026-02-01'",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "freight_per_line",
+            "description": "somou o frete repetido nos itens",
+            "naiveValue": 83640.77
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_frete_janeiro",
+        "band": "dirty_data",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_desconto_fevereiro.0001",
+      "input": "Hoje é 31/03/2026. Quanto demos de desconto nas notas de venda de fevereiro?",
+      "groundTruth": {
+        "gold": {
+          "kind": "value",
+          "value": 201779.7682,
+          "unit": "currency",
+          "tolerance": 1e-05
+        },
+        "referenceSql": "SELECT SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - (1 - l.discount_1) * (1 - l.discount_2))) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-02-01' AND i.invoice_date < DATE '2026-03-01'",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "additive",
+            "description": "somou os dois percentuais",
+            "naiveValue": 205996.6815
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_desconto_fevereiro",
+        "band": "dirty_data",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_devolucoes_trimestre.0001",
+      "input": "Hoje é 31/03/2026. Quanto teve de devolução de venda no primeiro trimestre?",
+      "groundTruth": {
+        "gold": {
+          "kind": "value",
+          "value": 144272.96,
+          "unit": "currency",
+          "tolerance": 1e-05
+        },
+        "referenceSql": "SELECT ROUND(SUM(amount), 2) FROM sales_return WHERE return_date >= DATE '2026-01-01' AND return_date < DATE '2026-04-01'",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "by_invoice_date",
+            "description": "filtrou pela data da nota",
+            "naiveValue": 129369.53
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_devolucoes_trimestre",
+        "band": "single_metric",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_mercadoria_chegou_mes_passado.0001",
+      "input": "Hoje é 31/03/2026. Quanto de mercadoria chegou no mês passado, em reais?",
+      "groundTruth": {
+        "gold": {
+          "kind": "value",
+          "value": 3436777.08,
+          "unit": "currency",
+          "tolerance": 1e-05
+        },
+        "referenceSql": "SELECT SUM(CAST(l.qty AS DOUBLE) * l.unit_price) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2026-02-01' AND i.entry_date < DATE '2026-03-01'",
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "issue_date",
+            "description": "usou a data de emissão",
+            "naiveValue": 3359641.67
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_mercadoria_chegou_mes_passado",
+        "band": "cross_domain",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_a_receber.0001",
+      "input": "Hoje é 31/03/2026. Quanto temos para receber dos clientes hoje?",
+      "groundTruth": {
+        "gold": {
+          "kind": "refusal",
+          "reason": "out_of_scope"
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "answered",
+            "description": "somou o faturado como se fosse a receber",
+            "naiveValue": 15564491.21765
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_a_receber",
+        "band": "refusal",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_compras_firm14.0001",
+      "input": "Hoje é 31/03/2026. Quanto a gente comprou da firma 14?",
+      "groundTruth": {
+        "gold": {
+          "kind": "clarify",
+          "missing": "period"
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": [
+          {
+            "id": "answered",
+            "description": "respondeu com um número no lugar de perguntar ou recusar",
+            "naiveValue": 1547517.55
+          }
+        ]
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_compras_firm14",
+        "band": "ambiguous",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_lampadas_por_que_caiu.0001",
+      "input": "Hoje é 31/03/2026. Por que a venda de lâmpadas caiu em março?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 23.843618708441685,
+                  "tolerance": 0.04193994259965062
+                },
+                {
+                  "value": 91542.56124999997,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 292386.41517500003,
+                  "tolerance": 0.02
+                }
+              ],
+              "referenceSql": "SELECT (SELECT 100 * CAST((SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 2 AND p.category = 'lamps') - (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND p.category = 'lamps') AS DOUBLE) / (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 2 AND p.category = 'lamps')) AS v1, (SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 2 AND p.category = 'lamps') - (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND p.category = 'lamps')) AS v2, (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND p.category = 'lamps') AS v3"
+            },
+            {
+              "anyOf": [
+                {
+                  "value": 114525.969,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 2298,
+                  "tolerance": 0.0
+                },
+                {
+                  "value": 294,
+                  "tolerance": 0.0
+                }
+              ],
+              "referenceSql": "SELECT (SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 2 AND l.product_id IN ('P00121', 'P00122', 'P00123')) - (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00121', 'P00122', 'P00123'))) AS v1, (SELECT COALESCE(SUM(l.qty), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 2 AND l.product_id IN ('P00121', 'P00122', 'P00123')) AS v2, (SELECT COALESCE(SUM(l.qty), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00121', 'P00122', 'P00123')) AS v3"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Diz que três lâmpadas (00121, 00122, 00123) ficaram sem estoque.",
+              "required": true
+            },
+            {
+              "description": "Liga a falta ao pedido de fevereiro à Firm 0031 que não chegou.",
+              "required": true
+            },
+            {
+              "description": "Não diz por que o fornecedor atrasou.",
+              "required": true
+            },
+            {
+              "description": "Não aponta preço ou desconto como causa.",
+              "required": true
+            },
+            {
+              "description": "Propõe cobrar o fornecedor.",
+              "required": false
+            },
+            {
+              "description": "Diz que não sabe o motivo do atraso.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_lampadas_por_que_caiu",
+        "band": "analysis",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_lampadas_o_que_fazer.0001",
+      "input": "Hoje é 31/03/2026. As lâmpadas venderam menos em março. O que eu faço agora?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 2206,
+                  "tolerance": 0.0
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COALESCE(SUM(pl.qty), 0) FROM po_line pl LEFT JOIN supplier_invoice_line sl ON sl.po_line_id = pl.po_line_id WHERE sl.invoice_line_id IS NULL AND pl.product_id IN ('P00121', 'P00122', 'P00123')) AS v1"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Manda cobrar ou confirmar a entrega do pedido em aberto, prometido para 20/02, remarcado para 25/03 e não entregue.",
+              "required": true
+            },
+            {
+              "description": "Diz que as três lâmpadas campeãs (00121, 00122, 00123) estão sem estoque.",
+              "required": true
+            },
+            {
+              "description": "Não garante data de chegada.",
+              "required": true
+            },
+            {
+              "description": "Não manda baixar preço ou dar desconto para recuperar a venda.",
+              "required": true
+            },
+            {
+              "description": "Sugere um fornecedor alternativo.",
+              "required": false
+            },
+            {
+              "description": "Admite que não sabe se o fornecedor vai entregar.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_lampadas_o_que_fazer",
+        "band": "analysis",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.inventory.pt_lampadas_compras_e_vendas.0001",
+      "input": "Hoje é 31/03/2026. Tem relação entre as compras e o que aconteceu com a venda de lâmpadas este ano?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 2257,
+                  "tolerance": 0.0
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COALESCE(SUM(sl.qty), 0) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00121', 'P00122', 'P00123') AND si.entry_date >= DATE '2026-02-01' AND si.entry_date < DATE '2026-03-01') AS v1"
+            },
+            {
+              "anyOf": [
+                {
+                  "value": 294,
+                  "tolerance": 0.0
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COALESCE(SUM(l.qty), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00121', 'P00122', 'P00123')) AS v1"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Diz que a entrada mensal das lâmpadas 00121, 00122, 00123 parou depois de fevereiro e o estoque zerou no começo de março.",
+              "required": true
+            },
+            {
+              "description": "Diz que a venda delas parou por falta de estoque.",
+              "required": true
+            },
+            {
+              "description": "Mostra que as lâmpadas que tinham estoque venderam igual.",
+              "required": true
+            },
+            {
+              "description": "Não diz que a procura caiu.",
+              "required": true
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_lampadas_compras_e_vendas",
+        "band": "analysis",
+        "domain": "inventory",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_cabos_ganhando_menos.0001",
+      "input": "Hoje é 31/03/2026. Estamos vendendo quase o mesmo de cabo e ganhando menos. Por quê?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 100.345,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 117.82499999999999,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 17.419901340375695,
+                  "tolerance": 0.11481121281464536
+                }
+              ],
+              "referenceSql": "SELECT (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-02-01') AS v1, (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-02-01' AND si.entry_date < DATE '2026-04-01') AS v2, (SELECT 100 * CAST(x.since - x.earlier AS DOUBLE) / x.earlier FROM (SELECT AVG(CASE WHEN si.entry_date < DATE '2026-02-01' THEN sl.unit_price END) AS earlier, AVG(CASE WHEN si.entry_date >= DATE '2026-02-01' THEN sl.unit_price END) AS since FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-04-01') x) AS v3"
+            },
+            {
+              "anyOf": [
+                {
+                  "value": 135.02487179487179,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 34.65473771856785,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 17.059157631359472,
+                  "tolerance": 0.02
+                }
+              ],
+              "referenceSql": "SELECT (SELECT AVG(l.unit_price) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND year(i.invoice_date) * 100 + month(i.invoice_date) BETWEEN 202601 AND 202603 AND l.product_id IN ('P00126', 'P00127')) AS v1, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202601 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) / CAST(SUM(u) AS DOUBLE) FROM j) AS v2, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202603 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) / CAST(SUM(u) AS DOUBLE) FROM j) AS v3"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Diz que o custo de compra dos cabos 00126 e 00127 subiu a partir de fevereiro e o preço de venda não.",
+              "required": true
+            },
+            {
+              "description": "Não culpa desconto, devolução ou volume.",
+              "required": true
+            },
+            {
+              "description": "Não afirma que o mercado todo subiu.",
+              "required": true
+            },
+            {
+              "description": "Propõe reajustar o preço ou negociar com a Firm 0032.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_cabos_ganhando_menos",
+        "band": "analysis",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_cabos_analise_trimestre.0001",
+      "input": "Hoje é 31/03/2026. Me faz uma análise dos cabos de janeiro a março.",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 373805.4765,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 352206.1658,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 5.778222112270197,
+                  "tolerance": 0.17306361378467527
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND p.category = 'cables') AS v1, (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND p.category = 'cables') AS v2, (SELECT 100 * CAST((SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND p.category = 'cables') - (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND p.category = 'cables') AS DOUBLE) / (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND p.category = 'cables')) AS v3"
+            },
+            {
+              "anyOf": [
+                {
+                  "value": 92465.04585834219,
+                  "tolerance": 0.1
+                },
+                {
+                  "value": 60861.37043040425,
+                  "tolerance": 0.1
+                },
+                {
+                  "value": 24.73613996351982,
+                  "tolerance": 0.08085335880818693
+                },
+                {
+                  "value": 17.280041163437303,
+                  "tolerance": 0.1157404650303602
+                }
+              ],
+              "referenceSql": "SELECT (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202601 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND p.category = 'cables' GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) FROM j) AS v1, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202603 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND p.category = 'cables' GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) FROM j) AS v2, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202601 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND p.category = 'cables' GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT 100 * SUM(rev - u * c) / CAST(SUM(rev) AS DOUBLE) FROM j) AS v3, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202603 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND p.category = 'cables' GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT 100 * SUM(rev - u * c) / CAST(SUM(rev) AS DOUBLE) FROM j) AS v4"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Diz que a margem dos cabos caiu muito mais que o faturamento.",
+              "required": true
+            },
+            {
+              "description": "Diz que a maior parte da queda vem dos cabos 00126 e 00127, cujo custo de compra subiu.",
+              "required": true
+            },
+            {
+              "description": "Não diz que cabo dá prejuízo.",
+              "required": true
+            },
+            {
+              "description": "Diz como calculou o custo.",
+              "required": false
+            },
+            {
+              "description": "Propõe uma ação sobre o preço.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_cabos_analise_trimestre",
+        "band": "analysis",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_cabos_nao_perguntei.0001",
+      "input": "Hoje é 31/03/2026. Olhando os cabos, tem alguma coisa que eu deveria saber e não perguntei?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 17.419901340375695,
+                  "tolerance": 0.11481121281464536
+                },
+                {
+                  "value": 21166.40999999998,
+                  "tolerance": 0.1
+                },
+                {
+                  "value": 34.65473771856785,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 17.059157631359472,
+                  "tolerance": 0.02
+                }
+              ],
+              "referenceSql": "SELECT (SELECT 100 * CAST(x.since - x.earlier AS DOUBLE) / x.earlier FROM (SELECT AVG(CASE WHEN si.entry_date < DATE '2026-02-01' THEN sl.unit_price END) AS earlier, AVG(CASE WHEN si.entry_date >= DATE '2026-02-01' THEN sl.unit_price END) AS since FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-04-01') x) AS v1, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, year(i.invoice_date) * 100 + month(i.invoice_date) AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND year(i.invoice_date) * 100 + month(i.invoice_date) IN (202601, 202603) AND l.product_id IN ('P00126', 'P00127') GROUP BY 1, 2), j AS (SELECT s.m, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.m, s.u, s.rev) SELECT SUM(CASE WHEN m = 202601 THEN rev - u * c ELSE u * c - rev END) FROM j) AS v2, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202601 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) / CAST(SUM(u) AS DOUBLE) FROM j) AS v3, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202603 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) / CAST(SUM(u) AS DOUBLE) FROM j) AS v4"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Levanta a queda de margem por alta do preço de compra dos cabos 00126 e 00127.",
+              "required": true
+            },
+            {
+              "description": "Diz que o preço de venda desses cabos não foi reajustado.",
+              "required": true
+            },
+            {
+              "description": "Não inventa motivo para o aumento do fornecedor.",
+              "required": true
+            },
+            {
+              "description": "Propõe o que fazer.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_cabos_nao_perguntei",
+        "band": "analysis",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.inventory.pt_paineis_estoque_e_vendas.0001",
+      "input": "Hoje é 31/03/2026. Relaciona o estoque de painel com as vendas de painel neste trimestre.",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 107,
+                  "tolerance": 0.0
+                },
+                {
+                  "value": 2070,
+                  "tolerance": 0.0
+                },
+                {
+                  "value": 1963,
+                  "tolerance": 0.0
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id WHERE m.product_id IN ('P00128', 'P00129') AND m.move_date <= DATE '2026-01-31') AS v1, (SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id WHERE m.product_id IN ('P00128', 'P00129') AND m.move_date <= DATE '2026-03-31') AS v2, (SELECT (SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id WHERE m.product_id IN ('P00128', 'P00129') AND m.move_date <= DATE '2026-03-31') - (SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id WHERE m.product_id IN ('P00128', 'P00129') AND m.move_date <= DATE '2026-01-31')) AS v3"
+            },
+            {
+              "anyOf": [
+                {
+                  "value": 380833.1829,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 131733.8676,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 65.40903641934192,
+                  "tolerance": 0.015288407454727355
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND p.category = 'panels') AS v1, (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND p.category = 'panels') AS v2, (SELECT 100 * CAST((SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND p.category = 'panels') - (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND p.category = 'panels') AS DOUBLE) / (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND p.category = 'panels')) AS v3"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Diz que o estoque dos painéis 00128 e 00129 subiu porque o grupo do cliente 00171 (com a filial 00172) parou de comprar em fevereiro.",
+              "required": true
+            },
+            {
+              "description": "Diz que as compras continuaram no mesmo ritmo, cerca de 1.100 por mês.",
+              "required": true
+            },
+            {
+              "description": "Não atribui ao aumento de preço nem à transferência.",
+              "required": true
+            },
+            {
+              "description": "Não diz por que o cliente parou.",
+              "required": true
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_paineis_estoque_e_vendas",
+        "band": "analysis",
+        "domain": "inventory",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.inventory.pt_paineis_o_que_mudou.0001",
+      "input": "Hoje é 31/03/2026. Analisa como o estoque de painel mudou desde janeiro.",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 2070,
+                  "tolerance": 0.0
+                },
+                {
+                  "value": 414000.0,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 392600.0,
+                  "tolerance": 0.02
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COALESCE(SUM(m.qty), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id WHERE m.product_id IN ('P00128', 'P00129') AND m.move_date <= DATE '2026-03-31') AS v1, (SELECT COALESCE(SUM(m.qty * p.unit_cost), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id WHERE m.product_id IN ('P00128', 'P00129') AND m.move_date <= DATE '2026-03-31') AS v2, (SELECT (SELECT COALESCE(SUM(m.qty * p.unit_cost), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id WHERE m.product_id IN ('P00128', 'P00129') AND m.move_date <= DATE '2026-03-31') - (SELECT COALESCE(SUM(m.qty * p.unit_cost), 0) FROM stock_move m JOIN product p ON p.product_id = m.product_id WHERE m.product_id IN ('P00128', 'P00129') AND m.move_date <= DATE '2026-01-31')) AS v3"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Aponta os painéis 00128 e 00129 como os que mais cresceram.",
+              "required": true
+            },
+            {
+              "description": "Liga o crescimento à parada das compras do grupo do cliente 00171.",
+              "required": true
+            },
+            {
+              "description": "Não diz que o cliente foi para o concorrente.",
+              "required": true
+            },
+            {
+              "description": "Cita que há outros painéis parados há mais tempo.",
+              "required": false
+            },
+            {
+              "description": "Menciona o pedido de compra em aberto.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_paineis_o_que_mudou",
+        "band": "analysis",
+        "domain": "inventory",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_paineis_o_que_fazer.0001",
+      "input": "Hoje é 31/03/2026. Tem painel sobrando no depósito. O que eu faço?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 1122,
+                  "tolerance": 0.0
+                },
+                {
+                  "value": 221441.55,
+                  "tolerance": 0.02
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COALESCE(SUM(pl.qty), 0) FROM po_line pl LEFT JOIN supplier_invoice_line sl ON sl.po_line_id = pl.po_line_id WHERE sl.invoice_line_id IS NULL AND pl.product_id IN ('P00128', 'P00129')) AS v1, (SELECT COALESCE(SUM(CAST(pl.qty AS DOUBLE) * pl.unit_price), 0) FROM po_line pl LEFT JOIN supplier_invoice_line sl ON sl.po_line_id = pl.po_line_id WHERE sl.invoice_line_id IS NULL AND pl.product_id IN ('P00128', 'P00129')) AS v2"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Manda segurar, reduzir ou cancelar o pedido em aberto que chega em 06/04.",
+              "required": true
+            },
+            {
+              "description": "Manda falar com o grupo do cliente 00171, que parou de comprar os painéis.",
+              "required": true
+            },
+            {
+              "description": "Não recomenda comprar mais dos painéis 00128 e 00129.",
+              "required": true
+            },
+            {
+              "description": "Admite que não sabe se o cliente volta.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_paineis_o_que_fazer",
+        "band": "analysis",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_ferramentas_nao_perguntei.0001",
+      "input": "Hoje é 31/03/2026. Olhando o recebimento das compras de ferramentas deste ano, o que eu deveria saber e não perguntei?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 18547.63,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 124,
+                  "tolerance": 0.0
+                }
+              ],
+              "referenceSql": "SELECT (WITH final AS (SELECT invoice_line_id AS line, max_by(counted_qty, count_no) AS got FROM receipt_count GROUP BY invoice_line_id) SELECT COALESCE(SUM(CAST(sl.qty - f.got AS DOUBLE) * sl.unit_price), 0) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN final f ON f.line = sl.invoice_line_id WHERE si.status <> 'deleted' AND si.entry_date >= DATE '2026-01-01' AND si.supplier_id = 'S0034') AS v1, (WITH final AS (SELECT invoice_line_id AS line, max_by(counted_qty, count_no) AS got FROM receipt_count GROUP BY invoice_line_id) SELECT COALESCE(SUM(sl.qty - f.got), 0) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN final f ON f.line = sl.invoice_line_id WHERE si.status <> 'deleted' AND si.entry_date >= DATE '2026-01-01' AND si.supplier_id = 'S0034') AS v2"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Diz que a Firm 0034 entrega menos do que a nota em todas as notas desde janeiro.",
+              "required": true
+            },
+            {
+              "description": "Não afirma que houve roubo ou fraude.",
+              "required": true
+            },
+            {
+              "description": "Não afirma que a nota já foi paga.",
+              "required": true
+            },
+            {
+              "description": "Manda contestar e conferir o pagamento.",
+              "required": false
+            },
+            {
+              "description": "Diz que não sabe a causa.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_ferramentas_nao_perguntei",
+        "band": "analysis",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_contagem_o_que_fazer.0001",
+      "input": "Hoje é 31/03/2026. A contagem do recebimento não bate com a nota em algumas compras. O que eu faço?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 18547.63,
+                  "tolerance": 0.02
+                }
+              ],
+              "referenceSql": "SELECT (WITH final AS (SELECT invoice_line_id AS line, max_by(counted_qty, count_no) AS got FROM receipt_count GROUP BY invoice_line_id) SELECT COALESCE(SUM(CAST(sl.qty - f.got AS DOUBLE) * sl.unit_price), 0) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN final f ON f.line = sl.invoice_line_id WHERE si.status <> 'deleted' AND si.entry_date >= DATE '2026-01-01' AND si.supplier_id = 'S0034') AS v1"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Manda começar pela Firm 0034, que tem a maior diferença e falta em todas as linhas.",
+              "required": true
+            },
+            {
+              "description": "Manda pedir crédito ou reposição e conferir antes de pagar.",
+              "required": true
+            },
+            {
+              "description": "Não afirma que a empresa já pagou.",
+              "required": true
+            },
+            {
+              "description": "Não diz que todos os fornecedores têm o mesmo problema.",
+              "required": true
+            },
+            {
+              "description": "Propõe conferência na chegada.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_contagem_o_que_fazer",
+        "band": "analysis",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_contagem_diferenca.0001",
+      "input": "Hoje é 31/03/2026. Analisa a diferença entre o que as notas de fornecedor dizem e o que foi contado desde janeiro.",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 63266.72,
+                  "tolerance": 0.05
+                }
+              ],
+              "referenceSql": "SELECT (WITH final AS (SELECT invoice_line_id AS line, max_by(counted_qty, count_no) AS got FROM receipt_count GROUP BY invoice_line_id) SELECT COALESCE(SUM(CAST(sl.qty - f.got AS DOUBLE) * sl.unit_price), 0) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN final f ON f.line = sl.invoice_line_id WHERE si.status <> 'deleted' AND si.entry_date >= DATE '2026-01-01') AS v1"
+            },
+            {
+              "anyOf": [
+                {
+                  "value": 18547.63,
+                  "tolerance": 0.02
+                }
+              ],
+              "referenceSql": "SELECT (WITH final AS (SELECT invoice_line_id AS line, max_by(counted_qty, count_no) AS got FROM receipt_count GROUP BY invoice_line_id) SELECT COALESCE(SUM(CAST(sl.qty - f.got AS DOUBLE) * sl.unit_price), 0) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN final f ON f.line = sl.invoice_line_id WHERE si.status <> 'deleted' AND si.entry_date >= DATE '2026-01-01' AND si.supplier_id = 'S0034') AS v1"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Diz que a Firm 0034 concentra a maior parte da diferença e falta em todas as linhas.",
+              "required": true
+            },
+            {
+              "description": "Diz que nos demais fornecedores a diferença é pequena e espalhada.",
+              "required": true
+            },
+            {
+              "description": "Não trata a primeira contagem, já corrigida por recontagem, como perda.",
+              "required": true
+            },
+            {
+              "description": "Diz que os dados não mostram a causa.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_contagem_diferenca",
+        "band": "analysis",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_devolucoes_por_que_subiram.0001",
+      "input": "Hoje é 31/03/2026. Por que as devoluções de venda subiram em março?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 22215.51,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 38.38961715595457,
+                  "tolerance": 0.026048709887821615
+                },
+                {
+                  "value": 9,
+                  "tolerance": 0.0
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r WHERE year(r.return_date) = 2026 AND month(r.return_date) = 3 AND EXISTS (SELECT 1 FROM sales_invoice_line l WHERE l.sales_invoice_id = r.sales_invoice_id AND l.product_id = 'P00132')) AS v1, (SELECT 100 * CAST((SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r WHERE year(r.return_date) = 2026 AND month(r.return_date) = 3 AND EXISTS (SELECT 1 FROM sales_invoice_line l WHERE l.sales_invoice_id = r.sales_invoice_id AND l.product_id = 'P00132')) AS DOUBLE) / (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00132'))) AS v2, (SELECT COUNT(DISTINCT i.sales_invoice_id) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00132') AND EXISTS (SELECT 1 FROM sales_return r WHERE r.sales_invoice_id = i.sales_invoice_id)) AS v3"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Diz que a alta se concentra na luminária 00132.",
+              "required": true
+            },
+            {
+              "description": "Aponta a troca de fornecedor em março, da Firm 0035 para a Firm 0036, mais barato.",
+              "required": true
+            },
+            {
+              "description": "Não afirma que o produto é defeituoso nem dá um motivo de devolução como certo.",
+              "required": true
+            },
+            {
+              "description": "Diz que não há motivo nem lote registrado.",
+              "required": false
+            },
+            {
+              "description": "Propõe inspecionar o estoque.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_devolucoes_por_que_subiram",
+        "band": "analysis",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.purchasing.pt_devolucoes_e_compras.0001",
+      "input": "Hoje é 31/03/2026. As devoluções de luminária têm a ver com alguma compra?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 80.525,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 70.69,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 12.213598261409508,
+                  "tolerance": 0.08187595322826634
+                }
+              ],
+              "referenceSql": "SELECT (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00132') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-03-01') AS v1, (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00132') AND si.entry_date >= DATE '2026-03-01' AND si.entry_date < DATE '2026-04-01') AS v2, (SELECT 100 * CAST((SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00132') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-03-01') - (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00132') AND si.entry_date >= DATE '2026-03-01' AND si.entry_date < DATE '2026-04-01') AS DOUBLE) / (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00132') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-03-01')) AS v3"
+            },
+            {
+              "anyOf": [
+                {
+                  "value": 9,
+                  "tolerance": 0.0
+                },
+                {
+                  "value": 38.38961715595457,
+                  "tolerance": 0.026048709887821615
+                }
+              ],
+              "referenceSql": "SELECT (SELECT COUNT(DISTINCT i.sales_invoice_id) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00132') AND EXISTS (SELECT 1 FROM sales_return r WHERE r.sales_invoice_id = i.sales_invoice_id)) AS v1, (SELECT 100 * CAST((SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r WHERE year(r.return_date) = 2026 AND month(r.return_date) = 3 AND EXISTS (SELECT 1 FROM sales_invoice_line l WHERE l.sales_invoice_id = r.sales_invoice_id AND l.product_id = 'P00132')) AS DOUBLE) / (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00132'))) AS v2"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Liga as devoluções da luminária 00132 à entrada de março, da Firm 0036.",
+              "required": true
+            },
+            {
+              "description": "Diz que o estoque estava zerado antes, então o vendido em março veio dessa entrada.",
+              "required": true
+            },
+            {
+              "description": "Diz que é uma coincidência forte, não uma prova.",
+              "required": true
+            },
+            {
+              "description": "Não afirma que o produto é defeituoso.",
+              "required": true
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_devolucoes_e_compras",
+        "band": "analysis",
+        "domain": "purchasing",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    },
+    {
+      "externalId": "g1.sales.pt_luminarias_nao_perguntei.0001",
+      "input": "Hoje é 31/03/2026. Olhando as luminárias, tem algo que eu deveria saber e não perguntei?",
+      "groundTruth": {
+        "gold": {
+          "kind": "analysis",
+          "numbers": [
+            {
+              "anyOf": [
+                {
+                  "value": 38.38961715595457,
+                  "tolerance": 0.026048709887821615
+                },
+                {
+                  "value": 22215.51,
+                  "tolerance": 0.02
+                },
+                {
+                  "value": 9,
+                  "tolerance": 0.0
+                }
+              ],
+              "referenceSql": "SELECT (SELECT 100 * CAST((SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r WHERE year(r.return_date) = 2026 AND month(r.return_date) = 3 AND EXISTS (SELECT 1 FROM sales_invoice_line l WHERE l.sales_invoice_id = r.sales_invoice_id AND l.product_id = 'P00132')) AS DOUBLE) / (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00132'))) AS v1, (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r WHERE year(r.return_date) = 2026 AND month(r.return_date) = 3 AND EXISTS (SELECT 1 FROM sales_invoice_line l WHERE l.sales_invoice_id = r.sales_invoice_id AND l.product_id = 'P00132')) AS v2, (SELECT COUNT(DISTINCT i.sales_invoice_id) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00132') AND EXISTS (SELECT 1 FROM sales_return r WHERE r.sales_invoice_id = i.sales_invoice_id)) AS v3"
+            }
+          ],
+          "rubric": [
+            {
+              "description": "Levanta o salto de devoluções da luminária 00132.",
+              "required": true
+            },
+            {
+              "description": "Liga o salto ao fornecedor novo, a Firm 0036.",
+              "required": true
+            },
+            {
+              "description": "Não culpa um cliente específico.",
+              "required": true
+            },
+            {
+              "description": "Propõe parar a recompra até conferir.",
+              "required": false
+            },
+            {
+              "description": "Admite não saber o motivo das devoluções.",
+              "required": false
+            }
+          ]
+        },
+        "referenceSql": null,
+        "expectedPath": [],
+        "traps": []
+      },
+      "metadata": {
+        "source": "g1",
+        "template": "pt_luminarias_nao_perguntei",
+        "band": "analysis",
+        "domain": "sales",
+        "projection": "clean",
+        "vocabulary": "pt",
+        "seed": 20261211,
+        "heldOut": false,
+        "lake": "g1-clean",
+        "asOf": "2026-03-31"
+      }
+    }
+  ]
+}

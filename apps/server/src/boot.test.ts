@@ -207,6 +207,6 @@ test('o servidor que sobe carrega as perguntas do Lab sozinho', async (t) => {
   const { rows } = await database.mastraPool.query(
     'select count(*)::int as items from mastra_lab.mastra_dataset_items',
   )
-  assert.deepEqual(rows, [{ items: 40 }])
+  assert.deepEqual(rows, [{ items: 35 }])
   await hub.stop()
 })

@@ -34,6 +34,8 @@ export type VariantReport = {
   /** Questions the variant answered and that were scored: right, wrong and not attempted together. */
   answered: number
   correct: number
+  /** The part of `answered` and `correct` that is analyses; the rest is numbers. */
+  analyses: { answered: number; correct: number }
   /** Answered with nothing to compare (no figure, list or month in the text): not right, and not a wrong answer. */
   notAttempted: number
   wilson95: Interval

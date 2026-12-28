@@ -92,14 +92,15 @@ test('the operator reads the set list, one set, its questions, a search and one 
   const { hub, operator, set, items } = await seeded(t)
   assert.equal((await read(hub, operator, '/datasets')).datasets.length, 1)
   assert.equal((await read(hub, operator, `/datasets/${set.id}`)).name, set.name)
-  assert.match(set.name, /^g1-smoke-/)
-  assert.equal(items.length, 40)
-  assert.equal(new Set(items.map((item) => item.externalId)).size, 40)
+  assert.match(set.name, /^g1-pt-/)
+  assert.equal(set.metadata.title['pt-BR'], 'Compras, vendas e estoque')
+  assert.equal(items.length, 35)
+  assert.equal(new Set(items.map((item) => item.externalId)).size, 35)
 
   const found = await read(
     hub,
     operator,
-    `/datasets/${set.id}/items?search=${encodeURIComponent('Firm 0014')}&perPage=50`,
+    `/datasets/${set.id}/items?search=${encodeURIComponent('depósito')}&perPage=50`,
   )
   assert.equal(found.items.length, 3)
 
@@ -169,11 +170,11 @@ test("the questions are in the Lab's schema and the server's own Mastra holds no
   const { rows } = await hub.test.mastraPool.query(
     'select count(*)::int as items from mastra_lab.mastra_dataset_items',
   )
-  assert.deepEqual(rows, [{ items: 40 }])
+  assert.deepEqual(rows, [{ items: 35 }])
   assert.deepEqual((await hub.mastra.datasets.list()).datasets, [])
 })
 
-test('seeding twice at once and then again leaves one set of 40, its id its name', async (t) => {
+test('seeding twice at once and then again leaves one set of 35, its id its name', async (t) => {
   const hub = await hubOn(t)
   const operator = await personOn(hub, ANA)
   await Promise.all([hub.lab.seed(), hub.lab.seed()])
@@ -182,7 +183,7 @@ test('seeding twice at once and then again leaves one set of 40, its id its name
   assert.equal(datasets.length, 1)
   assert.equal(datasets[0].id, datasets[0].name)
   const listed = await read(hub, operator, `/datasets/${datasets[0].id}/items?perPage=100`)
-  assert.equal(listed.pagination.total, 40)
+  assert.equal(listed.pagination.total, 35)
 })
 
 test("the Lab's database out: the server answers, the seed is logged, a read is a Problem", async (t) => {

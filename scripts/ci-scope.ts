@@ -35,7 +35,8 @@ function run(command: string, args: string[]): string {
 function reached(base: string): string[] | undefined {
   try {
     const from = run('git', ['merge-base', base, 'HEAD'])
-    if (run('git', ['diff', '--name-only', from, 'HEAD']) === '') return undefined
+    const changed = run('git', ['diff', '--name-only', from, 'HEAD'])
+    if (changed === '') return undefined
     const folders = run('pnpm', [
       'ls',
       '--recursive',
@@ -47,6 +48,10 @@ function reached(base: string): string[] | undefined {
       .split('\n')
       .filter(Boolean)
       .map((folder) => relative(process.cwd(), folder))
+    // The Lab's set is written by the Python generator, whose test reads it by a path the graph does not see.
+    if (changed.split('\n').includes('packages/evals/fixtures/lab-pt.dataset.json')) {
+      folders.push('apps/extraction')
+    }
     return folders.includes('') ? undefined : folders
   } catch (error) {
     console.log(`::warning title=scope::every area runs: ${String(error)}`)
