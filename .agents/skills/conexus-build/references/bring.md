@@ -12,7 +12,8 @@ to the copy is said in that row.
 - Names change to this tree's words.
 - A test that comes with the part is kept only if it passes through the public door without
   changing its meaning; otherwise it is rewritten against the criteria.
-- Every line kept passes the study rule ([`conexus-study`](../../conexus-study/SKILL.md)).
+- Every line kept passes the test in [evidence](../../conexus-spec/references/evidence.md): native
+  wins until a run says otherwise.
 
 ## Code from Mastra Code or Factory
 

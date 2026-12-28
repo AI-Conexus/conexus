@@ -12,7 +12,10 @@ own each stage's procedure.
   Apps** or **Redesenho** (only the Hub's shell and pieces). The platform is maintenance, not a
   track: its defects follow L4 in the finding track. Once the contract file lands, Agentes e Apps
   reaches company data only through it, changed through an issue labelled `contrato`. A unit
-  touching another track's file waits for its units on it. Study, scope and draft method changes, with no product code, can run beside construction. A dependent step waits and its card writes the dependency. A change
+  touching another track's file waits for its units on it. Study, scope and draft method changes, with no product code, can run beside construction. A dependent step waits and its card writes the dependency. Dados owns
+  `packages/connectors/src/<provider>/` and its fakes; a change to a shared contract
+  (`packages/contracts`, migrations, `knowledge/llms.txt`, guides) **must** be read by the
+  Agentes e Apps track. A change
   [AGENTS.md](../../AGENTS.md) exempts from a card is not a step. [review]
 - **L2.** A step **should** be usable within a few days, with about 4,000 changed code lines,
   tests and generated files excluded; split before build past that. [review]
@@ -34,7 +37,7 @@ own each stage's procedure.
 
   Full keeps every step. Low risk takes a short issue (the founder's words, the screen test as
   acceptance, and the files,
-  [conexus-align](../skills/conexus-align/SKILL.md)'s summary when mandatory), one L9 review approving its head, `ci`, `processo` and firstmate's
+  [conexus-spec](../skills/conexus-spec/SKILL.md)'s `## Alinhamento` when mandatory), one L9 review approving its head, `ci`, `processo` and firstmate's
   merge on the founder's yes (L14); firstmate closes it: no study, cartão, unit, approval, QA or
   L17 proof. [review]
 
@@ -76,7 +79,7 @@ own each stage's procedure.
   once. [review]
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
   and sweep its class through the diff. Each verdict asking for changes is a round; the third
-  returns the card to the founder, whatever the cause (L27's light method: one re-review). An
+  returns the card to the founder, whatever the cause. An
   approval with open Fechamentos closes the review: they go on the closing list (L12), settled in
   the step's last pull request (L19); that pull request's own Fechamentos become one `next-card`
   issue. [review]
@@ -99,8 +102,8 @@ own each stage's procedure.
 
 - **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits. Firstmate
   merges it only with his yes, a review approving its head, green CI
-  on a head up to date with `main`, and the browser agent's proof, or his word on one that lacked
-  environment; merges of what he approved, reviewed and green, **may** share one yes. A proof's decision record carries documents
+  on a head up to date with `main`, and, on a full-risk card (L30), the browser agent's proof, or his
+  word on one that lacked environment; merges of what he approved, reviewed and green, **may** share one yes. A proof's decision record carries documents
   only. [firstmate]
 - **L14.** GitHub's `main` ruleset blocks deletion and force-push, and refuses a merge until `ci`
   and `processo` are green and the branch is up to date with `main`. Only firstmate **may** merge a
@@ -143,13 +146,3 @@ own each stage's procedure.
   request before the step needing it, as native configuration first (Biome, TypeScript, knip,
   dependency-cruiser), a script only when none serves. A finding asking for a change waits in the
   method queue, an issue with the method label. [processo for skills and guides, review for checks]
-
-
-## 7. Light method
-
-- **L27.** After its first milestone, a full-risk Dados card **must** use the light method of
-  [the pattern card](../skills/conexus-scope/references/pattern-card.md). Dados owns
-  `packages/connectors/src/<provider>/` and its fakes, and a change to a shared contract
-  (`packages/contracts`, migrations, `knowledge/llms.txt`, guides) **must** be read by the Agentes e Apps track.
-  [review]
-

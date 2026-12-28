@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 
-// The repository's own knip.jsonc over a planted tree: no folder hides its dead exports (rubric R11.c).
+// The repository's own knip.jsonc over a planted tree: no folder hides its dead exports (code C74).
 const ROOT = join(import.meta.dirname, '..')
 const dirs: string[] = []
 after(() => {
