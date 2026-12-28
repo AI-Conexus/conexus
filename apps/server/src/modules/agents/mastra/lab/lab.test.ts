@@ -265,7 +265,14 @@ test("nobody but the operator calls the Lab's operations", async (t) => {
   await dataset.createExperiment({
     id: `${planted}.current`,
     grouping: { comparisonId: planted },
-    metadata: { lab: { draft: { instructions: 'Changed.' } } },
+    metadata: {
+      lab: {
+        fingerprint: 'f',
+        draft: { instructions: 'Changed.' },
+        models: { current: 'anthropic/claude-sonnet-5-5', draft: 'anthropic/claude-sonnet-5-5' },
+        maximumUsd: 15,
+      },
+    },
   })
   for (const operation of operations(set.id)) {
     const nobody = await send(hub, operation)
