@@ -59,6 +59,9 @@ export function sameAnswer(gold: Gold, rows: Cells): boolean {
     case 'refusal':
     case 'clarify':
       return true
+    // An analysis has one reference SQL per number, not one per item: an item-level SQL never matches it.
+    case 'analysis':
+      return false
   }
 }
 

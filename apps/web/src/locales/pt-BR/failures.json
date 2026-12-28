@@ -273,5 +273,7 @@
   "LAB_JUDGE_NOT_CALIBRATED.phrase": "O juiz ainda não foi conferido.",
   "LAB_DATA_NOT_READY.phrase": "Os dados de teste não estão prontos.",
   "LAB_ALREADY_RUNNING.phrase": "Já há uma comparação rodando.",
-  "LAB_MAXIMUM_TOO_LOW.phrase": "O custo previsto passa do máximo."
+  "LAB_MAXIMUM_TOO_LOW.phrase": "O custo previsto passa do máximo.",
+  "LAB_NOT_FINISHED.phrase": "Esta comparação não terminou.",
+  "LAB_ALREADY_DECIDED.phrase": "Esta comparação já foi decidida."
 }
