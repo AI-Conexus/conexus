@@ -68,3 +68,17 @@ The pieces and their tests, over the invented notebooks connector of the kit's t
 Google's documentation and nothing of it was tried on a real account. Its login is `EXCLUSIVE` until a measurement, so
 the Hub offers it no copy yet ([0077](../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)).
 A window lists every picked place each time, within the source's calls a minute.
+
+## Where it lives
+
+The kit's pieces are in [`connector-sdk`](../../packages/connector-sdk/src/); the Hub's side is
+[`copy-source.ts`](../../apps/server/src/modules/connectors/copy-source.ts) and
+[`gone-tables.ts`](../../apps/server/src/modules/lakehouse/ingestion/gone-tables.ts).
+
+## How to change it
+
+Change the piece and run its test beside it: `tables-account*.test.ts` or `grid.test.ts`.
+
+## Decisions and rules
+
+More than one origin: [0096](../../docs/decisions/connectors/0096-connectors-a-system-may-have-more-than-one-fixed-origin.md).

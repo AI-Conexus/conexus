@@ -61,6 +61,22 @@ last result and, while that run is `HELD`, when the table last built. A run asks
 model that did not end `BUILT`, once a copy touches some model's input. Who may approve treatments
 [is told](../platform/central.md#the-bell) when a model holds and when it builds again.
 
+## Where it lives
+
+| Part | Code |
+| --- | --- |
+| The build and the swap | [`treat/`](../../apps/extraction/src/conexus_extraction/treat/) |
+| The task the Hub sends | [`treat-task.ts`](../../apps/server/src/modules/lakehouse/transformation/treat-task.ts) |
+| Results and tests | [`treatment.ts`](../../packages/contracts/src/lakehouse/treatment.ts), [`treatment-tests.ts`](../../packages/contracts/src/lakehouse/treatment-tests.ts) |
+
+## What exists today
+
+`silver` and `gold` tables swap one at a time, with no transaction over two.
+
+## How to change it
+
+Change the task and run [`test_treat.py`](../../apps/extraction/tests/test_treat.py).
+
 ## Decisions and rules
 
 Why the task swaps, what it costs and the debt it accepts:
