@@ -40,7 +40,7 @@ that fits:
 One short page in Portuguese: at most five architecture candidates, each with the files, the
 friction, the change in plain words and how strong the case is; then each repeated mistake with its
 fix and level; then the one you would do first. Each accepted item becomes an issue on the board; a
-method change follows [delivery L20](../../references/delivery.md). A candidate the person picks is
+method change follows [delivery L20](../../../docs/rules/delivery.md). A candidate the person picks is
 designed by [conexus-spec](../conexus-spec/SKILL.md).
 
 Sources ([licences](../NOTICE.md)): `improve-codebase-architecture` and `retro` from Matt Pocock's

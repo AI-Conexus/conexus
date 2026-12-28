@@ -19,7 +19,7 @@ every connector through one executor ([0056](../../../docs/decisions/connectors/
 so a new connector adds a folder and one registration, and no Hub code.
 
 **One source.** The kit is the only place that names a provider
-([security S36](../../../docs/guides/security.md),
+([security S36](../../../docs/rules/security.md),
 [0069](../../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md)). A provider's id, route,
 field, error code or limit never appears in `apps/server`, `apps/web` or a prompt. The live calls
 and the lake copy read the same definition
@@ -27,7 +27,7 @@ and the lake copy read the same definition
 redeclares a system ([0074](../../../docs/decisions/lakehouse/0074-python-for-extraction-in-apps-extraction.md)).
 
 **What is fixed.** Operation ids and the answer `{ linhas, temMais }` are a contract read in five
-places ([live](../../../knowledge/connectors/live.md)). The founder kept them on 2026-11-24: "Okay, vamos manter então
+places ([live](../../../docs/explanation/connectors/live.md)). The founder kept them on 2026-11-24: "Okay, vamos manter então
 e continuar o desenvolvimento". Never rename an id or reshape the answer.
 
 ## The native rule
@@ -47,7 +47,7 @@ order of the work, each with its step in [add](references/add.md):
 
 1. Make the folder (step 1).
 2. Add it to `CONNECTORS` (step 9). Restart a Hub you already run
-   ([run](../../../knowledge/start/run.md)) and open Dados, Fontes; without one, the
+   ([run](../../../docs/how-to/run-conexus.md)) and open Dados, Fontes; without one, the
    conformance is the check.
 3. Put in the real login and routes (steps 2 and 3), and get the system's app keys (step 10).
 4. Record the real answers (step 4).
@@ -58,13 +58,13 @@ order of the work, each with its step in [add](references/add.md):
 ## Read in this order
 
 1. [sources](references/sources.md): the source type, our example for each need, how to ask.
-2. [kit](../../../knowledge/connectors/kit.md): each kit piece, its reference and the difference.
-3. [live](../../../knowledge/connectors/live.md): the executor, who calls it, writes, and where the operation ids are kept;
-   the [overview](../../../knowledge/connectors/overview.md) says what a connector is and its two paths.
+2. [kit](../../../docs/explanation/connectors/kit.md): each kit piece, its reference and the difference.
+3. [live](../../../docs/explanation/connectors/live.md): the executor, who calls it, writes, and where the operation ids are kept;
+   the [overview](../../../docs/explanation/connectors/overview.md) says what a connector is and its two paths.
 4. [lake](references/lake.md): what a table needs proved, and whole or by date.
 5. [sync strategies](references/sync-strategies.md): which read by date, and how a deleted row leaves.
 6. [tables](references/tables.md): each field of a declaration and its test.
-7. [passes](../../../knowledge/lakehouse/passes.md): what a copy pass keeps and removes.
+7. [passes](../../../docs/explanation/lakehouse/passes.md): what a copy pass keeps and removes.
 8. [add](references/add.md): the steps to add a connector.
 9. [checklist](references/checklist.md): what a review applies.
 10. [gaps](references/gaps.md): what the kit lacks, and where each piece gets built.
@@ -80,7 +80,7 @@ A new connector starts at 12. A build reads 1 to 3, 8, 12, 4 to 7 for tables, 11
 - For what the template lacks, copy the example [sources](references/sources.md) names for the need.
 - Record every provider shape from the real service with invented values; only before gate 2 may
   documentation stand in, marked
-  ([testing T29](../../../docs/guides/testing.md), [security S40](../../../docs/guides/security.md)).
+  ([testing T29](../../../docs/rules/testing.md), [security S40](../../../docs/rules/security.md)).
 - A credential is `EXCLUSIVE` until a measurement proves it `SHAREABLE`
   ([0077](../../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)).
 - A write declares what only its provider knows
@@ -88,7 +88,7 @@ A new connector starts at 12. A build reads 1 to 3, 8, 12, 4 to 7 for tables, 11
   person first is the agent tool's native `requireApproval` (below).
 - Each text a person reads that the connector declares (summary, subjects, labels,
   descriptions, a login field's help) is written in `pt-BR` and `en`
-  ([web W37](../../../docs/guides/web.md); the kit takes both from #2049 on). Ids, the system's
+  ([web W37](../../../docs/rules/web.md); the kit takes both from #2049 on). Ids, the system's
   name and lake names never change by language.
 - A piece the kit lacks enters with the first connector that needs it, in the kit and named for no
   provider ([gaps](references/gaps.md)).

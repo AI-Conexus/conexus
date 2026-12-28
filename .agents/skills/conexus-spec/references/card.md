@@ -32,7 +32,7 @@ quem chama quem; as operações da API; os dados e a migração; falha, repetiç
 | Grupo | Unidade | O que entrega | Pastas | Guia além do de código | Depende de |
 | --- | --- | --- | --- | --- | --- |
 
-<um grupo por trabalhador ([delivery L9](../../../references/delivery.md))>
+<um grupo por trabalhador ([delivery L9](../../../../docs/rules/delivery.md))>
 
 **Orçamento de código alterado.** U<k>: <linhas, sem testes nem gerados>. Total da etapa: <linhas>.
 
@@ -66,7 +66,7 @@ e as peças de `components/` que usa ([a screen](evidence.md#a-screen)).
 
 ### As decisões do firstmate
 
-| # | Decisão reversível ([delivery L6](../../../references/delivery.md)) | Por quê, com a evidência | Como desfazer |
+| # | Decisão reversível ([delivery L6](../../../../docs/rules/delivery.md)) | Por quê, com a evidência | Como desfazer |
 | --- | --- | --- | --- |
 
 <ou "nenhuma">
@@ -133,17 +133,17 @@ What the builder does not touch, and what stops it.
   owner of each contract the unit creates. A
   unit that adds a package lists the shared root files it changes (`package.json`,
   `pnpm-lock.yaml`, `biome.json`, `ci.yml`). A check the step needs is no unit
-  ([delivery L20](../../../references/delivery.md)).
+  ([delivery L20](../../../../docs/rules/delivery.md)).
 - Each unit ends green on its own; past the budget of delivery L2, split.
 - A contract lands with its first implementer, and a migration that changes the catalog snapshot
   lands with the unit that owns `database-grants.sql`.
 - A criterion about a provider's behaviour cites the installed provider's code.
 - The founder's page holds only his real decisions: a product choice, references diverging on what
-  a person sees, a remendo row of his ([delivery L6](../../../references/delivery.md)), a
+  a person sees, a remendo row of his ([delivery L6](../../../../docs/rules/delivery.md)), a
   guide rule the study found resting only on "implemented so". Never a fact a run can show, a
   technical choice where the references converge, the wording of a library's output, or a
   rare case.
-- Every row [code C75](../../../../docs/guides/code.md) asks is in the table, and every file the units
+- Every row [code C75](../../../../docs/rules/code.md) asks is in the table, and every file the units
   change is explained by a row or a contract. A remendo row without its proof and its
   [boundaries](../../../../docs/reference/boundaries.md) entry goes back to the study.
 - Each invariant in prose has its criterion and test.
@@ -162,7 +162,7 @@ Answer each by card line.
 1. For each thing a criterion or contract observes, open the guide that owns it: does the card
    hold against its rules, cited or not?
 2. Does each named test reach what it tests through the public door ([testing
-   T5](../../../../docs/guides/testing.md))?
+   T5](../../../../docs/rules/testing.md))?
 3. Does any criterion rest on a fact the study lists as not proved?
 4. Does every write the study listed have its row in the failure table?
 5. Does the state matrix give every screen its states, and every contract field a writer and a
@@ -172,4 +172,4 @@ Answer each by card line.
 7. Does every reference row and every line a unit cites say what the card claims at the installed
    version, with its unit or a reason to stay out and, when built, its trace?
 8. Has every foreign key its "ao apagar"?
-9. Stacked or interdependent pull requests ([delivery L9](../../../references/delivery.md))?
+9. Stacked or interdependent pull requests ([delivery L9](../../../../docs/rules/delivery.md))?

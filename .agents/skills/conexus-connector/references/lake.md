@@ -3,7 +3,7 @@
 The copy to the lake is built: the kit declares the tables and `apps/extraction/` runs the copy.
 This page says what a table needs proved and whether it is read whole or by date;
 [tables](tables.md) gives each field of the declaration, and
-[What a pass keeps](../../../../knowledge/lakehouse/passes.md) what the copy does. Where a page and
+[What a pass keeps](../../../../docs/explanation/lakehouse/passes.md) what the copy does. Where a page and
 the code differ, the code wins.
 
 ## Before a table goes to the lake

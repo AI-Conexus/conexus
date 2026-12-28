@@ -4,7 +4,7 @@ description: Each mechanism Conexus writes itself instead of using its library, 
 
 # Boundaries: where Conexus keeps a hand-made piece over its library
 
-[Code C75](../guides/code.md) says to use the library's own mechanism first. This file records each
+[Code C75](../rules/code.md) says to use the library's own mechanism first. This file records each
 mechanism that Conexus writes itself instead, with the library line it replaces and the reason. The
 versions are the installed ones, except five candidates read from the npm registry and not
 installed: remark-validate-links 13.1.0, the Cloudflare SDK 7.3.0, zod-openapi 6.0.2,
@@ -22,7 +22,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `scripts/check-local.ts` starts the platform's Biome binary and
   `wrangler/wrangler-dist/cli.js` itself, turns 128 plus a signal from `pnpm run` into a red step,
   and refuses uncommitted work before `--changed`.
-- **Why.** [Delivery L29](../../.agents/references/delivery.md): a step the machine's memory guard ended must be
+- **Why.** [Delivery L29](../rules/delivery.md): a step the machine's memory guard ended must be
   red, and the check reads the commit to be pushed. `quality --fast` also starts Biome through the launcher
   (`scripts/quality-complexity.ts:101`) and reads no status, which would be 0: a killed Biome leaves
   no report, so reading it at line 105 fails the step, as an ordinary exit that does not run again.
@@ -72,9 +72,9 @@ changes, reread the line it names.
   `databaseFailure` and a 5xx it cannot name, a refused connection among them, to
   `DATABASE_UNAVAILABLE`. A library command goes through `database.command`, which
   `databaseFailure` maps in the database module.
-- **Why.** [Code C50 and C52](../guides/code.md): the database is the library's one outside system;
+- **Why.** [Code C50 and C52](../rules/code.md): the database is the library's one outside system;
   unavailable SQLSTATEs map to 503 (`DATABASE_UNAVAILABLE`), while a refused write or unexpected
-  database error is 500 (`INTERNAL_UNEXPECTED`). [Security S41](../guides/security.md): only a code
+  database error is 500 (`INTERNAL_UNEXPECTED`). [Security S41](../rules/security.md): only a code
   leaves. The test "banco fora" in `database-down.test.ts` fails without the piece, and the test
   "senha que não grava" in `password-write.test.ts` fails without the option.
 
@@ -93,7 +93,7 @@ changes, reread the line it names.
   before any person exists to scope it, and takes
   `transactionLock` (`database.ts`, a `pg_advisory_xact_lock`) on the key `conexus.first-person`,
   which ends with the transaction.
-- **Why.** [Code C37 and C65](../guides/code.md), [data D22](../guides/data.md). A refusal anywhere
+- **Why.** [Code C37 and C65](../rules/code.md), [data D22](../rules/data.md). A refusal anywhere
   in an accept leaves nothing, and `forgetLinks` deletes through the same transaction. The test
   "aceitar: uma escrita recusada no meio do aceite" in `invitation-acceptance.test.ts` guards it.
   The plugin's own transaction joins ours through `runWithTransaction`. The tests "ao mesmo tempo, com dois e-mails" and
@@ -109,7 +109,7 @@ changes, reread the line it names.
   with `SESSION_REQUIRED`. Its callers are the acceptance of an app invitation
   (`projects/app-invitations.ts`) and the operator's cancel and renewal of an owner's invitation
   (`identity/invitation-management.ts`).
-- **Why.** [Security S8](../guides/security.md): a command serializes with the revocation of its
+- **Why.** [Security S8](../rules/security.md): a command serializes with the revocation of its
   session until it commits. "o operador cuja sessão sai no meio não cancela nem renova" in
   `operations/owner-invitation.test.ts` covers the cancel and the renewal. The acceptance of an app
   invitation has no test of its own for a session that ends while it waits.
@@ -123,7 +123,7 @@ changes, reread the line it names.
   the same rows without those checks (`adapter.mjs:142`, `:358`, `:736`, `:802`), on
   `getCurrentAdapter`, so inside `runWithTransaction` on the Hub's transaction.
 - **Hand-made piece.** `organizationAdapter` in `apps/server/src/platform/identity/auth.ts`, on the
-  operator's path: `registerCompanyOn` and `renameCompanyOn` in `clients.ts`, and an owner's
+  operator's path: `registerCompanyOn` and `renameCompanyOn` in `operated-companies.ts`, and an owner's
   invitation, its cancel and its renewal when the admission is the operator's
   (`CompanyOperatorProof`) in `invitations.ts` and `invitation-management.ts`. The Hub's admission
   decides who writes (`admitOperator`, `admitCompany`), the role is only owner
@@ -142,14 +142,14 @@ changes, reread the line it names.
   has it act on the people as an owner, so the rule "only a company with no member" is gone and the
   mail says "primeiro dono" only for a company with no member ("empresa ativa" in
   `owner-invitation.test.ts` also checks the subject). Members keep the native endpoints: the
-  founder's answer A on the 4.2 code audit, 2026-10-17 ([delivery L12](../../.agents/references/delivery.md)).
+  founder's answer A on the 4.2 code audit, 2026-10-17 ([delivery L12](../rules/delivery.md)).
   "convidar: o administrador pedindo dono…" in `invitations.test.ts` fails when a member's
   invitation is written by the adapter instead: the Hub no longer checks the creator role or an
   existing member itself. "renovar: o administrador renovando o convite de um dono…" fails when a
   member's renewal skips the endpoint. A member's cancel has no such test: the admission already
   requires `invitation: ["create"]`, every default role that holds it also holds `cancel`, and the
   endpoint writes the same status, so no test can tell the endpoint from the adapter there. The test
-  "sem membro" in `platform/operations/clients.test.ts` fails when the company is created by the
+  "sem membro" in `platform/operations/company-records.test.ts` fails when the company is created by the
   endpoint; "recusas" guards that the adapter writes inside the Hub's transaction, which it joins
   through `runWithTransaction`. When
   the library changes, reread `getOrgAdapter`'s signature and these four methods.
@@ -197,14 +197,14 @@ changes, reread the line it names.
   the endpoint answers `ORGANIZATION_DELETION_DISABLED` before it reads the session. The adapter's
   `deleteOrganization` (`adapter.mjs:377`) deletes the members, the invitations and the company
   and returns the id whether or not a row was there.
-- **Hand-made piece.** `deleteCompanyOn` in `identity/clients.ts`, called by `remove` in
-  `operations/clients.ts` after the client's row is deleted. No check follows: the adapter returns
+- **Hand-made piece.** `deleteCompanyOn` in `identity/operated-companies.ts`, called by `remove` in
+  `operations/company-records.ts` after the client's row is deleted. No check follows: the adapter returns
   no row count, and a read afterwards passes the same row policy as the DELETE. A correction and a
   deletion lock the company, then the operator's row, then the client, the order the invitations and
   the accept keep (`lockCompany` first).
 - **Why.** Only the operator deletes, by the client's revision and name (code C38). The test
   "apagar só pela Central" in `sign-up.test.ts` fails when the endpoint opens; "apagar:
-  concorrência" in `client-deletion.test.ts` deadlocks when the operator's row is locked before the
+  concorrência" in `company-record-deletion.test.ts` deadlocks when the operator's row is locked before the
   company's.
 
 ### Taking a person out: native for members; changing a role: the Hub's, through the plugin's adapter
@@ -234,7 +234,7 @@ changes, reread the line it names.
 - **Why.** The Central acts on a company's people without being a member, and a role is not
   overwritten from a stale screen, which the library's endpoint cannot tell. The native last-owner
   count stays unlocked for members who remove or leave, a library defect (better-auth#13035) the founder accepted on
-  2026-11-29 ([security S11](../guides/security.md)). Tests: "quem tira quem", "papel: cada célula",
+  2026-11-29 ([security S11](../rules/security.md)). Tests: "quem tira quem", "papel: cada célula",
   "último dono", "sair: o membro sai pelo leave nativo", "tirar: quem é tirado" and "tirar: se o
   gancho que solta o acesso falha" in `memberships.test.ts`; "Central: sem virar membro", "as rotas
   de pessoas do Hub são da Central" and "a porta da Central recusa um membro antes do operador" in
@@ -254,7 +254,7 @@ changes, reread the line it names.
   first and fails loud when the database is down, and `hooks.after` logs the session's life without
   the token.
 - **Why.** The Hub has no session routes of its own, and the limit of
-  [security S30](../guides/security.md) applies in the library's router. The test "limite: a 11ª
+  [security S30](../rules/security.md) applies in the library's router. The test "limite: a 11ª
   tentativa" in `sign-in.test.ts` fails when the rule goes.
 
 ### An earlier link stops working when a new one is given
@@ -266,7 +266,7 @@ changes, reread the line it names.
   person's links by their stored value, the person's id, with Drizzle's `delete`, in the caller's
   transaction: the reset hook's own, which commits before the library writes the new link, or the
   invitation command's.
-- **Why.** [Code C37](../guides/code.md). The test "com a pessoa ainda sem senha" in
+- **Why.** [Code C37](../rules/code.md). The test "com a pessoa ainda sem senha" in
   `first-person.test.ts` fails without it. The
   invitation password command consumes its reset token in the same transaction; it sends no link.
 
@@ -277,7 +277,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `apps/server/src/platform/identity/auth-hooks.ts`, `beforeHook`. It deletes
   the session row first, which fails the request when the database refuses. Only after that does the
   library's `signOut` run, which expires the cookies.
-- **Why.** [Security S13](../guides/security.md). With the library's order, a database failure
+- **Why.** [Security S13](../rules/security.md). With the library's order, a database failure
   answers "signed out" to a session that is still alive. The test "sair com o banco
   fora" in `session.test.ts` fails without the piece.
 
@@ -298,7 +298,7 @@ changes, reread the line it names.
   or without members, under the company's lock when the action writes: it reads and changes the
   people as an owner and invites only an owner. Each answers a nominal proof, `MemberProof`,
   `CompanyOperatorProof` or `OperatorProof`, which the Hub's reads and writes require.
-- **Why.** [Security S6, S7, S8, S10 and S11](../guides/security.md). An outsider, an unknown
+- **Why.** [Security S6, S7, S8, S10 and S11](../rules/security.md). An outsider, an unknown
   company and a role without the action get the same 404, with the reason only in the log. The tests
   "fora: o membro lê a empresa" and "fora: o operador não lê a empresa como membro" in
   `companies.test.ts` cover the doors, "um resolvedor" in `admission.test.ts` holds the Hub's
@@ -354,8 +354,8 @@ changes, reread the line it names.
   With the company's lock (`MANAGER_ORDER`), it counts the company's other live pending app
   invitations against `CAPACITY.openInvitations` (`INVITATIONS_FULL`), then the inviter's app
   invitations in the company inside `INVITATION_PACE`, 10 a minute (`INVITATIONS_EXCEEDED`).
-- **Why.** The founder's numbers, [security S28](../guides/security.md) and
-  [code C65](../guides/code.md). The test "o convite de app: o ritmo e as tentativas do link" in
+- **Why.** The founder's numbers, [security S28](../rules/security.md) and
+  [code C65](../rules/code.md). The test "o convite de app: o ritmo e as tentativas do link" in
   `app-invitations-company.test.ts` reaches the 429 on the 11th. No test reaches
   `INVITATIONS_FULL`.
 
@@ -391,7 +391,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `createFirstPerson` in `apps/server/src/platform/identity/first-person.ts` and `hasPassword` in
   `auth.ts`. They read the person by
   e-mail, whether she has a password, and whether the installation has anyone, inside the command's
-  transaction, and parse each row as [code C27](../guides/code.md) says: a person against the
+  transaction, and parse each row as [code C27](../rules/code.md) says: a person against the
   contract's `Person`, an account against its password.
 - **Why.** The public reads need a session (`/admin/list-users`) or return no password state, and
   these run before anyone is signed in. The reads join the command's transaction through
@@ -407,7 +407,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `linkTokenOf` in `apps/server/src/platform/identity/auth.ts`. The configured
   `sendResetPassword` gives the token to the `AsyncLocalStorage` slot of the call that asked, and
   the first-person command builds its link; the invitation command spends the token immediately.
-- **Why.** [Security S36](../guides/security.md): the token reaches only the command, never an
+- **Why.** [Security S36](../rules/security.md): the token reaches only the command, never an
   e-mail sent inside the library's call or a log. Building the token ourselves would copy the
   library's private identifier format. The test "com a pessoa ainda sem senha" in
   `first-person.test.ts` reads its link; `password-write.test.ts` proves the invitation writes a
@@ -433,7 +433,7 @@ changes, reread the line it names.
   revision, so a late reply for an earlier send cannot mark a renewed invitation. `mailed_at` is an
   additional field with `input: false`, which leaves it out of the plugin's request body
   (`better-auth/dist/db/to-zod.mjs:17`).
-- **Why.** [Code C37](../guides/code.md). Sent inside the transaction, a slow provider holds the
+- **Why.** [Code C37](../rules/code.md). Sent inside the transaction, a slow provider holds the
   company's lock, and a rollback after the send mails an invitation that does not exist; sent after
   the commit with no record, a Hub stopped before the send leaves a replay that mails nothing
   (founder, 2026-10-15, "A"). The test "o endereço do administrador recusado pelo provedor" in
@@ -466,7 +466,7 @@ changes, reread the line it names.
   it, as the founder decided on 2026-11-29. The library's two limits stay open: another person
   learns whether the invitation is open, and two accepts at once can both pass the member limit.
   The Operations Central keeps its own locks.
-- **Why.** Native before custom ([code C75](../guides/code.md)). `invitations.test.ts` covers the
+- **Why.** Native before custom ([code C75](../rules/code.md)). `invitations.test.ts` covers the
   library's accept through the Hub's door.
 
 ### Public invitation responses and terminal replay
@@ -490,7 +490,7 @@ changes, reread the line it names.
 - **Hand-made piece.** None. `auth.ts` gives `/invite-member`, `/invitation/password` and
   `/invitation/decline` a `customRules` entry each, so the library's router counts them by address,
   before the business work and apart from whether the request is refused.
-- **Why.** [Security S28](../guides/security.md). The tests for the paced endpoints in
+- **Why.** [Security S28](../rules/security.md). The tests for the paced endpoints in
   `invitation-password.test.ts` and `invitations.test.ts` reach 429 after the allowed attempts.
 
 ### Password recovery: the library's reset link, with a hook for the pace
@@ -521,7 +521,7 @@ changes, reread the line it names.
   no `signal`, and any failure of the service comes back as one 500 with no code.
 - **Hand-made piece.** None: `haveIBeenPwned()` is installed as is. The Hub maps the library's
   `PASSWORD_COMPROMISED` to its own failure for the invitation's password, which it writes itself.
-- **Why.** [Security S36, S41](../guides/security.md). No test reaches the real service. In-process
+- **Why.** [Security S36, S41](../rules/security.md). No test reaches the real service. In-process
   tests use the `fetch` that `createTestDatabase` plants (`testing/test-password-service.ts`).
   Hubs that tests spawn load `testing/test-password-preload.ts`. The Docker image test
   (`tests/e2e/invitation-image.test.ts`) blocks the host with `--add-host` and sets the password in
@@ -541,7 +541,7 @@ changes, reread the line it names.
   never by a subject. `modules/agents/mastra/mastra-login.test.ts` builds the provider over it with one
   `@ts-expect-error` at that boundary, as `auth.ts` does for `getOrgAdapter`; it breaks the day the
   library's type fits, and then goes.
-- **Why.** [Code C75](../guides/code.md): the native provider reads the session the Hub already
+- **Why.** [Code C75](../rules/code.md): the native provider reads the session the Hub already
   keeps, so no second login is written. The cases of that test read what the provider
   returns: "prazo total" fails without `capAtTotalLifetime`, since the provider does not read the
   total, and every case fails to compile without `auth` in the object. The 401 for a database that
@@ -558,7 +558,7 @@ changes, reread the line it names.
   `secret.ts` (the value that never prints) and `reseal.ts` (moves one sealed value to the current
   key), all in `apps/server/src/infra/`. `apps/server/src/reseal.ts` runs it after each deploy's
   migrations.
-- **Why.** [Security S32](../guides/security.md): copying the ciphertext to another row must change
+- **Why.** [Security S32](../rules/security.md): copying the ciphertext to another row must change
   its identity, and the library does not bind a blob to a row. Carrying the context inside the
   plaintext would be hand-written code again and would change the format of every sealed row. The
   rotation the library has is not the gap. Revalidate when `symmetricEncrypt` takes associated data.
@@ -606,7 +606,7 @@ changes, reread the line it names.
   the agent's ([#1691](https://github.com/AI-Conexus/conexus/issues/1691), M4) wire both. The two app-data doors without a
   reader, `apps/builder-data.ts:46` and `apps/index.ts:125`, turn `SILENT` into `NOT_FOUND`; those
   cards pass them through `reachFailureOf` when they wire them.
-- **Why.** The contract is the one the other track reads ([delivery L1](../../.agents/references/delivery.md)), so
+- **Why.** The contract is the one the other track reads ([delivery L1](../rules/delivery.md)), so
   it stays until #1691, the first reader of company data by an agent.
 
 ## TanStack Router 1.170.44: stable public-page data
@@ -620,7 +620,7 @@ changes, reread the line it names.
   live-location implementation when restored. `states.test.tsx`/`__root.test.tsx` exercise both
   initial destinations. Invitation success stays visible while refresh is held, hides obsolete
   actions, and does not follow navigation to another invitation (`invitation.test.tsx`). The
-  founder-approved [code C48](../guides/code.md) wording exception remains on closing.
+  founder-approved [code C48](../rules/code.md) wording exception remains on closing.
 
 ## shadcn: nonurgent Notice
 
@@ -658,7 +658,7 @@ changes, reread the line it names.
   `.Size`, from the npm era: U2 baseline 146,474,446 bytes, integrated image 93,399,171 bytes
   (53,075,275 fewer). These are whole-Hub sizes, not the study's isolated mail-layer delta.
   Full-image `.Size` measured on 2026-12-03: npm 173,815,486 bytes, pnpm 170,323,433 bytes. Inline colors/tables/system
-  fonts are mail-client exceptions to [design V3 and V17](../guides/design.md), not patterns for Hub screens; carry them to
+  fonts are mail-client exceptions to [design V3 and V17](../rules/design.md), not patterns for Hub screens; carry them to
   closing.
 
 ## Fastify 5.12.5
@@ -676,7 +676,7 @@ changes, reread the line it names.
   answers them with `NOT_FOUND`; the header, query and body fail as `REQUEST_MALFORMED` through
   `failureOf`, and a reply the schema refuses is a `ResponseSerializationError`, answered as
   `INTERNAL_UNEXPECTED`. `serve` sets the reply's cookies from the handler's `Answer`.
-- **Why.** [Code C31 and C14](../guides/code.md). Through the generic `serve`, the provider types
+- **Why.** [Code C31 and C14](../rules/code.md). Through the generic `serve`, the provider types
   the body as `unknown`, and it has nothing for the `person` of a route that requires a session, the
   `Headers` or the cookies of an `Answer`; the types of the handler's input stay `serve`'s. The
   tests "corpo fora do esquema" and "o corpo lido pelo esquema da operação volta" in `http.test.ts`
@@ -703,10 +703,10 @@ changes, reread the line it names.
   subquery. The builder has no row value, so the pair `(name, id)` cannot be built from columns.
 - **Hand-made piece.** `after` in `apps/server/src/infra/http/pages.ts` and its four callers,
   `readMemberships` and `readMembers` in `platform/identity/companies.ts`, `readInvitations` in
-  `invitation-reads.ts` and the client list in `platform/operations/clients.ts`. The pair
+  `invitation-reads.ts` and the client list in `platform/operations/company-records.ts`. The pair
   is a `sql` template over the tables' own columns; the anchor row is a Drizzle select, scoped as
   its list is. Only the pair is hand-written.
-- **Why.** [Code C44](../guides/code.md): a page that does not shift when a row arrives is a keyset
+- **Why.** [Code C44](../rules/code.md): a page that does not shift when a row arrives is a keyset
   on a unique tie-break, and names repeat, so a single-column `gt` cannot express it. The test
   "lista: só as empresas de quem pede" in `companies.test.ts` covers the anchor's scope. The
   library's tables hold no row policy since the auth card's U2, so the anchor's own filter is the
@@ -733,7 +733,7 @@ changes, reread the line it names.
   `installationRead` reads the status page's starts in a read-only, repeatable-read transaction.
   `FOR SHARE` and `FOR NO KEY UPDATE` need the UPDATE grant and policy, so a scope that locks a row
   holds UPDATE on it, on one column no command writes where it only locks.
-- **Why.** Decision 0039 and [data D20, D25](../guides/data.md). In `isolation.test.ts`, "filtro
+- **Why.** Decision 0039 and [data D20, D25](../rules/data.md). In `isolation.test.ts`, "filtro
   esquecido" fails without the role switch and with the member policy
   opened; "o tipo" fails when a read stops naming its scope.
 
@@ -765,7 +765,7 @@ changes, reread the line it names.
   (`drizzle-orm/node-postgres/session.js:54-61`), so a refused command keeps its connection. The
   test "password: an unknown link leaves the transaction pool connection reusable" in
   `invitation-link.test.ts` covers it.
-- **Why.** [Code C57](../guides/code.md): nothing native bounds a whole checkout on the client. The
+- **Why.** [Code C57](../rules/code.md): nothing native bounds a whole checkout on the client. The
   tests "uma consulta da biblioteca sem resposta cai no prazo de 15 s" and "uma leitura parada além
   do prazo" in `database.test.ts` cover the deadline and that it is the database's failure.
 
@@ -790,7 +790,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `answerClientError` and the `frameworkErrors` option in
   `apps/server/src/infra/http/http.ts`. Both answer `REQUEST_MALFORMED` in problem+json, apply the
   helmet middleware by hand and log the line of C54.
-- **Why.** [Code C51](../guides/code.md) and [security S24](../guides/security.md). The tests
+- **Why.** [Code C51](../rules/code.md) and [security S24](../rules/security.md). The tests
   "Content-Length errado", "linha malformada" and "caminho com porcentagem malformada responde 400
   em problem+json, com cabeçalhos e log" in `main.test.ts` cover it.
 
@@ -801,7 +801,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `logServed` in `apps/server/src/infra/http/http.ts`, with
   `disableRequestLogging`. It writes `REQUEST_SERVED` with the route, the status and the duration;
   `genReqId` and `requestIdLogLabel` stay native.
-- **Why.** [Code C54 and C50](../guides/code.md): one line per request, and a message is a code. The
+- **Why.** [Code C54 and C50](../rules/code.md): one line per request, and a message is a code. The
   test "log por pedido" in `main.test.ts` covers it.
 
 ### The mail provider's reply is read up to a cap
@@ -812,7 +812,7 @@ changes, reread the line it names.
   dependency. The Cloudflare SDK 7.3.0 reads the whole body and retries twice.
 - **Hand-made piece.** `cappedText` in `apps/server/src/infra/http/capped-text.ts`, which `mail.ts`
   calls with 16 KiB. It reads the reply stream and stops at the cap.
-- **Why.** [Code C59](../guides/code.md), and no dependency for about 12 lines. The test "correio:
+- **Why.** [Code C59](../rules/code.md), and no dependency for about 12 lines. The test "correio:
   resposta acima de 16 KiB é MAIL_UNAVAILABLE, num só pedido" in `mail.test.ts` covers the cap.
 
 ### The apps' Workers through Cloudflare's API
@@ -832,7 +832,7 @@ changes, reread the line it names.
   upload session, its buckets and the script's multipart `PUT`, the `GET` and the `DELETE`, over
   `fetch` with one `AbortSignal` per call and `cappedText` at 1 MiB. A `10021` is a version that
   does not start (decision 0046); a `10007` is a script already gone.
-- **Why.** [Code C57, C59](../guides/code.md). The repository does not depend on the SDK, and
+- **Why.** [Code C57, C59](../rules/code.md). The repository does not depend on the SDK, and
   changing only the other three calls would leave two transports in one adapter, for about 40
   lines. The upload is the reason to stay: the SDK's `PUT` of the script does not send the form
   that the code sends today. The prototype did not call Cloudflare, so that Cloudflare would refuse
@@ -854,7 +854,7 @@ changes, reread the line it names.
   `Problem` readers and the address, on `fetch`, `URL`, `AbortSignal.timeout` and `any`, and Zod
   `safeParse`; and, in `apps/web/src/lib/hub.ts`, `sentenceOf`, `readOrNotFound`,
   `idOrNotFound` and `hubQuery`'s keys.
-- **Why.** [Web W9](../guides/web.md) and [code C28](../guides/code.md): the screens call the
+- **Why.** [Web W9](../rules/web.md) and [code C28](../rules/code.md): the screens call the
   operations of `packages/contracts` and no second contract; a client generated from the OpenAPI
   document would be that second copy and would drop the reply's Zod parse. A native HTTP status
   cannot say whether a write committed, so each row of the failure table says whether a whole answer
@@ -870,8 +870,8 @@ changes, reread the line it names.
   whether the Hub committed.
 - **Hand-made piece.** `useAttemptKey` in `apps/web/src/lib/attempt-key.ts`. It keeps the
   attempt key until the Hub's answer settles the outcome.
-- **Why.** [Code C37](../guides/code.md) and [web W24](../guides/web.md). The two-click and
-  uncertain-reply tests in `register-client-form.test.tsx` and `invite-form.test.tsx` cover it.
+- **Why.** [Code C37](../rules/code.md) and [web W24](../rules/web.md). The two-click and
+  uncertain-reply tests in `register-company-form.test.tsx` and `invite-form.test.tsx` cover it.
 
 ## Node 24.21.0
 
@@ -884,7 +884,7 @@ changes, reread the line it names.
   test's duration in the log but ranks nothing and writes no summary, and `node:test` has no
   reporter that does; the `junit` and `tap` reporters carry the durations but need a second script
   to read them. The test "a lista dos mais lentos" in `test-reporter.test.ts` covers the table.
-- **Why.** [Testing T4](../guides/testing.md). It cannot see the pipes of a Hub spawned by a test,
+- **Why.** [Testing T4](../rules/testing.md). It cannot see the pipes of a Hub spawned by a test,
   so `startHub` in `apps/server/src/testing/test-database.ts` is a second entry point. Both decide
   what a log line is through one `parseLogLine` (`scripts/log-line.ts`, the row below). The test
   "linha crua: recusa" in `scripts/test-reporter.test.ts` covers the raw-line refusal, "linha crua:
@@ -900,7 +900,7 @@ changes, reread the line it names.
   already accepted, counts brace and bracket depth, and lists the keys at depth 1, with any
   whitespace between the closing quote and `:`. Each key literal is decoded by `JSON.parse`, so
   `le\u0076el` is `level`.
-- **Why.** [Code C50 and C54](../guides/code.md): a line with two top-level `level` keys must be
+- **Why.** [Code C50 and C54](../rules/code.md): a line with two top-level `level` keys must be
   refused and a nested `level` must not be; only the text shows the duplicate. The scan runs only on
   valid JSON, where every string closes, so it ends. The tests in `scripts/log-line.test.ts` (a
   repeated `level` or `msg` refused, also when one is written with an escape; a nested `level`, with
@@ -921,7 +921,7 @@ changes, reread the line it names.
   retired names, the one card, skill names, and a backticked path that some file of the
   repository ends with (`scripts/check-docs-paths.ts`, which lists what is not the repository's: libraries,
   reference checkouts, dated records and cards).
-- **Why.** [Delivery L24](../guides/delivery.md) and [code C75](../guides/code.md). The plugin would
+- **Why.** [Delivery L24](../rules/delivery.md) and [code C75](../rules/code.md). The plugin would
   remove only the link reader, while the description check and code stripping still need ours.
   The planted cases (broken inline link, definition, same-file and cross-file fragment) in
   `check-docs-links.test.ts` and the missing path in `check-docs-paths.test.ts` cover them. Revalidate by 2027-04-13 or when the plugin can run in one
@@ -951,7 +951,7 @@ changes, reread the line it names.
   under `io: 'input'` converts without error and is not refused. It does not emit `bodyLimit`:
   OpenAPI 3.1 has no field for it. The document names the header `idempotency-key`: Fastify lowers
   header names, and HTTP header names are case-insensitive.
-- **Why.** [Code C28 and C29](../guides/code.md): the document is read from the one declaration of
+- **Why.** [Code C28 and C29](../rules/code.md): the document is read from the one declaration of
   each operation, through the route that validates it, so the document and the validation cannot
   drift. The tests in `scripts/emit-openapi.test.ts` (one `operationId` per declared operation, an
   export of the same shape that did not pass through `defineOperation`, the `security` of each
@@ -971,7 +971,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `capReplies` in `apps/server/src/infra/neon/neon.ts`, the SDK's own `fetch`
   option. It ends a body past 1 MiB with an error, and `mapped` reads that error as `NO_ANSWER`: the
   call may have taken effect, so a creation keeps its claim.
-- **Why.** [Code C59](../guides/code.md). The test "resposta maior que o teto" in `neon.test.ts` fails
+- **Why.** [Code C59](../rules/code.md). The test "resposta maior que o teto" in `neon.test.ts` fails
   without it. Revalidate when the SDK gains a reply cap.
 
 
@@ -980,7 +980,7 @@ changes, reread the line it names.
 - **Library line.** `@neon/sdk` 7.3.0 `projects.create` takes no idempotency key
   (`node_modules/@neon/sdk/dist/neon/resources/projects.js`): two calls with one name make two
   projects. PostgreSQL's native waits are a row lock or an advisory lock held across the call, which
-  [data D22 and D25](../guides/data.md) forbid.
+  [data D22 and D25](../rules/data.md) forbid.
 - **Hand-made piece.** `claimDatabase` and `releaseClaim` in `apps/server/src/platform/projects/company-database.ts`.
   The first transaction writes `creating` with `claimed_until`, the Neon call runs with no
   transaction open, and the second records `ready`. A claim past its time is taken over; the project
@@ -988,7 +988,7 @@ changes, reread the line it names.
   and adopted, never created twice. A refusal from Neon releases the claim, silence keeps it until
   it ends; `projects-database.test.ts` and `neon.test.ts` cover it, and the exact ending fails without
   it.
-- **Why.** [Code C37, C57, C65](../guides/code.md). The time is `NEON_PREPARE_BUDGET_MS` (the `find`,
+- **Why.** [Code C37, C57, C65](../rules/code.md). The time is `NEON_PREPARE_BUDGET_MS` (the `find`,
   then the `create`) plus 5 s, so a claim outlives the calls that hold it. Revalidate when
   `projects.create` gains an idempotency key.
 
@@ -1527,11 +1527,11 @@ reference tool checks a read against its documentation.
 - **Library line.** Docusaurus has no output for agents. The candidate `docusaurus-plugin-llms`
   0.6.2 was run by this change's independent review, with `generateLLMsTxt: false`,
   `generateLLMsFullTxt: true`, `generateMarkdownFiles: true` and `docsDir` as the sections
-  `../knowledge` and `../docs/decisions`: the build passed, served `knowledge/AGENTS.md`, and wrote
+  `../docs/explanation` and `../docs/decisions`: the build passed, served `docs/explanation/AGENTS.md`, and wrote
   each page's Markdown at its route, without the file name's number,
   so each link of the index by repository path would be a 404.
 - **Hand-made piece.** `site/llms-plugin.mjs`, the plugin API's `postBuild`: it copies each file
-  of `site/published.json` to its path in the build, puts `knowledge/llms.txt` at `/llms.txt` and
+  of `site/published.json` to its path in the build, puts `docs/llms.txt` at `/llms.txt` and
   concatenates the files into `llms-full.txt`, as Mastra's own plugin does.
 - **Why.** One index serves the clone and the site, so each link must be the repository's path.
 - **Proof.** `site/llms.test.mjs`.
@@ -1562,7 +1562,7 @@ reference tool checks a read against its documentation.
   lowered by hand by the change that lowers the count. Items 17 and 18 read the TypeScript parser
   (`scripts/web-source-text.ts`): `react/jsx-no-literals` sees text in JSX and the attributes it
   lists, not a string in a ternary, an object or a `.ts` file, nor a read of a failure's sentence.
-- **Why.** [Delivery L20](../../.agents/references/delivery.md) allows a script when no native check
+- **Why.** [Delivery L20](../rules/delivery.md) allows a script when no native check
   serves. The walls between the web's subjects are native, in
   `.dependency-cruiser-web-subjects.cjs`.
 - **Revisit when** every item reaches its target and a lint rule or a folder rule can hold it.

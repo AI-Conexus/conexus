@@ -22,7 +22,7 @@ export function described(body: string): string {
 
 export const CLEAN: Record<string, string> = {
   'AGENTS.md': '# Instructions\n',
-  'docs/guides/code.md': described('# Code\n\n- **C1.** A rule.\n'),
+  'docs/rules/code.md': described('# Code\n\n- **C1.** A rule.\n'),
   'site/modules.json': MODULES_FILE,
 }
 

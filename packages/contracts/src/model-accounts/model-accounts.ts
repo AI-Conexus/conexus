@@ -260,7 +260,7 @@ export const removeModelAccount = defineOperation({
 })
 
 const Kinds = z.object({ kinds: z.array(SignInKind) })
-const OfClient = z.object({ companyId: CompanyId })
+const OfCompany = z.object({ companyId: CompanyId })
 
 export const getAccountKinds = defineOperation({
   id: 'getAccountKinds',
@@ -268,7 +268,7 @@ export const getAccountKinds = defineOperation({
   method: 'GET',
   path: '/api/clients/{companyId}/account-kinds',
   bodyLimit: 1024,
-  input: { params: OfClient },
+  input: { params: OfCompany },
   success: { status: 200, body: Kinds },
   failures: READ_FAILURES,
 })
@@ -280,7 +280,7 @@ export const setAccountKinds = defineOperation({
   method: 'PUT',
   path: '/api/clients/{companyId}/account-kinds',
   bodyLimit: 1024,
-  ...edit(z.object({ kinds: setOf(SignInKind, (kind) => kind) }), { params: OfClient }),
+  ...edit(z.object({ kinds: setOf(SignInKind, (kind) => kind) }), { params: OfCompany }),
   success: { status: 200, body: Kinds },
   failures: READ_FAILURES,
 })

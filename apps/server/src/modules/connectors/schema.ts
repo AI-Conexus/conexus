@@ -1,5 +1,5 @@
 import type { LocalizedText } from '@conexus/contracts'
-import { CONNECTION_STATES, DATABASE_REACH_KINDS } from '@conexus/contracts'
+import { CONNECTION_STATES, DATABASE_CONNECTIVITY_KINDS } from '@conexus/contracts'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -257,12 +257,12 @@ export const connectionLink = connectors.table(
 )
 
 /** How a database connection is reached (decision 0092): written at Ligar, read by the round and by Desligar. The ids are Cloudflare's; no secret lives here. */
-export const databaseReach = connectors.table(
+export const databaseConnectivity = connectors.table(
   'database_reach',
   {
     connectionId: uuid('connection_id').primaryKey(),
     companyId: text('company_id').notNull(),
-    kind: text('kind', { enum: DATABASE_REACH_KINDS }).notNull(),
+    kind: text('kind', { enum: DATABASE_CONNECTIVITY_KINDS }).notNull(),
     hostname: text('hostname'),
     tunnelId: text('tunnel_id'),
     dnsRecordId: text('dns_record_id'),
@@ -282,7 +282,7 @@ export const databaseReach = connectors.table(
         OR (${table.kind} = 'CLOUDFLARE' AND num_nonnulls(${table.hostname}, ${table.tunnelId}, ${table.dnsRecordId}, ${table.accessAppId}, ${table.accessPolicyId}, ${table.serviceTokenId}) = 6)`,
     ),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
-    // Deleting a client removes each bridge and its row (F18).
+    // Deleting a company removes each bridge and its row (F18).
     policy(SCOPE_ROLES.OPERATOR, 'all', sql`company_id = ${scoped.companyId}`),
   ],
 )

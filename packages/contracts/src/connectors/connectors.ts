@@ -2,7 +2,12 @@ import { z } from 'zod'
 import { LocalizedText } from '../core/localized-text.ts'
 import { defineOperation } from '../core/operation.ts'
 import { CompanyId } from '../identity/companies.ts'
-import { Connection, ConnectionId, DATABASE_REACH_KINDS, TestResult } from './connection-view.ts'
+import {
+  Connection,
+  ConnectionId,
+  DATABASE_CONNECTIVITY_KINDS,
+  TestResult,
+} from './connection-view.ts'
 
 export type { ConnectionState } from './connection-view.ts'
 export {
@@ -10,8 +15,8 @@ export {
   Connection,
   ConnectionId,
   ConnectionName,
-  DATABASE_REACH_KINDS,
-  type DatabaseReachKind,
+  DATABASE_CONNECTIVITY_KINDS,
+  type DatabaseConnectivityKind,
   DatabaseStatus,
   Native,
   TestResult,
@@ -151,7 +156,7 @@ export const linkConnection = defineOperation({
       name: z.string(),
       credential: PastedCredential,
       // A database source alone: how the Hub reaches it.
-      reach: z.enum(DATABASE_REACH_KINDS).optional(),
+      reach: z.enum(DATABASE_CONNECTIVITY_KINDS).optional(),
     }),
   },
   attemptKey: true,
@@ -275,7 +280,7 @@ export const reconnectConnection = defineOperation({
     body: z.object({
       credential: PastedCredential,
       // A database source alone; a reach other than the connection's is refused.
-      reach: z.enum(DATABASE_REACH_KINDS).optional(),
+      reach: z.enum(DATABASE_CONNECTIVITY_KINDS).optional(),
       // "É a mesma conta?", asked by CONNECTION_ACCOUNT_UNKNOWN and by nothing else.
       sameAccount: z.boolean().optional(),
     }),

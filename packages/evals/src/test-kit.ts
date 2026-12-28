@@ -13,7 +13,7 @@ import type { LakePort } from './lake.ts'
 import { guardLake, lakeTools } from './lake-tools.ts'
 import { must } from './must.ts'
 import type { Target } from './targets.ts'
-import { ArmId, labAgentTarget } from './targets.ts'
+import { labAgentTarget, VariantId } from './targets.ts'
 
 /** Pieces the tests of the régua share: a small dataset, a lake that answers by script, and an agent with a scripted model. */
 
@@ -216,7 +216,7 @@ export function scriptedLake(
   }
 }
 
-export function armOf(
+export function variantOf(
   id: string,
   script: Parameters<typeof scriptedAgent>[0],
   lake: LakePort = scriptedLake(rows(['1'])),
@@ -229,7 +229,7 @@ export function armOf(
     ...(priced ? { priced } : {}),
   })
   return {
-    target: labAgentTarget(ArmId.parse(id), agent, guarded),
+    target: labAgentTarget(VariantId.parse(id), agent, guarded),
     agent,
     calls,
     lake: guarded,
@@ -256,10 +256,10 @@ export function spied(target: Target) {
   }
 }
 
-/** Shared by the tests of the round driver. */
+/** Shared by the tests of the comparison driver. */
 
-export function armId(id: string): ArmId {
-  return ArmId.parse(id)
+export function variantId(id: string): VariantId {
+  return VariantId.parse(id)
 }
 
 /** The number a question of `item` carries: "question 3" is 3. */
@@ -284,7 +284,7 @@ function quiet(): undefined {
   return undefined
 }
 
-/** The arguments of a round that every test of the driver shares; the test adds the Mastra, the dataset and the arms. */
+/** The arguments of a comparison that every test of the driver shares; the test adds the Mastra, the dataset and the variants. */
 export function base(overrides: Record<string, unknown> = {}) {
   return {
     attempts: 1,

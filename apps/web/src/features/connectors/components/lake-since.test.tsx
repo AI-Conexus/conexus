@@ -20,7 +20,7 @@ test('a data inicial: mostra a data da cópia e, salva uma mais nova, diz que va
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   expect(
     await within(section).findByText(
-      'A data nova vale a partir da próxima rodada. Na próxima leitura inteira, as linhas de antes dela saem do lake; nas tabelas lidas por mês, elas ficam.',
+      'A data nova vale a partir da próxima execução. Na próxima leitura inteira, as linhas de antes dela saem do lake; nas tabelas lidas por mês, elas ficam.',
     ),
   ).toBeTruthy()
   expect(sent.find((one) => one.method === 'PUT')?.body).toEqual({
@@ -37,14 +37,14 @@ test('a data inicial: uma mais antiga, ou vazia, diz que as próximas rodadas se
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   expect(
     await within(section).findByText(
-      'As próximas rodadas continuam de onde pararam. As linhas desde 01/01/2020 entram na próxima leitura inteira. Para trazer agora, clique Ler tudo de novo.',
+      'As próximas execuções continuam de onde pararam. As linhas desde 01/01/2020 entram na próxima leitura inteira. Para trazer agora, clique Ler tudo de novo.',
     ),
   ).toBeTruthy()
   fireEvent.change(since, { target: { value: '' } })
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   expect(
     await within(section).findByText(
-      'As próximas rodadas continuam de onde pararam. As linhas desde o começo entram na próxima leitura inteira. Para trazer agora, clique Ler tudo de novo.',
+      'As próximas execuções continuam de onde pararam. As linhas desde o começo entram na próxima leitura inteira. Para trazer agora, clique Ler tudo de novo.',
     ),
   ).toBeTruthy()
   expect(sent.filter((one) => one.method === 'PUT').map((one) => one.body)).toEqual([
@@ -68,11 +68,11 @@ test.each([
     }
     await saved(
       '2022-01-01',
-      'A data nova vale a partir da próxima rodada. As linhas de antes dela continuam no lake até você clicar Ler tudo de novo; nas tabelas lidas por mês, elas ficam.',
+      'A data nova vale a partir da próxima execução. As linhas de antes dela continuam no lake até você clicar Ler tudo de novo; nas tabelas lidas por mês, elas ficam.',
     )
     await saved(
       '2020-01-01',
-      'As próximas rodadas continuam de onde pararam. Para trazer as linhas desde 01/01/2020, clique Ler tudo de novo.',
+      'As próximas execuções continuam de onde pararam. Para trazer as linhas desde 01/01/2020, clique Ler tudo de novo.',
     )
   },
 )

@@ -36,7 +36,8 @@ services:
     # HUB_GIT_COPY_BUCKET and HUB_INSTALLATION_ID, and HUB_AWS_ACCOUNT, HUB_AWS_HUB_ROLE_ARN,
     # HUB_AWS_SERVICE_ROLE_ARN, HUB_AWS_TEMPLATE_BUCKET and the platform outputs HUB_AWS_COPY_CLUSTER_ARN,
     # HUB_AWS_COPY_TASK_FAMILY, HUB_AWS_COPY_SUBNETS, HUB_AWS_COPY_SECURITY_GROUP and HUB_AWS_COPY_QUEUE_URL:
-    # they name accounts, so they stay out of Git.
+    # they name accounts, so they stay out of Git. HUB_LAB_COMPANY and HUB_LAB_PERSON, the company and
+    # person a Lab comparison uses, stay there too; without both the Lab runs nothing.
     env_file: ${CONEXUS_ETC:-/etc/conexus}/hub.env
     environment:
       HUB_DATABASE_URL_FILE: /run/secrets/hub_database_url

@@ -50,7 +50,7 @@ export type {
 export type { DatabaseOpened } from './copy-source-database.ts'
 export type { CopyTable } from './copy-table.ts'
 export { databaseTableOf } from './copy-table.ts'
-export { bridgesOutside } from './database-reach.ts'
+export { bridgesOutside } from './database-connectivity.ts'
 export type { Discovered } from './discovered.ts'
 export { saveDiscovery } from './discovered.ts'
 export type { Fall } from './key-state.ts'

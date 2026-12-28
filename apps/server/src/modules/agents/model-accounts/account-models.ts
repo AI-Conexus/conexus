@@ -1,5 +1,5 @@
 import type { ModelId, SubscriptionKind } from '@conexus/contracts'
-import type { ModelWithRetries } from '@mastra/core/agent'
+import type { MastraLanguageModel, ModelWithRetries } from '@mastra/core/agent'
 import type { GatewayLanguageModel, MastraModelGatewayInterface } from '@mastra/core/llm'
 import { ModelRouterLanguageModel, ModelsDevGateway, parseModelString } from '@mastra/core/llm'
 import type { LanguageModelMiddleware } from 'ai'
@@ -138,6 +138,9 @@ function accountModel(account: Account) {
   return new ModelRouterLanguageModel({ id: `${GATEWAY}/${account.modelId}` }, [gateway])
 }
 
+/** One account's entry, its model built: the agent takes the list, a single call takes one. */
+export type AccountModel = ModelWithRetries & { model: MastraLanguageModel }
+
 /**
  * The accounts that serve `modelId` for the person, in their order, one entry each for the agent to
  * try in turn. An account in a limit or refused is not in the list. No credential is opened here.
@@ -146,10 +149,14 @@ export async function accountModels(
   deps: QueueDeps,
   owner: Asker,
   modelId: ModelId,
-): Promise<ModelWithRetries[]> {
+  /** `company` leaves the person's own accounts out, so the company pays. */
+  from: 'any' | 'company' = 'any',
+): Promise<AccountModel[]> {
   const rows = await deps.identity.readAs(owner, 'useConversations', async (tx) => {
     if (!isChoosable(modelId)) throw new Failure('MODEL_UNKNOWN')
-    const { rows, context } = await providerRows(tx, owner, modelId)
+    const found = await providerRows(tx, owner, modelId)
+    const context = found.context
+    const rows = found.rows.filter((row) => from === 'any' || row.personId === null)
     const access = accessOf(inOrder(rows, context, owner.personId), context, modelId)
     if (access.kind !== 'usable') throw new Failure(ENDS[access.kind])
     return usableInOrder(rows, context, owner.personId).filter((row) => servesModel(row, modelId))

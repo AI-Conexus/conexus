@@ -4,11 +4,11 @@ description: Where each screen of the Hub lives, by address and by who sees it.
 
 # Screens: where each one lives
 
-One line per screen, by address, in the floors of [web W29](../guides/web.md). A step that adds,
+One line per screen, by address, in the floors of [web W29](../rules/web.md). A step that adds,
 moves or removes a screen changes this file in its own pull request; the card's state matrix
 ([card template](../../.agents/skills/conexus-spec/references/card.md)) owns the states of each
 screen, and this file only says where it is. Its ceiling is none ([delivery
-L24](../guides/delivery.md)): it grows by one line per screen.
+L24](../rules/delivery.md)): it grows by one line per screen.
 
 In a company's address `<c>` is its nickname, `<p>` a Projeto's address name (its id for one with no
 app address) and `<slug>` a connection's slug. The address from before, `/companies/<id>/...` with

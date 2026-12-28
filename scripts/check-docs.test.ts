@@ -25,11 +25,11 @@ test('aceita o corpo de SKILL.md com 1.000 palavras, sem contar o cabeçalho', (
 })
 
 test('a link from the repository root resolves', () => {
-  const fine = check({ 'docs/guides/code.md': described('- **C1.** See [the map](/AGENTS.md).\n') })
+  const fine = check({ 'docs/rules/code.md': described('- **C1.** See [the map](/AGENTS.md).\n') })
   assert.equal(fine.status, 0, fine.stderr)
-  const broken = check({ 'docs/guides/code.md': described('- **C1.** See [gone](/gone.md).\n') })
+  const broken = check({ 'docs/rules/code.md': described('- **C1.** See [gone](/gone.md).\n') })
   assert.equal(broken.status, 1)
-  assert.match(broken.stderr, /^broken-link: docs\/guides\/code\.md: \/gone\.md$/m)
+  assert.match(broken.stderr, /^broken-link: docs\/rules\/code\.md: \/gone\.md$/m)
 })
 
 test('a document in docs/ without a description is refused', () => {
@@ -66,20 +66,20 @@ test('the front matter of a docs file is not counted', () => {
 test('the front matter of a knowledge page is counted', () => {
   const header =
     '---\ntitle: X\ndescription: Y.\npackages: ["@conexus/c"]\ncode: [AGENTS.md]\n---\n'
-  const run = check({ 'knowledge/data/x.md': header + words(1500) })
+  const run = check({ 'docs/explanation/data/x.md': header + words(1500) })
   assert.equal(run.status, 1, run.stdout)
-  assert.match(run.stderr, /^document-too-long: knowledge\/data\/x\.md: /m)
+  assert.match(run.stderr, /^document-too-long: docs\/explanation\/data\/x\.md: /m)
 })
 
 test('an undefined X rule is refused', () => {
-  const run = check({ 'docs/guides/code.md': described('- **C1.** A rule. See X99.\n') })
+  const run = check({ 'docs/rules/code.md': described('- **C1.** A rule. See X99.\n') })
   assert.equal(run.status, 1, run.stdout)
-  assert.equal(run.stderr, 'rule-missing: docs/guides/code.md: X99 is cited and defined nowhere\n')
+  assert.equal(run.stderr, 'rule-missing: docs/rules/code.md: X99 is cited and defined nowhere\n')
 })
 
 test('an X rule defined in the documentation guide resolves', () => {
   const run = check({
-    'docs/guides/docs.md': described('- **X1.** A rule of pages.\n'),
+    'docs/rules/docs.md': described('- **X1.** A rule of pages.\n'),
     'AGENTS.md': 'Obey X1.\n',
   })
   assert.equal(run.status, 0, run.stderr)
@@ -87,8 +87,8 @@ test('an X rule defined in the documentation guide resolves', () => {
 
 test('uma regra citada e definida só em .agents/references passa', () => {
   const run = check({
-    '.agents/references/delivery.md': '- **L1.** A rule.\n',
-    'docs/guides/code.md': described('- **C1.** A rule. See L1.\n'),
+    '.agents/references/brief.md': '- **L1.** A rule.\n',
+    'docs/rules/code.md': described('- **C1.** A rule. See L1.\n'),
   })
   assert.equal(run.status, 0, run.stderr)
 })
@@ -151,16 +151,16 @@ const REFUSALS: [string, Record<string, string>][] = [
   ['broken-link', { 'AGENTS.md': 'See [gone](docs/gone.md).\n' }],
   ['broken-link', { 'AGENTS.md': 'See [gone][target].\n\n[target]: docs/gone.md\n' }],
   ['broken-fragment', { 'AGENTS.md': '# Title\n\nSee [up](#nowhere).\n' }],
-  ['broken-fragment', { 'AGENTS.md': 'See [code](docs/guides/code.md#nowhere).\n' }],
-  ['broken-fragment', { 'AGENTS.md': 'See [code][c].\n\n[c]: docs/guides/code.md#nowhere\n' }],
+  ['broken-fragment', { 'AGENTS.md': 'See [code](docs/rules/code.md#nowhere).\n' }],
+  ['broken-fragment', { 'AGENTS.md': 'See [code][c].\n\n[c]: docs/rules/code.md#nowhere\n' }],
   [
     'broken-fragment',
     {
-      'docs/guides/code.md': described('- **C1.** A rule.\n\nHeading\n=======\n'),
-      'AGENTS.md': '[x](docs/guides/code.md#heading-1)\n',
+      'docs/rules/code.md': described('- **C1.** A rule.\n\nHeading\n=======\n'),
+      'AGENTS.md': '[x](docs/rules/code.md#heading-1)\n',
     },
   ],
-  ['rule-defined-twice', { 'docs/guides/web.md': described('- **C1.** Again.\n') }],
+  ['rule-defined-twice', { 'docs/rules/web.md': described('- **C1.** Again.\n') }],
   ['rule-missing', { 'AGENTS.md': 'Obey C9.\n' }],
   ['retired-name', { 'AGENTS.md': 'Run the wave.\n' }],
   [
@@ -199,15 +199,15 @@ const REFUSALS: [string, Record<string, string>][] = [
   [
     'rule-defined-twice',
     {
-      '.agents/references/delivery.md': '- **C1.** A rule.\n',
+      'docs/rules/delivery.md': '- **C1.** A rule.\n',
     },
   ],
   [
     'rule-sentence-twice',
     {
-      '.agents/references/delivery.md':
+      'docs/rules/delivery.md':
         '- **L1.** A rule says the same thing twice. Founder, 2026-10-16.\n',
-      'docs/guides/web.md': described(
+      'docs/rules/web.md': described(
         '- **W1.** Another rule.\n  A rule says the same thing\n  twice. [review]\n',
       ),
     },
@@ -215,10 +215,10 @@ const REFUSALS: [string, Record<string, string>][] = [
   [
     'rule-sentence-twice',
     {
-      'docs/guides/code.md': described(
+      'docs/rules/code.md': described(
         '- **C1.** A rule says the same thing twice. Founder, 2026-10-16.\n',
       ),
-      'docs/guides/web.md': described(
+      'docs/rules/web.md': described(
         '- **W1.** Another rule.\n  A rule says the same thing\n  twice. [review]\n',
       ),
     },

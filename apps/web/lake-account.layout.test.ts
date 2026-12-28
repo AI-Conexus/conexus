@@ -168,7 +168,7 @@ for (const viewport of [DESKTOP, PHONE]) {
   test(`a tabela copiada diz o que mudou no cabeçalho ${at}`, async () => {
     const lake = asSaved({ ...copiedLake([]), tables: [changedTable()], account: 'LISTED' })
     const page = await openTables(viewport, replies(lake))
-    await page.getByText(/^As colunas mudaram na rodada de /).waitFor()
+    await page.getByText(/^As colunas mudaram na execução de /).waitFor()
     assert.equal(await wide(page), viewport.width)
     assert.deepEqual(page.problems, [])
     await page.close()

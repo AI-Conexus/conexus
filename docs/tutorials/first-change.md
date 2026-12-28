@@ -21,7 +21,7 @@ You need:
 - Node, at the version that the repository's `.nvmrc` file names.
 - pnpm, at the version that `packageManager` names in the repository's root `package.json`.
 
-[How to run it](../../knowledge/start/run.md) lists every command of the repository.
+[How to run it](../how-to/run-conexus.md) lists every command of the repository.
 
 ## 1. Get the code
 
@@ -169,4 +169,4 @@ change touches.
 
 If a step shows something else, compare your Node and pnpm versions with `.nvmrc` and with `packageManager` in
 `package.json`, and then
-read [how to run it](../../knowledge/start/run.md).
+read [how to run it](../how-to/run-conexus.md).

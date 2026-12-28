@@ -8,7 +8,7 @@ import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 const server = hubServer()
 const ASK = 'Está vazia mesmo'
 const SENTENCE =
-  'Sankhya devolveu uma tabela sem nenhuma linha. O lake guardou as linhas dela e atualizou as outras tabelas. A próxima rodada lê de novo.'
+  'Sankhya devolveu uma tabela sem nenhuma linha. O lake guardou as linhas dela e atualizou as outras tabelas. A próxima execução lê de novo.'
 
 const REFUSED = LakeRun.parse({
   id: '00000000-0000-4000-8000-0000000000a3',

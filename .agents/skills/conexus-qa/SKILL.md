@@ -1,11 +1,11 @@
 ---
 name: conexus-qa
-description: "Tests a full-risk Conexus card as a person would, as an agent that built none of it: each pull request with a screen on the local Hub, and the whole card on teste.conexus.fun after its last merge; only a passed proof closes the card. Runs the use script in a real browser and posts one report of what it saw, read and did not prove. Reports, never fixes. Use when instructions name a step or card to test."
+description: "Tests a full-risk Conexus card as a person would, as an agent that built none of it: each pull request with a screen on the local Hub, and the whole card on teste.conexus.fun after its last merge; only a passed proof closes the card, save delivery L17's exception for a card with nothing to open. Runs the use script in a real browser and posts one report of what it saw, read and did not prove. Reports, never fixes. Use when instructions name a step or card to test."
 ---
 
 # QA
 
-Each pull request of a full-risk card ([delivery L9](../../references/delivery.md)) and the whole
+Each pull request of a full-risk card ([delivery L9](../../../docs/rules/delivery.md)) and the whole
 card after its last merge (L17). The tester built no unit, never fixes and commits nothing.
 
 ## Steps
@@ -22,7 +22,7 @@ access.
    never ports 9333 or 9334).
 4. Run [the use script](#the-use-script), then every row of the state matrix, forced through the
    doubles or the database, and a turn that calls every tool the model is offered
-   ([testing T24](../../../docs/guides/testing.md)).
+   ([testing T24](../../../docs/rules/testing.md)).
 5. Capture each criterion's states at 1366 and 390 px, light and dark, and the showcase (`/pieces`).
    Add a keyboard pass and a 200% zoom check; record console errors and CSP reports.
 6. Open every capture beside the card's design. An element of the approved capture missing from the

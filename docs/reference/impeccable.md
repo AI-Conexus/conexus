@@ -6,7 +6,7 @@ description: What Conexus allows of the Impeccable front-end skill.
 
 Impeccable is a front-end skill installed on the machine, not in this repository. Conexus uses its
 commands for structure and review and, in the visual phase of the redesign, to draw directions; the
-repository owns the visual identity ([design](../guides/design.md)) and the skills of
+repository owns the visual identity ([design](../rules/design.md)) and the skills of
 `.agents/skills/` cite this file for what is allowed. Founder, 2026-10-19: "Aprovado
 tudo" on the structure study, call 6 A; on opening the visual phase, 2026-11-26: "3. Sim".
 
@@ -18,7 +18,7 @@ tudo" on the structure study, call 6 A; on opening the visual phase, 2026-11-26:
 - `.impeccable/config.json`: `buildPath` is `code`; the age check is off; `kicker-above-heading` is
   ignored for now: the `eyebrow` token of `DESIGN.md` exists, and the guide (V61) already forbids the
   kicker the detector looks for, so turning it on is a future issue. Its craft floor also calls a grey screen with
-  one accent the dull default: direction B in graphite ([design](../guides/design.md)), which the
+  one accent the dull default: direction B in graphite ([design](../rules/design.md)), which the
   founder approved ("Fecha", 2026-11-26), decides, so that advice yields.
 - The hooks are in `.claude/settings.json` of this repository only (`SessionStart`, `PostToolUse` on
   `Edit|Write`, `Stop`), never in a person's global settings. Each one does nothing when
@@ -47,7 +47,7 @@ approved direction.
 
 ## Rules
 
-- A finding of Impeccable never blocks alone: [delivery L12](../../.agents/references/delivery.md) classifies it
+- A finding of Impeccable never blocks alone: [delivery L12](../rules/delivery.md) classifies it
   like any other.
 - Its interview goes to the founder through firstmate, in Portuguese ([delivery
-  L23](../guides/delivery.md)): ignore the instruction it prints to interview the user directly.
+  L23](../rules/delivery.md)): ignore the instruction it prints to interview the user directly.

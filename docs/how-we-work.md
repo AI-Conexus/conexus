@@ -5,7 +5,7 @@ description: The path a piece of work takes in Conexus, which skill owns each st
 # How we work
 
 People decide what Conexus is. Agents find the facts, build and prove. The rules live in
-[the delivery rules](../.agents/references/delivery.md); this page only routes.
+[the delivery rules](rules/delivery.md); this page only routes.
 
 ## Pick the path
 

@@ -6,7 +6,7 @@ import { COMPANY } from './src/lib/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { createRefused, waitFor } from './sweep-kit.ts'
 import {
-  CLIENT_ID,
+  COMPANY_ID,
   central,
   companies,
   OWNER,
@@ -139,16 +139,16 @@ export const PROJECT_STATES: State[] = [
   },
   {
     name: 'Central, cliente com a exclusão em andamento',
-    path: `/operations/clients/${CLIENT_ID}`,
+    path: `/operations/clients/${COMPANY_ID}`,
     replies: central('DELETING'),
     settle: (p) => waitFor(p, 'Tentar concluir exclusão'),
   },
   {
     name: 'Central, concluir exclusão recusado',
-    path: `/operations/clients/${CLIENT_ID}`,
+    path: `/operations/clients/${COMPANY_ID}`,
     replies: {
       ...central('DELETING'),
-      [`DELETE /api/clients/${CLIENT_ID}`]: failure('CLIENT_DELETION_PENDING'),
+      [`DELETE /api/clients/${COMPANY_ID}`]: failure('CLIENT_DELETION_PENDING'),
     },
     settle: async (page) => {
       await page.getByRole('button', { name: 'Tentar concluir exclusão' }).click()

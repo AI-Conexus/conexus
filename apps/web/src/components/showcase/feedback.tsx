@@ -26,7 +26,7 @@ export const FEEDBACK: readonly ShowcaseEntry[] = [
         'error',
         () => (
           <AlertBox>
-            <Alert tone="danger">A última rodada falhou.</Alert>
+            <Alert tone="danger">A última execução falhou.</Alert>
             <Button variant="primary">Rodar agora</Button>
           </AlertBox>
         ),

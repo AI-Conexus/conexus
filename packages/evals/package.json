@@ -1,11 +1,14 @@
 {
   "name": "@conexus/evals",
-  "description": "The régua: the questions with their answer key, and the way a round measures an agent on them.",
+  "description": "The régua: the questions with their answer key, and the way a comparison measures an agent on them.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./fixtures/smoke.dataset.json": "./fixtures/smoke.dataset.json",
+    "./fixtures/judge-calibration.json": "./fixtures/judge-calibration.json",
+    "./fixtures/judge-calibration.record.json": "./fixtures/judge-calibration.record.json"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

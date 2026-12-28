@@ -6,5 +6,5 @@
   { "folder": "agents", "label": "Agents and Mastra" },
   { "folder": "apps", "label": "Apps and the Builder" },
   { "folder": "platform", "label": "Platform" },
-  { "folder": "memory", "label": "Memory and Ontology" }
+  { "folder": "ontology", "label": "Memory and Ontology" }
 ]

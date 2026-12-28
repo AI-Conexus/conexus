@@ -4,8 +4,8 @@ import { resolve } from 'node:path'
 import { OTHER, STACK_TREE, stack } from './test-check-docs.ts'
 
 export const GENERATOR = resolve(import.meta.dirname, 'knowledge-index.ts')
-export const PAGE = 'knowledge/data/lake.md'
-export const INDEX = 'knowledge/llms.txt'
+export const PAGE = 'docs/explanation/data/lake.md'
+export const INDEX = 'docs/llms.txt'
 export const CODE = 'apps/server/src/modules/lakehouse/provisioning/'
 
 export const FIELDS = {
@@ -22,7 +22,7 @@ export function page(changes: Partial<typeof FIELDS> = {}, body = '# Lake\n'): s
 export const REPOSITORY_SECTION = 'In the repository, not on the site'
 /** What the clean tree keeps off the site. */
 export const CLEAN_REPOSITORY = [
-  '- [Code](/docs/guides/code.md): A planted page.',
+  '- [Code](/docs/rules/code.md): A planted page.',
   '- [Instructions](/AGENTS.md)',
 ]
 
@@ -55,10 +55,10 @@ export const TREE: Record<string, string> = {
   [PAGE]: page(),
   'site/published.json': '["packages/*/README.md"]',
   [INDEX]: index({
-    data: ['- [Lake](/knowledge/data/lake.md): The lake on AWS.'],
+    data: ['- [Lake](/docs/explanation/data/lake.md): The lake on AWS.'],
     [REPOSITORY_SECTION]: [
-      '- [Code](/docs/guides/code.md): A planted page.',
       '- [Stack](/docs/reference/stack.md): A planted page.',
+      '- [Code](/docs/rules/code.md): A planted page.',
       '- [Instructions](/AGENTS.md)',
     ],
     'Not documented yet': ['- @conexus/c', '- @x/a', '- @x/b'],

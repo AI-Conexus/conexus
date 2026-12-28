@@ -10,7 +10,7 @@ import { checkTree, OTHER, plant, removeChecked, STACK_TREE, stack } from './tes
 after(removeChecked)
 
 const GENERATOR = resolve(import.meta.dirname, 'knowledge-index.ts')
-const PAGE = 'knowledge/data/lake.md'
+const PAGE = 'docs/explanation/data/lake.md'
 const CODE = 'apps/server/src/modules/lakehouse/provisioning/'
 
 function page(body = '# Lake\n'): string {

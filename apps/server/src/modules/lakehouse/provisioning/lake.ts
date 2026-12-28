@@ -1,4 +1,4 @@
-import type { ClientLake, PersonId } from '@conexus/contracts'
+import type { CompanyLake, PersonId } from '@conexus/contracts'
 import { CompanyId } from '@conexus/contracts'
 import { and, eq, isNull } from 'drizzle-orm'
 import type { AwsAnswer, LakeStacks, LakeTables, Where } from '../../../infra/aws/aws.ts'
@@ -69,7 +69,7 @@ async function lakeOf(tx: ReadTx, companyId: CompanyId, lock = false): Promise<L
 }
 
 /** What the screen shows of the row (decision A), against the recipe this image publishes. */
-function viewOf(deps: LakeDeps, lake: Lake | undefined): ClientLake {
+function viewOf(deps: LakeDeps, lake: Lake | undefined): CompanyLake {
   if (lake === undefined) return { state: 'NONE' }
   const at = lake.since.toISOString()
   switch (lake.state) {
@@ -236,7 +236,7 @@ async function known(deps: LakeDeps, tx: ReadTx, admitted: OperatorProof, compan
 type Input = { person: PersonId; companyId: CompanyId }
 
 /** The lake as the Central reads it: a moving one is settled against its stack, a still one is not. */
-async function read(deps: LakeDeps, input: Input): Promise<ClientLake> {
+async function read(deps: LakeDeps, input: Input): Promise<CompanyLake> {
   const scope = scopeOf(input.person, input.companyId)
   const lake = await deps.database.read(scope, async (tx) => {
     const personId = input.person
@@ -265,7 +265,7 @@ async function started(deps: LakeDeps, tx: CommandTx, input: Input, before: Lake
  * Creates under the company's lock, with no lock held while AWS answers (data D22): a second
  * click finds the row and answers the same lake.
  */
-async function create(deps: LakeDeps, input: Input): Promise<ClientLake> {
+async function create(deps: LakeDeps, input: Input): Promise<CompanyLake> {
   const scope = scopeOf(input.person, input.companyId)
   const begun = await deps.database.command(scope, async (tx) => {
     await deps.identity.lockCompany(tx, input.companyId)
@@ -286,7 +286,7 @@ async function create(deps: LakeDeps, input: Input): Promise<ClientLake> {
 }
 
 /** Deletes at once and for good, by the company's name (decision B); the read settles the rest. */
-async function remove(deps: LakeDeps, input: Input & { name: string }): Promise<ClientLake> {
+async function remove(deps: LakeDeps, input: Input & { name: string }): Promise<CompanyLake> {
   const scope = scopeOf(input.person, input.companyId)
   const lake = await deps.database.command(scope, async (tx) => {
     await deps.identity.lockCompany(tx, input.companyId)
@@ -312,7 +312,7 @@ async function remove(deps: LakeDeps, input: Input & { name: string }): Promise<
 type Of = { admitted: OperatorProof; companyId: CompanyId }
 
 /**
- * The lake in the client's deletion (card L.13), each try the read's own settling first: a ready or
+ * The lake in the company's deletion (card L.13), each try the read's own settling first: a ready or
  * undeleted one is sent its deletion, a failed one leaves at once, a moving one is waited for.
  */
 async function release(deps: LakeDeps, input: Of): Promise<'GONE' | 'PENDING'> {

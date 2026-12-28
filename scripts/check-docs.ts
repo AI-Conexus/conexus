@@ -1,7 +1,7 @@
 // Defect: a document grows past its ceiling, says nothing about itself in the generated map, holds a link that goes
 // nowhere or a backticked path no file has (check-docs-paths.ts), repeats or cites a rule that does not exist, names a retired process, or a skill's name leaves its folder's (delivery L24); the method's
 // own refusals are in check-docs-method.ts, and the stack map's in check-docs-stack.ts.
-// A page of knowledge/ also names packages and code that exist, and knowledge/llms.txt is what
+// A page of docs/explanation/ also names packages and code that exist, and docs/llms.txt is what
 // knowledge-index.ts writes. With --base, it names the pages that cover a changed file, warns on each of
 // them the diff leaves as it was, and refuses nothing for either.
 // A link is inline or a reference definition, and a fragment must name a heading of the Markdown
@@ -45,17 +45,16 @@ const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^VISION\.md$/, 1625],
   [/^docs\/roadmap\.md$/, 1600],
   [/^docs\/architecture\.md$/, 2500],
-  [/^docs\/guides\/code\.md$/, 3500],
-  [/^docs\/guides\/security\.md$/, 3000],
-  [/^docs\/guides\/(data|design)\.md$/, 2500],
-  [/^docs\/guides\/(testing|web)\.md$/, 2000],
-  [/^docs\/guides\/docs\.md$/, 1500],
-  [/^docs\/guides\/delivery\.md$/, 590],
-  [/^\.agents\/references\/delivery\.md$/, 1710],
-  [/^\.agents\/references\/metodo\.md$/, 600],
+  [/^docs\/rules\/code\.md$/, 3500],
+  [/^docs\/rules\/security\.md$/, 3000],
+  [/^docs\/rules\/(data|design)\.md$/, 2500],
+  [/^docs\/rules\/(testing|web)\.md$/, 2000],
+  [/^docs\/rules\/docs\.md$/, 1500],
+  [/^docs\/rules\/delivery\.md$/, 2300],
+  [/^\.agents\/references\/method\.md$/, 600],
   [/^docs\/decisions\/.+\.md$/, 350],
   [/^docs\/how-to\/[^/]+\.md$/, 800],
-  [/^knowledge\/.+\.md$/, 1500],
+  [/^docs\/explanation\/.+\.md$/, 1500],
   [/^\.agents\/skills\/(?!gril|domain|codeb|wayf|proto)[^/]+\/SKILL\.md$/, 1000],
   [/^\.agents\/skills\/[^/]+\/references\/[^/]+\.md$/, 1500],
 ]
@@ -68,8 +67,9 @@ const RETIRED = [
   /\bconexus-prove\b/,
   /\bconexus-development\b/,
   /\bdossier\b/i,
+  /\bDatabaseReach/,
 ]
-const RETIRED_HOME = 'docs/guides/delivery.md'
+const RETIRED_HOME = 'docs/rules/delivery.md'
 const RULE_ID = /\b([CDLSTVWX]\d{1,3})\b/g
 
 function walk(dir: string): string[] {
@@ -86,7 +86,6 @@ const files = [
   ...walk(join(root, 'docs')),
   ...walk(join(root, '.agents/skills')),
   ...walk(join(root, '.agents/references')),
-  ...walk(join(root, 'knowledge')),
 ]
   .filter((path) => path.endsWith('.md') && existsSync(path))
   .map((path) => relative(root, path))
@@ -102,7 +101,7 @@ function withoutCode(text: string): string {
 }
 
 /** Whose front matter is metadata no ceiling counts. A knowledge page's is counted. */
-const FRONT_MATTER_UNCOUNTED = /^(docs\/|VISION\.md$)|\/SKILL\.md$/
+const FRONT_MATTER_UNCOUNTED = /^(docs\/(?!explanation\/)|VISION\.md$)|\/SKILL\.md$/
 
 function body(file: string, text: string): string {
   if (isDecision(file)) return withoutStatusLine(text)
@@ -219,7 +218,7 @@ function checkLinks(file: string, text: string) {
 function checkRules(texts: ReadonlyMap<string, string>) {
   const defined = new Map<string, string>()
   for (const [file, text] of texts) {
-    if (!/^(docs\/guides|\.agents\/references)\//.test(file)) continue
+    if (!/^(docs\/rules|\.agents\/references)\//.test(file)) continue
     for (const line of text.split('\n')) {
       const id = line.match(RULE_DEFINITION)?.[1]
       if (id === undefined) continue

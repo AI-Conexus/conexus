@@ -22,7 +22,7 @@ function open(path: string, viewport: Viewport, replies: Replies) {
 
 for (const [path, replies, label] of [
   ['/', HOUSE, 'Ajustes'],
-  ['/operations/clients/new', central('NONE'), 'Estado do Hub'],
+  ['/operations/clients/new', central('NONE'), 'Estado do Conexus'],
 ] as const) {
   for (const viewport of [DESKTOP, PHONE]) {
     test(`o rótulo ${label} cabe no trilho, em duas linhas se for longo, a ${viewport.width}px`, async () => {

@@ -5,9 +5,9 @@ description: Builds one unit of an approved Conexus step card as one commit of t
 
 # Build
 
-One commit per unit ([delivery L9](../../references/delivery.md)): every criterion green by a test
+One commit per unit ([delivery L9](../../../docs/rules/delivery.md)): every criterion green by a test
 that fails without the change. The session that wrote the cartão never builds it. A low-risk card
-([delivery L30](../../references/delivery.md)) has no units: read its short issue as the unit.
+([delivery L30](../../../docs/rules/delivery.md)) has no units: read its short issue as the unit.
 
 ## Before code
 
@@ -29,21 +29,21 @@ that fails without the change. The session that wrote the cartão never builds i
 Report the evidence and stop when a decision is missing, a criterion cannot turn green without
 changing the cartão, a guide and the cartão contradict, the unit outgrows its estimate, or the code
 needs a file, shape, behaviour or row the sub-issue does not name
-([delivery L7](../../references/delivery.md)). Never invent a product rule, value or boundary, or
+([delivery L7](../../../docs/rules/delivery.md)). Never invent a product rule, value or boundary, or
 weaken a test or authority, to turn a test green. Never decide it in the code. Firstmate answers; what a person
 sees, or outside the card's folders, is an amendment with the founder.
 
 ## Before the push
 
 `pnpm run check:local [test files]` passes on the commit
-([delivery L29](../../references/delivery.md)); CI owns the full suites, the full typecheck and
-Stryker (L15). A changed screen was looked at in its changed states. A `knowledge/` page whose
+([delivery L29](../../../docs/rules/delivery.md)); CI owns the full suites, the full typecheck and
+Stryker (L15). A changed screen was looked at in its changed states. A `docs/explanation/` page whose
 `code` the diff touches is updated here or in the next pull request.
 
 ## The pull request and the report
 
 One pull request per card, several only when independent, all from `main`
-([delivery L9](../../references/delivery.md)); its text as [pull request](references/pull-request.md).
+([delivery L9](../../../docs/rules/delivery.md)); its text as [pull request](references/pull-request.md).
 Before the review of a screen card's last one, once the others have merged, merge `main` into its
 branch and push. Report what ran and its result, what was not proved,
 each criterion with its test, each hand mutation, files outside the card's folders and screens seen.

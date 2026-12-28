@@ -102,7 +102,7 @@ for (const width of [1024, 1180, 1280, DESKTOP.width]) {
     )
     // The list of rounds around it: beside the facts panel from 1024 px its date button covered the
     // duration, and the last tab ran under the panel.
-    const rounds = page.getByRole('table', { name: 'Rodadas' })
+    const rounds = page.getByRole('table', { name: 'Execuções' })
     const cramped = await rounds
       .locator('th, td')
       .evaluateAll((cells) => cells.map((cell) => cell.scrollWidth - cell.clientWidth))

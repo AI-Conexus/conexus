@@ -273,7 +273,7 @@ export const DATA: readonly ShowcaseEntry[] = [
   entry('fact.tsx', 'Dados', 'Um fato com o seu rótulo, numa lista de fatos.', () => (
     <dl className="flex flex-col">
       <Fact label="Linhas">128.402</Fact>
-      <Fact label="Última rodada">às 14:05</Fact>
+      <Fact label="Última execução">às 14:05</Fact>
     </dl>
   )),
   entry('list.tsx', 'Dados', 'O título de seção e a lista de linhas simples.', () => (

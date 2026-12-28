@@ -199,3 +199,14 @@ test('migrate com a chave legível por outros: nomeia a variável', async (t) =>
   assert.equal(await exited, 1)
   assert.equal(messages(lines, 'CONFIG_INVALID')[0]?.variables, 'HUB_MIGRATION_DATABASE_URL_FILE')
 })
+
+test('o servidor que sobe carrega as perguntas do Lab sozinho', async (t) => {
+  const { database, env } = await serverEnv(t)
+  const hub = await spawnHub(t, env)
+  await hub.until('LAB_SEEDED')
+  const { rows } = await database.mastraPool.query(
+    'select count(*)::int as items from mastra_lab.mastra_dataset_items',
+  )
+  assert.deepEqual(rows, [{ items: 40 }])
+  await hub.stop()
+})

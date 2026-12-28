@@ -1,4 +1,4 @@
-// Writes knowledge/llms.txt (the format of llmstxt.org): the pages of knowledge/ by module, the
+// Writes docs/llms.txt (the format of llmstxt.org): the pages of docs/explanation/ by module, the
 // documents site/published.json publishes, and the subjects no page covers. Before it, writes the
 // page of the workspaces from their package.json files. check-docs.ts reads the same way and refuses
 // either one when stale. llms.txt is the only map of the repository's documents.
@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { splitFrontmatter } from './check-docs-method.ts'
 import { workspaces } from './check-docs-stack.ts'
 
-export const KNOWLEDGE_INDEX = 'knowledge/llms.txt'
+export const KNOWLEDGE_INDEX = 'docs/llms.txt'
 /** The globs of what the site shows, from the repository root; the site reads the same file. */
 export const PUBLISHED = 'site/published.json'
 export const PACKAGES_PAGE = 'docs/reference/packages.md'
@@ -18,12 +18,12 @@ const HEADER = [
   '# Conexus',
   `> Each link is a path from the repository root; on the site it is \`https://dev.conexus.fun<path>\`. The links under "${REPOSITORY_SECTION}" are read in the repository.`,
 ]
-/** The sections of the published documents that are not pages of knowledge/, in the index's order. */
+/** The sections of the published documents that are not pages of docs/explanation/, in the index's order. */
 const DOCUMENTS: readonly (readonly [string, RegExp])[] = [
   ['Start', /^docs\/(start\.md|glossary\.md|tutorials\/)/],
   ['How-to', /^docs\/how-to\//],
   ['Decisions', /^docs\/decisions\//],
-  ['Rules', /^docs\/(architecture\.md$|guides\/)/],
+  ['Rules', /^docs\/(architecture\.md$|rules\/)/],
   ['Reference', /^(docs\/reference|packages)\//],
   ['Product', /^(VISION\.md$|docs\/product\/)/],
 ]
@@ -32,7 +32,7 @@ const OPTIONAL = ['Start', 'How-to', REPOSITORY_SECTION]
 /** The documents at the root that only the repository shows; they need no front matter. */
 const ROOT_DOCUMENTS = ['AGENTS.md', 'README.md', 'DESIGN.md', 'PRODUCT.md']
 /** The folder's writing rules, not a page. */
-const MAP = 'knowledge/AGENTS.md'
+const MAP = 'docs/explanation/AGENTS.md'
 
 const OneLine = z.string().trim().min(1).regex(/^.*$/)
 
@@ -76,7 +76,7 @@ function found(root: string, pattern: string): string[] {
 export function knowledgePages(root: string): { pages: Page[]; problems: string[] } {
   const pages: Page[] = []
   const problems: string[] = []
-  for (const path of found(root, 'knowledge/**/*.md')) {
+  for (const path of found(root, 'docs/explanation/**/*.md')) {
     if (path === MAP) continue
     const read = frontmatter(path, readFileSync(join(root, path), 'utf8'))
     if (Array.isArray(read)) {
@@ -102,7 +102,7 @@ function moduleSections(root: string, pages: readonly Page[]): [string, string[]
   const labels = new Map(listed.map(({ folder, label }) => [folder, label]))
   const folders = new Map<string, string[]>(listed.map(({ folder }) => [folder, []]))
   for (const { path, page } of pages) {
-    const folder = path.split('/')[1] ?? ''
+    const folder = path.split('/')[2] ?? ''
     const lines = folders.get(folder) ?? []
     lines.push(entry(page.title, path, page.description))
     folders.set(folder, lines)
@@ -197,7 +197,7 @@ function description(root: string, path: string): string | undefined {
 export function descriptionProblems(root: string): string[] {
   const documents = new Set([...found(root, 'docs/**/*.md'), ...publishedDocuments(root)])
   return [...documents]
-    .filter((path) => !/^(docs\/decisions|knowledge)\//.test(path))
+    .filter((path) => !/^docs\/(decisions|explanation)\//.test(path))
     .filter((path) => description(root, path) === undefined)
     .map((path) => `description-missing: ${path}: has no one-line description`)
 }
@@ -249,7 +249,7 @@ function repositoryOnly(root: string): string[] {
     ...found(root, 'docs/**/*.md'),
     ...ROOT_DOCUMENTS.filter((path) => existsSync(join(root, path))),
   ]
-    .filter((path) => !published.has(path))
+    .filter((path) => !published.has(path) && !path.startsWith('docs/explanation/'))
     .map((path) => documentEntry(root, path))
 }
 
@@ -262,7 +262,7 @@ function joined(sections: readonly (readonly [string, string[]])[]): [string, st
 }
 
 export function knowledgeIndex(root: string, pages: readonly Page[]): string {
-  // The start documents open the Start module's section, before the pages of knowledge/start.
+  // The start documents open the Start module's section, before the pages of docs/explanation/start.
   const documents = documentSections(root)
   const sections = joined([
     ...documents.filter(([title]) => title === 'Start'),

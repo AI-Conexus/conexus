@@ -34,7 +34,7 @@ function StartRow(props: { label: string; start: Start }) {
   )
 }
 
-/** "Estado do Hub" in the Central: whether it answers, its version and its last two starts. */
+/** "Estado do Conexus" in the Central: whether it answers, its version and its last two starts. */
 export function StatusPage() {
   const { t } = useTranslation('status')
   const status = useQuery(statusQuery)

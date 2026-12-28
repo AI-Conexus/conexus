@@ -1,5 +1,5 @@
 /**
- * The statistics of a round. Mastra's `compareExperiments` gives each side's own average and a delta; it has no
+ * The statistics of a comparison. Mastra's `compareExperiments` gives each side's own average and a delta; it has no
  * interval, no paired test and no pass^k, and a `notScorable` item drops out of one side only (card #1724,
  * boundaries "The paired statistics are ours"). Everything here is pure arithmetic over right/wrong marks.
  *
@@ -9,11 +9,11 @@
 
 export type Interval = { low: number; high: number }
 
-/** What one arm did on one question: the marks of the attempts that were answered (1 right, 0 wrong). */
+/** What one variant did on one question: the marks of the attempts that were answered (1 right, 0 wrong). */
 export type ItemMarks = { cluster: string; marks: (0 | 1)[] }
 
-/** One arm's answered attempts by question id. A question with no answered attempt is not in the map. */
-export type ArmMarks = ReadonlyMap<string, ItemMarks>
+/** One variant's answered attempts by question id. A question with no answered attempt is not in the map. */
+export type VariantMarks = ReadonlyMap<string, ItemMarks>
 
 const Z95 = 1.959964
 
@@ -60,21 +60,21 @@ function mean(values: readonly number[]): number {
 }
 
 /**
- * The arm against its baseline over the questions both answered, and only those: a question one arm lost to a
+ * The variant against its baseline over the questions both answered, and only those: a question one variant lost to a
  * provider error is in neither average. The mark of a question is the mean of its answered attempts; the
- * McNemar test counts the first answered attempt of each arm, so repeating does not inflate it.
+ * McNemar test counts the first answered attempt of each variant, so repeating does not inflate it.
  *
  * The interval uses the larger of the plain and the clustered standard error, so questions filled from one
  * template never count as more independent than they are. With each question its own cluster the two are equal.
  * The interval is cut at the difference's own range, -1 to 1. The verdict is `distinguished` only when the exact
  * McNemar test is below 5% and, from 50 pairs up, the interval also leaves zero.
  */
-export function pairedDifference(arm: ArmMarks, baseline: ArmMarks): PairStats {
+export function pairedDifference(variant: VariantMarks, baseline: VariantMarks): PairStats {
   const diffs: number[] = []
   const clusters: string[] = []
   let onlyArm = 0
   let onlyBaseline = 0
-  for (const [id, own] of arm) {
+  for (const [id, own] of variant) {
     const base = baseline.get(id)
     if (!base || own.marks.length === 0 || base.marks.length === 0) continue
     diffs.push(mean(own.marks) - mean(base.marks))
@@ -159,13 +159,13 @@ function clusteredSe(
 
 /** The questions right in every one of k attempts, among those with k answered attempts. */
 export function passK(
-  arm: ArmMarks,
+  variant: VariantMarks,
   k: number,
 ): { k: number; allCorrect: number; of: number } | null {
   if (k < 2) return null
   let of = 0
   let allCorrect = 0
-  for (const { marks } of arm.values()) {
+  for (const { marks } of variant.values()) {
     if (marks.length < k) continue
     of += 1
     if (marks.slice(0, k).every((mark) => mark === 1)) allCorrect += 1
@@ -173,15 +173,15 @@ export function passK(
   return { k, allCorrect, of }
 }
 
-/** Right and answered attempts of one arm, counted per question (a question counts once, as its first attempt). */
-export function tally(arm: ArmMarks): { answered: number; correct: number } {
+/** Right and answered attempts of one variant, counted per question (a question counts once, as its first attempt). */
+export function tally(variant: VariantMarks): { answered: number; correct: number } {
   let correct = 0
-  for (const { marks } of arm.values()) if (marks[0] === 1) correct += 1
-  return { answered: arm.size, correct }
+  for (const { marks } of variant.values()) if (marks[0] === 1) correct += 1
+  return { answered: variant.size, correct }
 }
 
-/** The native `avgScore` of Mastra for one arm: the mean of every stored mark, unpaired. */
-export function nativeAverage(arm: ArmMarks): number | null {
-  const all = [...arm.values()].flatMap((entry) => entry.marks)
+/** The native `avgScore` of Mastra for one variant: the mean of every stored mark, unpaired. */
+export function nativeAverage(variant: VariantMarks): number | null {
+  const all = [...variant.values()].flatMap((entry) => entry.marks)
   return all.length === 0 ? null : mean(all)
 }

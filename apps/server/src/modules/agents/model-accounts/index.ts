@@ -12,6 +12,7 @@ import { readUnserved } from './served.ts'
 import type { SignInFlows } from './sign-ins.ts'
 import { createModelAccountStore } from './store.ts'
 
+export type { AccountModel } from './account-models.ts'
 export { accountModels } from './account-models.ts'
 export { autoMemoryModel } from './auto-memory-model.ts'
 export { subscriptionModel } from './claude/models.ts'

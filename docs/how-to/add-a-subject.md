@@ -16,7 +16,7 @@ write those.
 
 ## Steps
 
-1. **The card.** A card, a GitHub issue on the board ([delivery L5](../../.agents/references/delivery.md)).
+1. **The card.** A card, a GitHub issue on the board ([delivery L5](../rules/delivery.md)).
 2. **The decision.** A record in `docs/decisions/<module>/` for a choice that is costly to undo, then
    `pnpm run knowledge`, which lists it in the generated map.
 3. **The contract.** `packages/contracts/src/<subject>.ts`, each route by `defineOperation`
@@ -26,7 +26,7 @@ write those.
    uses the subject), with `pgSchema` and a row policy. Drizzle finds every `schema.ts` by the glob in `apps/server/drizzle.config.ts`. Run `pnpm --filter
    @conexus/server run generate` to write the migration. `pnpm run migrations` checks it.
 5. **The grants.** The role and grant list changes in a pull request of its own, with the founder's
-   word ([data D11](../guides/data.md)), and `apps/server/database-grants.sql` follows. The catalog
+   word ([data D11](../rules/data.md)), and `apps/server/database-grants.sql` follows. The catalog
    snapshot test `apps/server/src/infra/database/catalog.test.ts` fails when they differ.
 6. **The isolation test.** One test that two companies never read each other's rows, as
    `infra/database/isolation-ontology.test.ts` does. Nothing refuses its absence.
@@ -47,8 +47,8 @@ write those.
     in the wrong place, and `conexus-qa` walks the screens.
 11. **The boundary.** A mechanism written by hand, past what a library does, gets a section in
     [boundaries](../reference/boundaries.md), and `pnpm run boundaries` checks it.
-12. **The knowledge page.** A page in `knowledge/<section>/` for how the subject works
-    ([delivery L21, L24](../guides/delivery.md)), and a short entry in `docs/architecture.md`.
+12. **The knowledge page.** A page in `docs/explanation/<section>/` for how the subject works
+    ([delivery L21, L24](../rules/delivery.md)), and a short entry in `docs/architecture.md`.
 
 ## Check it
 
