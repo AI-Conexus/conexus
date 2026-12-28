@@ -54,7 +54,7 @@ unknown company, a company being deleted and a role without the action get the s
 department, which answers `NOT_IN_ROLE`.
 
 A `COMPANY` action also admits the operator on that company, without being a member. The operator
-invites only owners. `OPERATOR` actions are the Central's: clients, their [lakes](../../docs/glossary.md#data) and account kinds.
+invites only owners. `OPERATOR` actions are the Central's: clients, their [lakes](../../docs/glossary.md#data), account kinds and the Lab.
 
 ### What the screens read
 

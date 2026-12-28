@@ -32,7 +32,7 @@
 - [How a treated table swaps](/knowledge/lakehouse/swap.md): How a treatment run builds each Silver or Gold table beside the published one, tests it, and swaps it in only when no blocking test fails; what a held, failed or skipped model leaves.
 
 ## Agents and Mastra
-- [Agents and Mastra](/knowledge/agents/overview.md): The server's one Mastra instance, its storage, logger, traces, workflows, Studio and conversations, the models it hands the Builder, and what @conexus/agents exports.
+- [Agents and Mastra](/knowledge/agents/overview.md): The server's Mastra instance, its storage, logger, traces, workflows, Studio and conversations, the Lab's own instance and the Mastra routes it opens, the models it hands the Builder, and what @conexus/agents exports.
 
 ## Apps and the Builder
 - [App authoring](/knowledge/apps/app-authoring.md): The skills and the starter an agent or a person writes an app with, and how the Builder and Claude Code take them.
@@ -214,4 +214,3 @@
 - apps/web/src/features/projects
 - apps/web/src/features/runs
 - apps/web/src/features/transformation
-- @conexus/evals

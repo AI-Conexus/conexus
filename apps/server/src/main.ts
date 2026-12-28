@@ -5,7 +5,7 @@ import { builderOf } from './builder-of.ts'
 import { centralOf } from './central-of.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
-import { dataLakeOf } from './data-lake-of.ts'
+import { dataLakeOf, dataOf } from './data-lake-of.ts'
 import { createEdgeHub } from './edge-hub.ts'
 import type { CopyQueue, CopyTasks, LakeReads, LakeStacks, LakeTables } from './infra/aws/aws.ts'
 import { createAws, subjectPortsOf } from './infra/aws/aws.ts'
@@ -37,7 +37,7 @@ import { createNeonProjects } from './infra/neon/neon.ts'
 import { stopTracing } from './infra/tracing/tracing-sdk.ts'
 import { accessOf } from './modules/access/index.ts'
 import type { BuilderDeps } from './modules/agents/mastra/index.ts'
-import { mountStudio } from './modules/agents/mastra/index.ts'
+import { createLab, mountStudio } from './modules/agents/mastra/index.ts'
 import { createModelAccounts, signInFlows } from './modules/agents/model-accounts/index.ts'
 import { createNetwork } from './modules/agents/network/index.ts'
 import type { Apps, CompanyPostgres, Ungranted } from './modules/apps/index.ts'
@@ -53,8 +53,7 @@ import {
 } from './modules/apps/index.ts'
 import type { Connectors, ConnectorTuning } from './modules/connectors/index.ts'
 import { createConnectors } from './modules/connectors/index.ts'
-import type { DataDeps } from './modules/data/index.ts'
-import { createCompanyData, createDataReads, recordRead } from './modules/data/index.ts'
+import { recordRead } from './modules/data/index.ts'
 import {
   copyPorts,
   discoveryOf,
@@ -115,6 +114,7 @@ function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]):
     ...[deps.connectors, deps.audit, deps.dataGrants],
     ...[deps.dataReads, deps.lakes, deps.lakeCopies, deps.network, deps.treatment],
     deps.savedQueries,
+    deps.lab,
   ]) {
     part.routes(app)
   }
@@ -147,6 +147,7 @@ type SubjectDeps = {
   companyPostgres: CompanyPostgres
   cloudflare: CloudflareApps
   mastraPool: MastraPool
+  labPool?: MastraPool
   log: FailureLog
   tuning?: ConnectorTuning
   /** The tests' budget for a send's prune (`test-hub.ts`); production's by default. */
@@ -232,19 +233,14 @@ export function subjectsOf(deps: SubjectDeps) {
     connectors: () => connectors,
     lake: dataLakeOf({ config, reads: deps.lakeReads, source: connectors.copies, treatment }),
   })
-  const audit = createAudit({ database, identity })
   const savedQueries = savedQueriesOf({ database, identity })
+  const lab = createLab({ ...deps, identity, labPool: deps.labPool ?? deps.mastraPool })
   return {
     ...{ projects, operations, lakes, apps, modelAccounts, access, dataReads },
-    ...{ conversations, notifications, connectors, data, audit, dataGrants },
-    ...{ releaseConversations },
+    ...{ conversations, notifications, connectors, data, dataGrants },
+    ...{ releaseConversations, lab, audit: createAudit({ database, identity }) },
     ...{ lakeRuns, lakeClock, lakeCopies, network, treatment, savedQueries },
   }
-}
-
-/** The access contract the agents read through, and the Registro de dados its reads leave. */
-function dataOf(deps: DataDeps) {
-  return { data: createCompanyData(deps), dataReads: createDataReads(deps) }
 }
 
 async function runServer(): Promise<void> {
@@ -296,6 +292,7 @@ async function runServer(): Promise<void> {
       // The passes at start run after the Hub answers: a Cloudflare or Neon out never keeps it down.
       void apps.repair().catch((error: unknown) => logFailure(log, databaseFailure(error)))
       void subjects.treatment.sweepAll()
+      void subjects.lab.seed()
       void projects
         .nameDatabases()
         .catch((error: unknown) => logFailure(log, databaseFailure(error)))

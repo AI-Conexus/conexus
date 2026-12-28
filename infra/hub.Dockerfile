@@ -71,6 +71,7 @@ COPY packages/connector-sdk packages/connector-sdk
 COPY packages/connectors packages/connectors
 COPY packages/app-sdk packages/app-sdk
 COPY packages/app-authoring packages/app-authoring
+COPY packages/evals packages/evals
 COPY apps/server apps/server
 # The lake's template: its sha-256 is the version the Hub asks CloudFormation for. The CDK stays out.
 COPY infra/aws/lake.template.json infra/aws/

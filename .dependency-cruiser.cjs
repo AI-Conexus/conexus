@@ -248,13 +248,23 @@ module.exports = {
     {
       name: 'mastra-only-in-its-folder-and-model-accounts',
       comment:
-        'Decision 0033 and 0088: @mastra/* is imported only inside modules/agents/mastra/ and modules/agents/model-accounts/ on the server and inside features/model-accounts/ on the web.',
+        "Decision 0033, 0088 and 0102: @mastra/* is imported only inside modules/agents/mastra/ and modules/agents/model-accounts/ on the server, and on the web only by lib/mastra.ts, the one file that reads Mastra's client.",
       severity: 'error',
       from: {
         path: '^apps/(server|web)/src/',
-        pathNot:
-          '^apps/(server/src/modules/agents/(mastra|model-accounts)|web/src/features/model-accounts)/',
+        pathNot: [
+          '^apps/server/src/modules/agents/(mastra|model-accounts)/',
+          '^apps/web/src/lib/mastra\\.ts$',
+        ],
       },
+      to: { path: '(^|node_modules/)@mastra/' },
+    },
+    {
+      name: 'contracts-import-no-mastra',
+      comment:
+        'Decision 0102: the contracts are read by the server and the web, so they import nothing of @mastra/*.',
+      severity: 'error',
+      from: { path: '^packages/contracts/' },
       to: { path: '(^|node_modules/)@mastra/' },
     },
     {

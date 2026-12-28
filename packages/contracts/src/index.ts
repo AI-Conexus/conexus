@@ -141,6 +141,7 @@ export {
   failuresOf,
   isDeclaredOperation,
   type Operation,
+  PLATFORM_FAILURES,
 } from './core/operation.ts'
 export { REDIRECT_PATH } from './core/pages.ts'
 export * from './core/write.ts'
@@ -193,6 +194,7 @@ export { Member } from './identity/members.ts'
 export { getCompanyByNickname, setCompanyNickname } from './identity/nickname.ts'
 export * from './identity/roles.ts'
 export * from './identity/teams.ts'
+export * from './lab/item.ts'
 export * from './lakehouse/data-runs.ts'
 export * from './lakehouse/lake-catalog.ts'
 export * from './lakehouse/lake-columns.ts'

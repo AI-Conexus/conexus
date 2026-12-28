@@ -118,6 +118,7 @@ export const ACTIONS = {
   removeMember: { by: 'COMPANY', statement: REMOVE, locks: true },
   changeRole: { by: 'COMPANY', statement: CHANGE_ROLE, locks: true },
   operateClients: { by: 'OPERATOR', locks: false },
+  operateLab: { by: 'OPERATOR', locks: false },
   registerClient: { by: 'OPERATOR', locks: true },
   correctClient: { by: 'OPERATOR', locks: true },
   deleteClient: { by: 'OPERATOR', locks: true },
