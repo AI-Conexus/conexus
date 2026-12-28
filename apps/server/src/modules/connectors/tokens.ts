@@ -1,6 +1,13 @@
 import { setTimeout } from 'node:timers/promises'
-import type { Grant, Native, Session, TokenSource } from '@conexus/connectors'
-import { refreshRequest, sessionOf } from '@conexus/connectors'
+import type {
+  AppKeys,
+  Grant,
+  GrantAnswered,
+  Native,
+  Session,
+  TokenSource,
+} from '@conexus/connectors'
+import { KEY_RENEW_AFTER_MS, keyRequest, refreshRequest, sessionOf } from '@conexus/connectors'
 import type { CompanyId, ConnectionId } from '@conexus/contracts'
 import { GRANT_DEADLINE_MS } from '@conexus/contracts'
 import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
@@ -20,13 +27,32 @@ import { connection } from './schema.ts'
 // second caller rereads every step until it lands, fails or its own deadline ends.
 const LEASE_MS = 30_000
 const WAIT_STEP_MS = 200
-/** What an OAuth connection's seal holds (S32): `expiresAt` in epoch milliseconds. */
+/**
+ * What an OAuth connection's seal holds (S32), instants in epoch milliseconds. A `longLived` login
+ * has no `refresh` and is renewed with `access` from `renewAt` on.
+ */
 export const ConnectionTokens = z.object({
   access: z.string().min(1),
-  refresh: z.string().min(1),
+  refresh: z.string().min(1).optional(),
   expiresAt: z.number(),
+  renewAt: z.number().optional(),
 })
 export type ConnectionTokens = z.infer<typeof ConnectionTokens>
+
+/** What a grant leaves sealed, its seconds counted from now; a renewal that brought no new refresh token keeps the one `held`. */
+export function tokensOfGrant(
+  auth: OAuthConnector['auth'],
+  granted: Extract<GrantAnswered, { kind: 'OK' }>,
+  held?: ConnectionTokens,
+): ConnectionTokens {
+  const now = Date.now()
+  const access = granted.accessToken
+  const expiresAt = now + granted.expiresInSeconds * 1000
+  if (auth.longLived !== undefined)
+    return { access, expiresAt, renewAt: Math.min(expiresAt, now + KEY_RENEW_AFTER_MS) }
+  const refresh = granted.refreshToken ?? held?.refresh
+  return { access, expiresAt, ...(refresh === undefined ? {} : { refresh }) }
+}
 
 /** The tokens of an opened seal; a seal that does not hold them never opened (as the pasted fields). */
 function tokensOf(credential: Credential): ConnectionTokens {
@@ -56,8 +82,18 @@ export type ConnectionSession = Session<TokenFailure>
 /** The revision and tokens a refresh starts from: the opened row's, then each newer one this Testar saw. */
 type Held = { revision: number; tokens: ConnectionTokens }
 
+/** The session's grant ends when the key is due for renewal. */
 function grantOf(tokens: ConnectionTokens): Grant {
-  return { kind: 'TOKEN', token: tokens.access, expiresAt: tokens.expiresAt }
+  return { kind: 'TOKEN', token: tokens.access, expiresAt: tokens.renewAt ?? tokens.expiresAt }
+}
+
+/** The renewal the login declares: the long key's own call, else the refresh token's. */
+function renewalOf(connector: OAuthConnector, app: AppKeys, tokens: ConnectionTokens) {
+  const { auth } = connector
+  if (auth.longLived !== undefined) return keyRequest(auth.longLived.renew, app, tokens.access)
+  if (tokens.refresh === undefined)
+    throw new Failure('SEAL_REFUSED', { details: { reason: 'tokens shape' } })
+  return refreshRequest(auth, app, tokens.refresh)
 }
 
 const UNREACHABLE = { kind: 'UNREACHABLE', native: null } as const
@@ -159,21 +195,23 @@ async function refreshed(g: Ground): Promise<Turned> {
   const answered = await deps.executor.grant(
     where,
     connector,
-    refreshRequest(connector.auth, app, from.tokens.refresh),
-    [app.clientSecret, from.tokens.refresh, from.tokens.access],
+    renewalOf(connector, app, from.tokens),
+    [app.clientSecret, from.tokens.refresh ?? '', from.tokens.access].filter(Boolean),
     GRANT_DEADLINE_MS,
   )
   if (answered.kind === 'OK') {
-    const tokens = {
-      access: answered.accessToken,
-      refresh: answered.refreshToken ?? from.tokens.refresh,
-      expiresAt: Date.now() + answered.expiresInSeconds * 1000,
-    }
+    const tokens = tokensOfGrant(connector.auth, answered, from.tokens)
     await store(g, tokens)
     deps.log.info(where, 'CONNECTION_TOKEN_REFRESHED')
     return { answer: grantOf(tokens), held: { revision: from.revision + 1, tokens } }
   }
-  await release(g, answered.kind === 'GRANT_REFUSED')
+  // A long key past its life cannot renew itself, however the provider words the refusal.
+  const dead =
+    connector.auth.longLived !== undefined &&
+    from.tokens.expiresAt <= Date.now() &&
+    answered.kind === 'UNREADABLE'
+  await release(g, dead || answered.kind === 'GRANT_REFUSED')
+  if (dead) return { answer: { kind: 'AUTH_REFUSED', native: answered.native }, held: null }
   switch (answered.kind) {
     case 'GRANT_REFUSED':
       return { answer: { kind: 'AUTH_REFUSED', native: answered.native }, held: null }
@@ -213,7 +251,18 @@ async function waited(g: Ground): Promise<Turned> {
 async function turned(g: Ground): Promise<Turned> {
   // Before the lease: an installation without the app keys calls nothing.
   appKeysOf(g.deps.apps, g.connector)
-  return (await reserve(g)) ? refreshed(g) : waited(g)
+  const done = (await reserve(g)) ? await refreshed(g) : await waited(g)
+  const { tokens } = g.from
+  // A long key is renewed early: a renewal that did not land leaves it working until its end.
+  const kept =
+    g.connector.auth.longLived !== undefined &&
+    tokens.expiresAt > Date.now() &&
+    ['UNREACHABLE', 'UNREADABLE', 'APP_REFUSED'].includes(done.answer.kind)
+  if (!kept) return done
+  return {
+    answer: { kind: 'TOKEN', token: tokens.access, expiresAt: tokens.expiresAt },
+    held: null,
+  }
 }
 
 function heldBy(opened: OpenedConnection): Held {

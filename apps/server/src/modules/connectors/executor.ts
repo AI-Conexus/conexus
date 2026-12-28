@@ -6,6 +6,7 @@ import type {
   ClientCredentialsAuth,
   Connector,
   codeRequest,
+  keyRequest,
   GrantAnswered,
   LoggedOut,
   Native,
@@ -59,7 +60,7 @@ export type OpenedConnection = Readonly<{
 import type { Unreachable } from './send.ts'
 
 /** The exchange or the renewal, as the kit builds it. */
-type TokenRequest = ReturnType<typeof codeRequest>
+type TokenRequest = ReturnType<typeof codeRequest> | ReturnType<typeof keyRequest>
 
 /** What the provider answered to taking the grant back: done, or it refused (`native`), or it could not be reached. */
 type Revoked =

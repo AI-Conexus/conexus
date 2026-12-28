@@ -6,9 +6,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import type { AppKeys, Connector } from '@conexus/connectors'
-import { connectorOf } from '@conexus/connectors'
+import { CONNECTORS, connectorOf } from '@conexus/connectors'
 import type { OAuthFake } from '@conexus/connectors/testing'
 import {
+  cofre,
+  cofreFake,
   gmailFake,
   googleAgendaFake,
   hubspotFake,
@@ -105,6 +107,12 @@ async function oauthOn<F extends OAuthFake>(t: TestContext, a: OAuthOn & { id: s
   const carla = await memberOn(hub, companyId, CARLA, 'member')
   const base = `/api/companies/${companyId}/connections`
   return { hub, fake, served, ana, bruno, carla, companyId, base }
+}
+
+/** Empresa Teste on a Hub whose catalog adds the kit's invented system with a long-lived key, and its double. */
+export function cofreOn(t: TestContext) {
+  const fake = cofreFake({ redirectUri: `${TEST_ORIGIN}${REDIRECT_PATH}` })
+  return oauthOn(t, { id: 'cofre', fake, tuning: { catalog: [...CONNECTORS, cofre] } })
 }
 
 /** Empresa Teste on a Hub whose Mercado Livre is the kit's double. */

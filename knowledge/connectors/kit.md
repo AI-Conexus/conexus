@@ -106,6 +106,15 @@ n8n uses it when `shouldUsePkce` says so. Airbyte declares which refresh answers
 ours (`token.origin`: Nango's `token_url`). The app's keys come
 from one file the founder holds ([0057](../../docs/decisions/connectors/0057-connections-by-oauth.md)).
 
+`longLived` is for a provider that gives no refresh token (Meta): `exchange` trades the code's short
+key for a long one at the sign-in, and `renew` trades a long key for the next. Both are a `GET` on
+the API origin built by `keyRequest`, which fills `{app}`, `{secret}` and `{key}`. The Hub owns the
+expiry: it renews on use once the key is `KEY_RENEW_AFTER_MS` old (Instagram renews no younger key),
+keeps the key when a renewal does not land while it lives, and asks to connect again once it is
+dead. Nango makes the same two calls in code, by provider name (provider.client.ts:1214-1302), and
+renews them only when forced (refresh.ts:674); Airbyte exchanges and never renews
+(airbyte-oauth FacebookOAuthFlow.kt:82-106). Here the connector declares them.
+
 ### The credential class
 
 `credential-class.ts`, `SHAREABLE` or `EXCLUSIVE`, required on every login. It says whether a second

@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { AccountOf, ConnectorId, GrantAnswered } from '@conexus/connectors'
-import { authorizeUrl, codeRequest, connectorOf } from '@conexus/connectors'
+import { authorizeUrl, codeRequest, keyRequest } from '@conexus/connectors'
 import type { Connection, SignInCompleted } from '@conexus/contracts'
 import {
   ConnectionId,
@@ -22,11 +22,11 @@ import { appKeysOf, isOAuth } from './apps.ts'
 import { recordConnection } from './connection-records.ts'
 import { NOT_REMOVING, refuseRemoving } from './removing.ts'
 import type { Deps, Viewer } from './rows.ts'
-import { columns, ofCompany, viewOf, whoOf } from './rows.ts'
+import { columns, connectorIn, ofCompany, viewOf, whoOf } from './rows.ts'
 import { connection, connectionSignIn } from './schema.ts'
 import { newSlug } from './slugs.ts'
 import type { ConnectionTokens } from './tokens.ts'
-import { sealTokens, statusOf } from './tokens.ts'
+import { sealTokens, statusOf, tokensOfGrant } from './tokens.ts'
 
 /** How long a started authorization waits for its code (decision 0049's ten minutes). */
 const SIGN_IN_SECONDS = 600
@@ -43,8 +43,8 @@ function signInContext(id: ConnectionSignInId, viewer: Viewer, connector: OAuthC
   } as const
 }
 
-function oauthConnectorOf(id: string): OAuthConnector {
-  const connector = connectorOf(id)
+function oauthConnectorOf(deps: Deps, id: string): OAuthConnector {
+  const connector = connectorIn(deps, id)
   if (connector === undefined || !isOAuth(connector)) throw new Failure('CONNECTOR_UNKNOWN')
   return connector
 }
@@ -64,11 +64,12 @@ type Target =
     }>
 
 async function targetOf(
+  deps: Deps,
   tx: ReadTx,
   input: Viewer & ({ connector: string; name: string } | { connectionId: ConnectionId }),
 ): Promise<Target> {
   if ('connector' in input) {
-    const connector = oauthConnectorOf(input.connector)
+    const connector = oauthConnectorOf(deps, input.connector)
     // The same rule as connection_name_key: case and accents as the ICU collation compares them.
     const [taken] = await tx
       .select({ id: connection.id })
@@ -89,7 +90,7 @@ async function targetOf(
     .where(ofCompany(input, input.connectionId))
   if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
   if (row.state === 'REMOVING') throw new Failure('CONNECTION_REMOVING')
-  const connector = oauthConnectorOf(row.connector)
+  const connector = oauthConnectorOf(deps, row.connector)
   return { connector, name: null, connectionId: input.connectionId, revision: row.revision }
 }
 
@@ -106,7 +107,7 @@ export async function startSignIn(
   if (named?.success === false) throw new Failure('CONNECTION_NAME_INVALID')
   const given = named === null ? input : { ...input, name: named.data }
   return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
-    const target = await targetOf(tx, given)
+    const target = await targetOf(deps, tx, given)
     const { connector } = target
     const app = appKeysOf(deps.apps, connector)
     const verifier = randomBytes(32).toString('base64url')
@@ -174,7 +175,7 @@ async function take(deps: Deps, input: Viewer & { signInId: ConnectionSignInId }
     return row
   })
   if (taken === undefined || !taken.live) throw new Failure('CONNECTION_SIGN_IN_EXPIRED')
-  const connector = connectorOf(taken.connector)
+  const connector = connectorIn(deps, taken.connector)
   // A connector the kit no longer has, or no longer OAuth, cannot rebuild the seal's context.
   if (connector === undefined || !isOAuth(connector))
     throw new Failure('SEAL_REFUSED', { details: { reason: 'connector gone' } })
@@ -220,6 +221,33 @@ function refusedRedirect(
   return refusedGrant({ kind, native }, where, log)
 }
 
+/** The key the connection keeps: the code's own, or the long one a `longLived` login trades it for. */
+async function granted(
+  deps: Deps,
+  where: Readonly<{ signInId: ConnectionSignInId; connector: ConnectorId }>,
+  connector: OAuthConnector,
+  given: Readonly<{ code: string; verifier: string }>,
+) {
+  const app = appKeysOf(deps.apps, connector)
+  const exchange = { ...given, redirectUri: redirectUriOf(deps) }
+  const short = await deps.executor.grant(
+    where,
+    connector,
+    codeRequest(connector.auth, app, exchange),
+    [app.clientSecret, given.code, given.verifier],
+    GRANT_DEADLINE_MS,
+  )
+  const { longLived } = connector.auth
+  if (longLived === undefined || short.kind !== 'OK') return short
+  return deps.executor.grant(
+    where,
+    connector,
+    keyRequest(longLived.exchange, app, short.accessToken),
+    [app.clientSecret, short.accessToken],
+    GRANT_DEADLINE_MS,
+  )
+}
+
 /**
  * Completes an authorization (criteria 7, 8, 16, 18): taken first, then the code exchanged and the
  * account asked with no transaction open (D22), then written in one command, admitted again.
@@ -237,37 +265,25 @@ export async function completeSignIn(
   if ('refused' in input.answer) return { result: 'CANCELLED', connector: connector.id }
   const where = { signInId: input.signInId, connector: connector.id }
   if ('error' in input.answer) return refusedRedirect(input.answer, connector, where, input.log)
-  const app = appKeysOf(deps.apps, connector)
-  const { code } = input.answer
-  const exchange = { code, redirectUri: redirectUriOf(deps), verifier: verifier.reveal() }
-  const granted = await deps.executor.grant(
-    where,
-    connector,
-    codeRequest(connector.auth, app, exchange),
-    [app.clientSecret, code, exchange.verifier],
-    GRANT_DEADLINE_MS,
-  )
-  if (granted.kind === 'UNREACHABLE')
-    return { result: 'UNREACHABLE', connector: connector.id, native: granted.native }
-  if (granted.kind !== 'OK') return refusedGrant(granted, where, input.log)
-  const bearer = new Secret('BearerToken', granted.accessToken)
+  const given = { code: input.answer.code, verifier: verifier.reveal() }
+  const got = await granted(deps, where, connector, given)
+  if (got.kind === 'UNREACHABLE')
+    return { result: 'UNREACHABLE', connector: connector.id, native: got.native }
+  if (got.kind !== 'OK') return refusedGrant(got, where, input.log)
+  const bearer = new Secret('BearerToken', got.accessToken)
   const who = await deps.executor.who(where, connector, bearer, deps.callDeadlineMs)
   if (who.kind === 'UNREACHABLE')
     return { result: who.kind, connector: connector.id, native: who.native }
   if (who.kind === 'UNREADABLE')
     return { result: who.kind, connector: connector.id, native: who.native }
   // A first grant without a refresh token cannot be kept alive past its hours: it did not read.
-  if (granted.refreshToken === null) {
+  if (connector.auth.longLived === undefined && got.refreshToken === null) {
     const issues = [{ path: 'refresh_token', expected: 'string', received: 'undefined' }]
     const reason = { kind: 'SHAPE' as const, issues }
     const native = { status: 200, code: null, message: null, body: null, reason }
     return { result: 'UNREADABLE', connector: connector.id, native }
   }
-  const tokens = {
-    access: granted.accessToken,
-    refresh: granted.refreshToken,
-    expiresAt: Date.now() + granted.expiresInSeconds * 1000,
-  }
+  const tokens = tokensOfGrant(connector.auth, got)
   const linked = await written(deps, input, target, { tokens, account: who.account })
   const event = target.connectionId === null ? 'CONNECTION_LINKED' : 'CONNECTION_RECONNECTED'
   const fields = { by: input.person.id, companyId: input.companyId, connectionId: linked.id }
