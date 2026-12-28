@@ -16,7 +16,10 @@ import {
 import { spawnHub } from '../../testing/test-hub-process.ts'
 
 /** What the passes at start write: when Neon does not answer (architecture §8, decision 0048), and the copies' weekly rows pass, which writes its line even with no company. */
-const START_PASS_LINES = ['NEON_FAILED', 'COMPANY_DATABASE_RENAME_FAILED', 'COPY_WHOLE_LINES']
+const START_PASS_LINES = [
+  ...['NEON_FAILED', 'COMPANY_DATABASE_RENAME_FAILED', 'COPY_WHOLE_LINES'],
+  ...['LAB_SEEDED', 'LAB_SEED_FAILED'],
+]
 
 test('banco dorme: depois do último pedido a cada rota, o pool chega a zero conexões', async (t) => {
   const hub = await hubWithAna(t)
