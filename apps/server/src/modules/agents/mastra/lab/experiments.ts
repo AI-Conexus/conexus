@@ -56,24 +56,6 @@ export async function experimentsOf(
   return experiments
 }
 
-/** The results stored so far, over both versions. */
-export async function answeredSoFar(
-  mastra: Mastra,
-  datasetId: LabDatasetId,
-  comparisonId: LabComparisonId,
-) {
-  const dataset = await datasetOf(mastra, datasetId)
-  let answered = 0
-  for (const experiment of await experimentsOf(mastra, datasetId, comparisonId)) {
-    const { pagination } = await dataset.listExperimentResults({
-      experimentId: experiment.id,
-      perPage: 1,
-    })
-    answered += pagination.total
-  }
-  return answered
-}
-
 /**
  * The outcome and the decision go on the baseline's experiment. `@mastra/pg` 1.41.1 replaces the whole `metadata` on update, so this
  * module is its one writer and merges what is held.

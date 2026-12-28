@@ -14,7 +14,7 @@ import {
   seedQuestions,
 } from '../index.ts'
 import type { Behaviour } from './test-comparisons.ts'
-import { figures, judgeRecord, lakeData, standInModels } from './test-comparisons.ts'
+import { figures, items, judgeRecord, lakeData, standInModels } from './test-comparisons.ts'
 
 // Mastra prints a failing model call with `console.error`; some tests make the model fail on purpose.
 const failed = mock.method(console, 'error', () => undefined)
@@ -153,6 +153,8 @@ test('a comparison that reaches the maximum stops with no verdict', async (t) =>
   const done = await ended(on, on.comparisons, await on.comparisons.start(KEY, on.asked, 15))
   assert.equal(done.state === 'stopped' && done.why, 'maximum')
   assert.ok(done.state === 'stopped' && done.answered > 0 && done.answered < done.total)
+  assert.ok(done.state === 'stopped' && done.scored.length === done.answered)
+  assert.ok(done.state === 'stopped' && (done.costUsd ?? 0) > 0)
 })
 
 test('one key twice, and twice at once, makes one comparison; another waits its turn; a restart interrupts it', async (t) => {
@@ -240,4 +242,42 @@ test('a finished comparison takes one decision, the first stays, and a follow ke
 test('a comparison nobody started takes no decision', async (t) => {
   const on = await labOn(t)
   await assert.rejects(on.decide(LabComparisonId.parse(OTHER), FOLLOW), refusedWith('NOT_FOUND'))
+})
+
+test('a running comparison says what each answered question got, its price and the one in progress; a restart keeps them', async (t) => {
+  const release = Promise.withResolvers<void>()
+  const [wrong = 0] = figures
+  // Both versions answer every question up to the wrong one, then the next call waits.
+  const answered = 2 * (wrong + 1)
+  const on = await labOn(t, {
+    wrong: (version, index) => version === 'current' && index === wrong,
+    hold: release.promise,
+    holdFrom: answered + 1,
+  })
+  const id = await on.comparisons.start(KEY, on.asked, 15)
+  let running = await readComparison(on.mastra, on.comparisons, id)
+  for (let tries = 0; tries < 300; tries += 1) {
+    if (running.state === 'running' && running.scored.length === answered) break
+    // biome-ignore lint/plugin: the job has no event to await
+    await new Promise((done) => setTimeout(done, 200))
+    running = await readComparison(on.mastra, on.comparisons, id)
+  }
+  assert.equal(running.state, 'running')
+  if (running.state !== 'running') return
+  assert.equal(running.answered, answered)
+  assert.equal(running.asking, items[wrong + 1]?.externalId)
+  assert.ok((running.costUsd ?? 0) > 0)
+  const outcomes = running.scored.filter((each) => each.itemId === items[wrong]?.externalId)
+  assert.deepEqual(Object.fromEntries(outcomes.map((each) => [each.version, each.outcome])), {
+    current: 'wrong',
+    draft: 'right',
+  })
+
+  const stopped = await readComparison(on.mastra, createComparisons(on.deps), id)
+  assert.equal(stopped.state, 'stopped')
+  if (stopped.state !== 'stopped') return
+  assert.deepEqual(stopped.scored, running.scored)
+  assert.equal(stopped.costUsd, running.costUsd)
+  release.resolve()
+  await ended(on, on.comparisons, id)
 })
