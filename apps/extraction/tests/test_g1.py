@@ -171,6 +171,7 @@ def test_traps_discriminate_on_another_seed() -> None:
         "SELECT CAST(SUM(l.qty) AS BIGINT) / CAST(COUNT(*) AS INTEGER) FROM po_line l",
         "SELECT SUM(l.qty) / CAST(COUNT(*) AS BIGINT) FROM po_line l",
         "SELECT 100 * SUM(l.qty) / COUNT(*) FROM po_line l",
+        "SELECT COUNT(*) FROM po_line l JOIN purchase_order o USING(po_id)",
     ],
 )
 def test_reference_sql_portable(world: World, sql: str) -> None:
