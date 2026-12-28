@@ -152,7 +152,9 @@ test('a small difference may be luck', async (t) => {
     wrong: (version, index) => version === 'current' && figures.slice(0, 2).includes(index),
   })
   const done = await ended(on, on.comparisons, await on.comparisons.start(KEY, on.asked, 15))
-  assert.equal(done.state === 'finished' && done.pair.verdict, 'not_distinguished')
+  // A comparison that ended any other way shows how.
+  const outcome = done.state === 'finished' ? done.pair.verdict : JSON.stringify(done)
+  assert.equal(outcome, 'not_distinguished')
 })
 
 test('provider errors over 5% in one version give no verdict; at 5% the pairs both answered decide', async (t) => {

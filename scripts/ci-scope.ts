@@ -67,7 +67,8 @@ const areas = Object.entries({
   code: folders === undefined || folders.length > 0,
   server,
   web,
-  extraction: has('apps/extraction'),
+  // The Lab's set in packages/evals is a file the Python generator writes, and its test is there.
+  extraction: has('apps/extraction') || has('packages/evals'),
   // The Hub's image holds the server, the web and the packages they depend on.
   image: server || web,
   connectors: has('packages/connectors'),

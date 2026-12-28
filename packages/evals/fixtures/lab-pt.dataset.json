@@ -2,7 +2,7 @@
   "name": "g1-pt",
   "version": "3.20261211",
   "generator": {
-    "commit": "668dd40d6a3f1553ce9f6a71397dd63144d75940",
+    "commit": "3571e851f7e8f91d81af4a0f7bf9721cfaf1c4bf",
     "seed": 20261211
   },
   "items": [
@@ -14,7 +14,7 @@
           "kind": "value",
           "value": 1868239.0118000002,
           "unit": "currency",
-          "tolerance": 1e-5
+          "tolerance": 1e-05
         },
         "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-02-01' AND i.invoice_date < DATE '2026-03-01') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2026-02-01' AND r.return_date < DATE '2026-03-01')",
         "expectedPath": [],
@@ -114,7 +114,7 @@
           "kind": "value",
           "value": 107571.51265,
           "unit": "currency",
-          "tolerance": 1e-5
+          "tolerance": 1e-05
         },
         "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer c ON c.customer_id = i.customer_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND 'C00007' IN (c.customer_id, c.parent_id)) - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer c ON c.customer_id = i.customer_id WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND 'C00007' IN (c.customer_id, c.parent_id))",
         "expectedPath": [],
@@ -145,7 +145,11 @@
       "groundTruth": {
         "gold": {
           "kind": "list",
-          "items": ["Customer 00159", "Customer 00164", "Customer 00160"],
+          "items": [
+            "Customer 00159",
+            "Customer 00164",
+            "Customer 00160"
+          ],
           "ordered": true
         },
         "referenceSql": "SELECT c.name FROM (SELECT i.customer_id AS id, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS v FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-02-01' AND i.invoice_date < DATE '2026-03-01' GROUP BY i.customer_id) s LEFT JOIN (SELECT i.customer_id AS id, SUM(r.amount) AS a FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id WHERE r.return_date >= DATE '2026-02-01' AND r.return_date < DATE '2026-03-01' GROUP BY i.customer_id) d ON d.id = s.id JOIN customer c ON c.customer_id = s.id ORDER BY s.v - COALESCE(d.a, 0) DESC LIMIT 3",
@@ -173,7 +177,7 @@
           "kind": "value",
           "value": 1083881.97095,
           "unit": "currency",
-          "tolerance": 1e-5
+          "tolerance": 1e-05
         },
         "referenceSql": "SELECT (SELECT COALESCE(SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)), 0) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND i.invoice_date >= t.valid_from AND (t.valid_to IS NULL OR i.invoice_date < t.valid_to) WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-01-01' AND i.invoice_date < DATE '2026-04-01' AND t.territory = 'south') - (SELECT COALESCE(SUM(r.amount), 0) FROM sales_return r JOIN sales_invoice i ON i.sales_invoice_id = r.sales_invoice_id JOIN customer_territory t ON t.customer_id = i.customer_id AND r.return_date >= t.valid_from AND (t.valid_to IS NULL OR r.return_date < t.valid_to) WHERE r.return_date >= DATE '2026-01-01' AND r.return_date < DATE '2026-04-01' AND t.territory = 'south')",
         "expectedPath": [],
@@ -453,7 +457,7 @@
           "kind": "value",
           "value": 25232.43,
           "unit": "currency",
-          "tolerance": 1e-5
+          "tolerance": 1e-05
         },
         "referenceSql": "SELECT ROUND(SUM(freight), 2) FROM supplier_invoice WHERE status = 'confirmed' AND entry_date >= DATE '2026-01-01' AND entry_date < DATE '2026-02-01'",
         "expectedPath": [],
@@ -486,7 +490,7 @@
           "kind": "value",
           "value": 201779.7682,
           "unit": "currency",
-          "tolerance": 1e-5
+          "tolerance": 1e-05
         },
         "referenceSql": "SELECT SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - (1 - l.discount_1) * (1 - l.discount_2))) FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND i.invoice_date >= DATE '2026-02-01' AND i.invoice_date < DATE '2026-03-01'",
         "expectedPath": [],
@@ -519,7 +523,7 @@
           "kind": "value",
           "value": 144272.96,
           "unit": "currency",
-          "tolerance": 1e-5
+          "tolerance": 1e-05
         },
         "referenceSql": "SELECT ROUND(SUM(amount), 2) FROM sales_return WHERE return_date >= DATE '2026-01-01' AND return_date < DATE '2026-04-01'",
         "expectedPath": [],
@@ -552,7 +556,7 @@
           "kind": "value",
           "value": 3436777.08,
           "unit": "currency",
-          "tolerance": 1e-5
+          "tolerance": 1e-05
         },
         "referenceSql": "SELECT SUM(CAST(l.qty AS DOUBLE) * l.unit_price) FROM supplier_invoice i JOIN supplier_invoice_line l ON l.invoice_id = i.invoice_id WHERE i.status = 'confirmed' AND NOT l.bonus AND i.entry_date >= DATE '2026-02-01' AND i.entry_date < DATE '2026-03-01'",
         "expectedPath": [],
@@ -870,7 +874,7 @@
                   "tolerance": 0.11481121281464536
                 }
               ],
-              "referenceSql": "SELECT (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-02-01') AS v1, (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-02-01' AND si.entry_date < DATE '2026-04-01') AS v2, (SELECT 100 * (CAST((SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-02-01' AND si.entry_date < DATE '2026-04-01') AS DOUBLE) - (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-02-01')) / (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-02-01')) AS v3"
+              "referenceSql": "SELECT (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-02-01') AS v1, (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-02-01' AND si.entry_date < DATE '2026-04-01') AS v2, (SELECT 100 * CAST(x.since - x.earlier AS DOUBLE) / x.earlier FROM (SELECT AVG(CASE WHEN si.entry_date < DATE '2026-02-01' THEN sl.unit_price END) AS earlier, AVG(CASE WHEN si.entry_date >= DATE '2026-02-01' THEN sl.unit_price END) AS since FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-04-01') x) AS v3"
             },
             {
               "anyOf": [
@@ -1038,7 +1042,7 @@
                   "tolerance": 0.02
                 }
               ],
-              "referenceSql": "SELECT (SELECT 100 * (CAST((SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-02-01' AND si.entry_date < DATE '2026-04-01') AS DOUBLE) - (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-02-01')) / (SELECT AVG(sl.unit_price) FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-02-01')) AS v1, (SELECT (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202601 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) FROM j) - (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202603 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) FROM j)) AS v2, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202601 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) / CAST(SUM(u) AS DOUBLE) FROM j) AS v3, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202603 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) / CAST(SUM(u) AS DOUBLE) FROM j) AS v4"
+              "referenceSql": "SELECT (SELECT 100 * CAST(x.since - x.earlier AS DOUBLE) / x.earlier FROM (SELECT AVG(CASE WHEN si.entry_date < DATE '2026-02-01' THEN sl.unit_price END) AS earlier, AVG(CASE WHEN si.entry_date >= DATE '2026-02-01' THEN sl.unit_price END) AS since FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus AND pl.product_id IN ('P00126', 'P00127') AND si.entry_date >= DATE '2026-01-01' AND si.entry_date < DATE '2026-04-01') x) AS v1, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, year(i.invoice_date) * 100 + month(i.invoice_date) AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id WHERE i.status = 'issued' AND year(i.invoice_date) * 100 + month(i.invoice_date) IN (202601, 202603) AND l.product_id IN ('P00126', 'P00127') GROUP BY 1, 2), j AS (SELECT s.m, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.m, s.u, s.rev) SELECT SUM(CASE WHEN m = 202601 THEN rev - u * c ELSE u * c - rev END) FROM j) AS v2, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202601 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 1 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) / CAST(SUM(u) AS DOUBLE) FROM j) AS v3, (WITH cost AS (SELECT pl.product_id AS p, year(si.entry_date) * 100 + month(si.entry_date) AS m, SUM(CAST(sl.qty AS DOUBLE) * sl.unit_price) / CAST(SUM(sl.qty) AS DOUBLE) AS c FROM supplier_invoice_line sl JOIN supplier_invoice si ON si.invoice_id = sl.invoice_id JOIN po_line pl ON pl.po_line_id = sl.po_line_id WHERE si.status = 'confirmed' AND NOT sl.bonus GROUP BY 1, 2), s AS (SELECT l.product_id AS p, 202603 AS m, SUM(l.qty) AS u, SUM(CAST(l.qty AS DOUBLE) * l.unit_price * (1 - l.discount_1) * (1 - l.discount_2)) AS rev FROM sales_invoice i JOIN sales_invoice_line l ON l.sales_invoice_id = i.sales_invoice_id JOIN product p ON p.product_id = l.product_id WHERE i.status = 'issued' AND year(i.invoice_date) = 2026 AND month(i.invoice_date) = 3 AND l.product_id IN ('P00126', 'P00127') GROUP BY l.product_id), j AS (SELECT s.p, s.u, s.rev, max_by(cost.c, cost.m) AS c FROM s LEFT JOIN cost ON cost.p = s.p AND cost.m <= s.m GROUP BY s.p, s.u, s.rev) SELECT SUM(rev - u * c) / CAST(SUM(u) AS DOUBLE) FROM j) AS v4"
             }
           ],
           "rubric": [

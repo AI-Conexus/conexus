@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
+import { QUERY_SQL_MAX } from '@conexus/contracts'
 import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
 import {
@@ -217,4 +218,19 @@ test('an analysis question without a number, a criterion or a reference SQL is r
   ]) {
     assert.throws(() => parseDatasetFile(file([analysisItem(broken)])), DatasetItemInvalid)
   }
+})
+
+test('every reference SQL of the set the Lab asks fits the query the Hub accepts', async () => {
+  const { file } = await readDatasetFile(
+    new URL('../fixtures/lab-pt.dataset.json', import.meta.url),
+  )
+  const queries = file.items.flatMap(({ groundTruth: { gold, referenceSql } }) => [
+    ...(referenceSql === null ? [] : [referenceSql]),
+    ...(gold.kind === 'analysis' ? gold.numbers.map((number) => number.referenceSql) : []),
+  ])
+  assert.ok(queries.length > file.items.length)
+  assert.deepEqual(
+    queries.filter((sql) => sql.length > QUERY_SQL_MAX),
+    [],
+  )
 })
