@@ -42,12 +42,12 @@ e ja veja baseado nas referencias para implementarmos tanto em logica, como em f
 arquivos, anstracoes e de acordo com nossa metodologia". `conexus-connector`'s `sources.md` gets the
 row of the `longLived` login and `gaps.md` the two pieces it leaves (card #2586, pull request #2592).
 
-## Method change: the Lab's pieces move
+## Method change: one motion rule for the product
 
 On 2026-12-27, asked "DESIGN.md forbids the motion asked for. What changes?", the founder answered:
 "Regra muito malfeita então, pode ter regra nova e não só para telas agenticas nao". On 2026-12-28,
 asked "Você aprova a tela do Lab e a conversa como estão, com o jeito novo nos três pontos?", he
 answered "Sim".
 
-Rule V26 now names the Central's Lab as an exception beside the entry screens; DESIGN.md "Motion"
-holds the movements. The change covers the Lab only, not a new rule for every screen (card #2578).
+Rule V26 and DESIGN.md "Motion" now hold one rule for every screen, with named movements; the Lab is
+the first to use them (card #2578).
