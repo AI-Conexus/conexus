@@ -7,6 +7,7 @@ import {
   BAD_IMPORTS,
   biomeLint,
   importing,
+  MASTRA_EE,
   PUBLIC,
   plant,
   ROOT,
@@ -37,12 +38,6 @@ function cruise(dir: string): Violation[] {
   return JSON.parse(run.stdout).summary.violations
 }
 
-const MASTRA_EE = {
-  'apps/server/src/modules/agents/model-accounts/ee-agent-builder.ts':
-    '@mastra/core/agent-builder/ee',
-  'apps/server/src/modules/agents/model-accounts/ee-auth.ts': '@mastra/core/auth/ee',
-  'apps/server/src/modules/agents/model-accounts/ee-editor.ts': '@mastra/editor',
-}
 const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/modules/a/ok.ts': '../b/index.ts',
   'apps/server/src/modules/a/ok.test.ts': './index.ts',
@@ -71,7 +66,7 @@ const GOOD_IMPORTS: Record<string, string> = {
   'packages/agents/src/e2b/builder-template.ts': 'e2b',
   'packages/agents/src/e2b/machines.ts': '@mastra/e2b',
   'packages/agents/src/builder/ok.test.ts': '../e2b/builder-template.ts',
-  'apps/web/src/features/model-accounts/api/conversation.ts': '@mastra/client-js',
+  'apps/web/src/lib/mastra.ts': '@mastra/client-js',
   'apps/server/src/modules/connectors/executor.ts': '@conexus/connectors',
   'tests/e2e/live-hub.ts': '@conexus/connectors',
   'apps/extraction/tap/src/ok.ts': '@conexus/connectors',
@@ -84,6 +79,8 @@ const TEXT_FILES_AT_A_SUBJECT_ROOT = [
   'apps/web/src/features/status/text.ts',
   'apps/web/src/features/status/lake-text.ts',
 ]
+
+const CLIENT_IN_A_SCREEN = 'apps/web/src/features/lab/api/queries.ts'
 
 const AGENT_REACHES_THE_HUB = 'packages/agents/src/builder/reaches-the-hub.ts'
 
@@ -110,6 +107,7 @@ before(() => {
   files[TYPES_FROM_THE_KIT] =
     "import type { x } from '@conexus/connectors/calls'\nexport type y = typeof x\n"
   for (const [file, target] of Object.entries(GOOD_IMPORTS)) files[file] = importing(target)
+  files[CLIENT_IN_A_SCREEN] = importing('@mastra/client-js')
   files[AGENT_REACHES_THE_HUB] = importing('../../../../apps/server/src/modules/a/index.ts')
   for (const [file, target] of Object.entries(MASTRA_EE)) files[file] = importing(target)
   for (const file of TEXT_FILES_AT_A_SUBJECT_ROOT) {
@@ -138,6 +136,16 @@ for (const [rule, [file]] of Object.entries(BAD_IMPORTS)) {
     )
   })
 }
+
+test('dependency-cruiser recusa o cliente do Mastra numa tela fora de lib/mastra.ts', () => {
+  assert.ok(
+    violations.some(
+      (violation) =>
+        violation.rule.name === 'mastra-only-in-its-folder-and-model-accounts' &&
+        violation.from === CLIENT_IN_A_SCREEN,
+    ),
+  )
+})
 
 for (const [file, target] of Object.entries(MASTRA_EE)) {
   test(`dependency-cruiser recusa no-mastra-ee em ${target}`, () => {

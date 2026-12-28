@@ -50,6 +50,14 @@ export function importing(target: string): string {
   return `import { x } from '${target}'\nexport const y = x\n`
 }
 /** One planted file per dependency-cruiser rule: the file, what it imports, and the files that import needs. */
+/** A bad import per enterprise file of Mastra, all refused by no-mastra-ee. */
+export const MASTRA_EE = {
+  'apps/server/src/modules/agents/model-accounts/ee-agent-builder.ts':
+    '@mastra/core/agent-builder/ee',
+  'apps/server/src/modules/agents/model-accounts/ee-auth.ts': '@mastra/core/auth/ee',
+  'apps/server/src/modules/agents/model-accounts/ee-editor.ts': '@mastra/editor',
+}
+
 export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>]> = {
   'no-circular': [
     'apps/server/src/infra/a.ts',
@@ -126,6 +134,11 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   'mastra-only-in-its-folder-and-model-accounts': [
     'apps/web/src/features/a/agent.ts',
     '@mastra/core/agent',
+    {},
+  ],
+  'contracts-import-no-mastra': [
+    'packages/contracts/src/mastra-in.ts',
+    '@mastra/server/server-adapter',
     {},
   ],
   'mastra-only-through-index': [
