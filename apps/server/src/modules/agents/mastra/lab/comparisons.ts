@@ -3,7 +3,7 @@ import type { LabDatasetId, LabEstimate, LabFailureCode } from '@conexus/contrac
 import { LabComparisonId } from '@conexus/contracts'
 import { databaseFailure } from '../../../../infra/database/database.ts'
 import { Failure, logFailure } from '../../../../infra/failure.ts'
-import { experimentsOf, metadataOf, writeOutcome } from './experiments.ts'
+import { experimentsOf, metadataOf, writeMetadata } from './experiments.ts'
 import type { JobDeps } from './job.ts'
 import { runComparison } from './job.ts'
 import type { Asked, Ready } from './preflight.ts'
@@ -29,7 +29,7 @@ export function createComparisons(deps: ComparisonDeps) {
   /** An accepted comparison broke: the experiment holds it, or this process when none opened. */
   async function failed(id: LabComparisonId, set: LabDatasetId, error: unknown): Promise<void> {
     logFailure(deps.log, databaseFailure(error), { comparisonId: id }, 'LAB_COMPARISON_FAILED')
-    const kept = await writeOutcome(deps.mastra, set, id, { kind: 'failed' }).catch(
+    const kept = await writeMetadata(deps.mastra, set, id, { outcome: { kind: 'failed' } }).catch(
       (cause: unknown) => {
         const about = { comparisonId: id }
         logFailure(deps.log, databaseFailure(cause), about, 'LAB_OUTCOME_WRITE_FAILED')

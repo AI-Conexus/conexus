@@ -54,8 +54,12 @@ export async function readComparison(
   const experiments = await experimentsOf(mastra, set.id, id)
   const baseline = experiments.find((each) => each.id.endsWith('.current'))
   if (!baseline) throw new Failure('NOT_FOUND')
-  const { outcome } = metadataOf(baseline)
-  if (outcome?.kind === 'report') return reportOf(outcome.report, set.file.items.length)
+  const { lab, outcome, decision } = metadataOf(baseline)
+  if (outcome?.kind === 'report') {
+    const report = reportOf(outcome.report, set.file.items.length)
+    if (report.state !== 'finished' || !decision || !lab) return report
+    return { ...report, decision: { ...decision, draft: lab.draft } }
+  }
   if (outcome?.kind === 'failed') return { state: 'failed', code: 'RUN_FAILED' }
   return {
     state: 'stopped',
