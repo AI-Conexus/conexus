@@ -1,5 +1,5 @@
 import type { ModelId, SubscriptionKind } from '@conexus/contracts'
-import type { ModelWithRetries } from '@mastra/core/agent'
+import type { MastraLanguageModel, ModelWithRetries } from '@mastra/core/agent'
 import type { GatewayLanguageModel, MastraModelGatewayInterface } from '@mastra/core/llm'
 import { ModelRouterLanguageModel, ModelsDevGateway, parseModelString } from '@mastra/core/llm'
 import type { LanguageModelMiddleware } from 'ai'
@@ -138,6 +138,9 @@ function accountModel(account: Account) {
   return new ModelRouterLanguageModel({ id: `${GATEWAY}/${account.modelId}` }, [gateway])
 }
 
+/** One account's entry, its model built: the agent takes the list, a single call takes one. */
+export type AccountModel = ModelWithRetries & { model: MastraLanguageModel }
+
 /**
  * The accounts that serve `modelId` for the person, in their order, one entry each for the agent to
  * try in turn. An account in a limit or refused is not in the list. No credential is opened here.
@@ -148,7 +151,7 @@ export async function accountModels(
   modelId: ModelId,
   /** `company` leaves the person's own accounts out, so the company pays. */
   from: 'any' | 'company' = 'any',
-): Promise<ModelWithRetries[]> {
+): Promise<AccountModel[]> {
   const rows = await deps.identity.readAs(owner, 'useConversations', async (tx) => {
     if (!isChoosable(modelId)) throw new Failure('MODEL_UNKNOWN')
     const found = await providerRows(tx, owner, modelId)

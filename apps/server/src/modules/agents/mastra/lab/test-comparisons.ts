@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import type { CompanyData, ModelId, ReadAnswer } from '@conexus/contracts'
 import { judgeFingerprint, parseDatasetFile } from '@conexus/evals'
-import type { ModelWithRetries } from '@mastra/core/agent'
 import { MastraLanguageModelV2Mock, simulateReadableStream } from '@mastra/core/test-utils/llm-mock'
 import { z } from 'zod'
+import type { AccountModel } from '../../model-accounts/index.ts'
 import { labQuestions } from '../index.ts'
 
 /** Stand-ins for the Lab's job: the company's lake and its model accounts. No call leaves the machine. */
@@ -132,7 +132,7 @@ export function standInModels(behaviour: Behaviour) {
       },
     })
   }
-  async function models(_who: unknown, model: ModelId): Promise<ModelWithRetries[]> {
+  async function models(_who: unknown, model: ModelId): Promise<AccountModel[]> {
     const name = model.split('/').at(-1) ?? model
     const judge = name.includes('opus')
     const reply = judge

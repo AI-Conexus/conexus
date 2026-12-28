@@ -5,7 +5,7 @@ import type { ModelWithRetries } from '@mastra/core/agent'
 import { Agent } from '@mastra/core/agent'
 import type { LabConfig } from '../../../../infra/config/lab.ts'
 import { Failure } from '../../../../infra/failure.ts'
-import type { QueueDeps } from '../../model-accounts/index.ts'
+import type { AccountModel, QueueDeps } from '../../model-accounts/index.ts'
 import { accountModels } from '../../model-accounts/index.ts'
 
 /** The agent the Lab measures: a bare data agent, which says nothing about the product's agent (card #2578). */
@@ -44,7 +44,7 @@ export async function labModels(
   deps: QueueDeps,
   who: LabConfig,
   model: ModelId,
-): Promise<ModelWithRetries[]> {
+): Promise<AccountModel[]> {
   try {
     return await accountModels(deps, who, model, 'company')
   } catch (error) {

@@ -1,17 +1,12 @@
 import type { LabDatasetId, LabDraft, LabEstimate, ModelId } from '@conexus/contracts'
 import { LAB_MAXIMUM_USD } from '@conexus/contracts'
-import {
-  calibrationHolds,
-  estimateRound,
-  FIRST_PER_QUESTION_USD,
-  judgeAskOf,
-  judgeFingerprint,
-} from '@conexus/evals'
+import { calibrationHolds, estimateRound, judgeAskOf, judgeFingerprint } from '@conexus/evals'
 import type { MastraLanguageModel, ModelWithRetries } from '@mastra/core/agent'
 import type { Mastra } from '@mastra/core/mastra'
 import { estimateModelCost } from '@mastra/observability'
 import type { LabConfig } from '../../../../infra/config/lab.ts'
 import { Failure } from '../../../../infra/failure.ts'
+import type { AccountModel } from '../../model-accounts/index.ts'
 import { LAB_JUDGE, LAB_MODEL } from './agent.ts'
 import type { LabArm, LabAsked } from './experiments.ts'
 import { ARMS, measuredPrices } from './experiments.ts'
@@ -21,17 +16,16 @@ import type { LabJudgeRecord, LabQuestions } from './questions.ts'
 import { labQuestions } from './questions.ts'
 
 /** A judge call's expected price: a short question and a short reply, at the judge model's list price. */
-export const PER_JUDGE_USD =
-  estimateModelCost({
-    provider: 'anthropic',
-    model: LAB_JUDGE.split('/').at(-1) ?? LAB_JUDGE,
-    usage: { inputTokens: 600, outputTokens: 150 },
-  })?.totalCost ?? FIRST_PER_QUESTION_USD
+export const PER_JUDGE_USD = estimateModelCost({
+  provider: 'anthropic',
+  model: LAB_JUDGE.split('/').at(-1) ?? LAB_JUDGE,
+  usage: { inputTokens: 600, outputTokens: 150 },
+})?.totalCost
 
 export type PreflightDeps = {
   mastra: Mastra
   /** The models of the configured company's accounts (`labModels`); a test gives stand-ins. */
-  models: (who: LabConfig, model: ModelId) => Promise<ModelWithRetries[]>
+  models: (who: LabConfig, model: ModelId) => Promise<AccountModel[]>
   data: CompanyDataOf
   lab: LabConfig | undefined
   judgeRecord: () => Promise<LabJudgeRecord>
@@ -44,9 +38,9 @@ export type Ready = {
   who: LabConfig
   set: LabQuestions
   names: LabAsked['models']
-  models: Record<LabArm, ModelWithRetries[]>
+  models: Record<LabArm, AccountModel[]>
   judge: LabJudgeRecord
-  judgeModel: MastraLanguageModel
+  judgeModel: AccountModel['model']
   prices: Record<LabArm, number | undefined>
   estimate: LabEstimate
 }
@@ -64,14 +58,10 @@ async function lakeReady(deps: PreflightDeps, who: LabConfig): Promise<void> {
   if (answer.kind !== 'ROWS') throw new Failure('LAB_DATA_NOT_READY')
 }
 
-function isModel(model: unknown): model is MastraLanguageModel {
-  return typeof model === 'object' && model !== null && 'specificationVersion' in model
-}
-
 async function calibratedJudge(deps: PreflightDeps, who: LabConfig, set: LabQuestions) {
   const [account] = await deps.models(who, LAB_JUDGE)
   const judgeModel = account?.model
-  if (!isModel(judgeModel)) throw new Failure('INTERNAL_UNEXPECTED')
+  if (!judgeModel) throw new Failure('INTERNAL_UNEXPECTED')
   const judge = await deps.judgeRecord()
   const asks = [
     ...new Set(set.file.items.flatMap((item) => judgeAskOf(item.groundTruth.gold) ?? [])),
