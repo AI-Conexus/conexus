@@ -1,0 +1,11 @@
+#!/bin/sh
+# Lint of the files changed since origin/main, before the push leaves; `prepare` in package.json
+# turns it on. Read only, and no tests: a hook inherits GIT_DIR, which test repositories obey (#1189).
+# Biome's program is started directly: its launcher answers 0 when a signal kills the program.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+biome="node_modules/@biomejs/cli-$(node -p 'process.platform + "-" + process.arch')/biome"
+"$biome" check --changed --since=origin/main --diagnostic-level=error --no-errors-on-unmatched
+if ! git diff --quiet origin/main...HEAD -- apps/web; then
+  pnpm --filter ./apps/web run lint:design
+fi

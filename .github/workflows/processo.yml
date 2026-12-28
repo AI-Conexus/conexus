@@ -1,7 +1,7 @@
 name: Processo
 
-# The gate of delivery L20 in the required check `processo`, apart from CI: a red one is a pull
-# request waiting on the founder, not broken code (delivery L15).
+# The gates of delivery L20 and of the review's verdict (L13) in the required check `processo`, apart
+# from CI: a red one is a pull request waiting on the founder or a review, not broken code (L15).
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,3 +40,12 @@ jobs:
         env:
           BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
         run: node scripts/check-method-freeze.ts --base "$BASE"
+      - name: A full-risk pull request is approved at its head
+        if: github.event_name != 'push'
+        env:
+          BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+        run: node scripts/check-verdict.ts --base "$BASE"
