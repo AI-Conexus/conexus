@@ -13,7 +13,7 @@ errors, [security](security.md) for authority and CSP, [testing](testing.md) for
 ## 1. The tree
 
 - **W1.** `apps/web/src` **must** have this shape, and subject folders **must** carry the server's
-  names, where it has the subject. Page addresses, like file and folder names, **must** be
+  names, where it has a module of that name. Page addresses, like file and folder names, **must** be
   English words. [dependency-cruiser; review for
   addresses]
 

@@ -14,7 +14,7 @@ judges.
 1. Find the hot spots first: the files and folders that changed most since the last run
    (`git log --since=<date> --name-only`). Improving code nobody changes pays little.
 2. Read them with the glossary and the decisions of the area. Look for a concept that takes many
-   small files to understand, an interface as large as what it hides, two subjects that know each
+   small files to understand, an interface as large as what it hides, two modules that know each
    other's insides, and behaviour that no test reaches through a public door.
 3. Apply the **deletion test** to each suspect: if the module were deleted, would its complexity
    vanish, or come back in every caller? Deepen what comes back, delete what vanishes.
