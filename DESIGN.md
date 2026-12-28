@@ -497,7 +497,7 @@ pieces. Every other kind of step, the agent's own included, is drawn in `text-2`
 the kind, never the state, which stays `success` and `danger`; the icon and the step's name say the
 kind too, so the colour is never the only signal.
 
-| Token | Kind | Light | Dark | Contrast on the sheet, what floats and its own 16% chip, light | Dark |
+| Token | Kind | Light | Dark | Contrast on the sheet, on what floats, and on its own 16% chip over what floats, light | Dark |
 | --- | --- | --- | --- | --- | --- |
 | `step-model` | a call to the model | `#7a49d6` | `#c4a5ff` | 5.5, 5.6, 4.5 | 8.5, 7.1, 5.2 |
 | `step-tool` | a call to a tool | `#b25000` | `#ffa657` | 5.1, 5.2, 4.2 | 9.1, 7.6, 5.5 |
