@@ -68,6 +68,11 @@ test('um pacote liga todos os que dependem dele, pelo grafo do workspace', () =>
   )
 })
 
+test('o conjunto do Lab, escrito pelo gerador, liga também a suíte dele', () => {
+  assert.match(changed('packages/evals/fixtures/lab-pt.dataset.json'), /\bextraction\b/)
+  assert.doesNotMatch(changed('packages/evals/src/a.ts'), /\bextraction\b/)
+})
+
 test('um arquivo fora de todo pacote liga tudo', () => {
   for (const path of [
     'pnpm-lock.yaml',
