@@ -19,7 +19,7 @@ import {
   problem,
 } from '../../../../testing/test-hub.ts'
 import { unreachableMastraPool } from '../../../../testing/test-lab.ts'
-import { createLabMastra } from './lab.ts'
+import { createLabMastra } from '../index.ts'
 
 const LAB = '/api/lab/mastra'
 
