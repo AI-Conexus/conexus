@@ -14,7 +14,7 @@ import { DataReads, DataReadsPending } from '../../../../features/data/component
 import { companyQuery, everyMemberQuery } from '../../../../features/identity/api/queries.ts'
 import { teamsQuery } from '../../../../features/identity/api/team-queries.ts'
 import { projectsQuery } from '../../../../features/projects/api/queries.ts'
-import { readOrNotFound } from '../../../../lib/hub.ts'
+import { readOrFirstPage, readOrNotFound } from '../../../../lib/hub.ts'
 import { i18n } from '../../../../lib/i18n.ts'
 
 const filters = listDataReads.input.query.shape
@@ -44,7 +44,7 @@ export const Route = createFileRoute('/_app/$company/settings/data-reads')({
   validateSearch: Search,
   // Opening a read is the same page: only the filters and the page read again.
   loaderDeps: ({ search: { read: _, ...deps } }) => deps,
-  loader: async ({ context, deps }) => {
+  loader: async ({ context, deps, location }) => {
     const { queryClient } = context
     const { companyId } = context
     const { may } = await readOrNotFound(queryClient.query(companyQuery(companyId)))
@@ -52,22 +52,26 @@ export const Route = createFileRoute('/_app/$company/settings/data-reads')({
     const { page, tab, ...shown } = deps
     if (tab === 'admin') {
       if (!may.readAdminEntries) throw notFound()
-      await readOrNotFound(
+      await readOrFirstPage(
         Promise.all([
           queryClient.query(adminEntriesQuery(companyId, page)),
           queryClient.query(projectsQuery(companyId, undefined)),
           queryClient.query(connectionsQuery(companyId)),
           queryClient.query(teamsQuery(companyId)),
         ]),
+        location.search,
+        'page',
       )
       return
     }
-    await readOrNotFound(
+    await readOrFirstPage(
       Promise.all([
         queryClient.query(dataReadsQuery(companyId, shown, page)),
         queryClient.query(everyMemberQuery(companyId)),
         queryClient.query(connectionsQuery(companyId)),
       ]),
+      location.search,
+      'page',
     )
   },
   pendingComponent: DataReadsPending,
