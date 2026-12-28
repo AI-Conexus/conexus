@@ -8,6 +8,7 @@ import { useSwap } from '../../../brand/motion.ts'
 import { CostGauge } from '../../../components/cost-gauge.tsx'
 import type { Cell } from '../../../components/progress-cells.tsx'
 import { ProgressCells } from '../../../components/progress-cells.tsx'
+import { cn } from '../../../lib/cn.ts'
 import type { Question } from '../api/queries.ts'
 import { questionSetQuery } from '../api/queries.ts'
 import { usd } from '../utils/sentence.ts'
@@ -51,7 +52,7 @@ export function Cockpit({ comparison, head }: { comparison: Unfinished; head: Re
   return (
     <div className="flex flex-col gap-md rounded-card bg-raised p-lg shadow-1">
       {head}
-      <div className="grid gap-md md:grid-cols-2">
+      <div className={cn('grid gap-md', running && 'md:grid-cols-2')}>
         <div className="flex flex-col items-center gap-sm rounded-object bg-canvas p-md shadow-ring">
           <CostGauge
             share={(comparison.costUsd ?? 0) / LAB_MAXIMUM_USD}
@@ -67,20 +68,24 @@ export function Cockpit({ comparison, head }: { comparison: Unfinished; head: Re
             }))}
           />
           <p className="self-start text-fact text-text-2">{t('cockpit.right', { right, done })}</p>
+          {comparison.state === 'stopped' && comparison.why === 'interrupted' && (
+            <p className="self-start text-label">
+              {t('answers', { answered: comparison.answered, total: comparison.total })}
+            </p>
+          )}
         </div>
-        <div className="flex min-w-0 flex-col gap-md rounded-object bg-raised p-md shadow-2">
-          <p className="text-label">
-            {t('answers', { answered: comparison.answered, total: comparison.total })}
-          </p>
-          <AnimatePresence mode="wait" initial={false}>
-            {asked && (
-              <motion.p key={asked.itemId} {...swap} className="font-display text-heading">
-                {asked.asked}
-              </motion.p>
-            )}
-          </AnimatePresence>
-          {running && <p className="text-text-2">{t('mayLeave')}</p>}
-        </div>
+        {running && (
+          <div className="flex min-w-0 flex-col gap-md rounded-object bg-raised p-md shadow-2">
+            <AnimatePresence mode="wait" initial={false}>
+              {asked && (
+                <motion.p key={asked.itemId} {...swap} className="font-display text-heading">
+                  {asked.asked}
+                </motion.p>
+              )}
+            </AnimatePresence>
+            <p className="text-text-2">{t('mayLeave')}</p>
+          </div>
+        )}
       </div>
     </div>
   )

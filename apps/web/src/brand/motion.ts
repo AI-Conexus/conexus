@@ -83,12 +83,12 @@ export function useRunRing(): Moving | undefined {
   }
 }
 
-/** `run`: an arc advancing to its share. */
-export function useArc(share: number) {
+/** `run`: an arc of `length` advancing to its share; its dash is `length` long. */
+export function useArc(length: number, share: number) {
   const still = useReducedMotion()
   return {
-    initial: still ? false : { pathLength: 0 },
-    animate: { pathLength: share },
+    initial: still ? false : { strokeDashoffset: length },
+    animate: { strokeDashoffset: length * (1 - share) },
     transition: { duration: still ? 0 : 0.8, ease: EASE_ENTER },
   } as const
 }

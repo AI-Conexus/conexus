@@ -2,10 +2,11 @@ import { motion } from 'motion/react'
 import { useArc } from '../brand/motion.ts'
 
 const ARC = 'M 20 100 A 80 80 0 0 1 180 100'
+const LENGTH = 80 * Math.PI
 
 /** What was spent of what may be spent, on a half circle. */
 export function CostGauge({ share, spent, limit, label }: Props) {
-  const arc = useArc(Math.min(1, Math.max(0, share)))
+  const arc = useArc(LENGTH, Math.min(1, Math.max(0, share)))
   return (
     <svg viewBox="0 0 200 112" role="img" aria-label={label} className="w-full max-w-64">
       <path
@@ -18,6 +19,7 @@ export function CostGauge({ share, spent, limit, label }: Props) {
       {share > 0 && (
         <motion.path
           {...arc}
+          strokeDasharray={`${LENGTH} ${LENGTH * 2}`}
           d={ARC}
           fill="none"
           strokeWidth="14"
