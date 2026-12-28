@@ -85,7 +85,25 @@ const BRONZE: Replies = {
   [`POST ${API}/data/read`]: GRID,
 }
 
+const SQL_LONG = 'sankhya__notas_e_pedidos_de_venda_por_parceiro_e_vendedor'
+
+/** The Prata table under a long SQL name, with a long description and a warning. */
+function longName(): Replies {
+  const replies = treated({ silver: { ...LONG_SILVER, lastRun: WARNED, name: SQL_LONG } })
+  return Object.fromEntries(
+    Object.entries(replies).map(([key, reply]) => [
+      key.replace('/sankhya__notas', `/${SQL_LONG}`),
+      reply,
+    ]),
+  )
+}
+
 const CASES = [
+  {
+    name: 'Prata com nome SQL longo, descrição longa e aviso',
+    path: `silver/${SQL_LONG}`,
+    replies: longName(),
+  },
   {
     name: 'Prata com descrição longa',
     path: 'silver/sankhya__notas',
@@ -186,3 +204,51 @@ for (const [viewport, way] of [
     await page.close()
   })
 }
+
+test(`o nome SQL longo fica em uma linha e se lê inteiro com o toque em ${DESKTOP.width}px`, async () => {
+  const page = await harness.open(`${PAGE}/silver/${SQL_LONG}`, {
+    viewport: DESKTOP,
+    replies: longName(),
+    hasTouch: true,
+  })
+  const cut = page.getByRole('button', { name: `silver.${SQL_LONG}`, exact: true })
+  await cut.waitFor()
+  const name = await cut.locator('span').evaluate((one) => ({
+    height: one.getBoundingClientRect().height,
+    letter: Number.parseFloat(getComputedStyle(one).fontSize),
+  }))
+  assert.ok(name.height < 2 * name.letter, `the name took ${name.height}px`)
+  await cut.tap()
+  await page.getByRole('dialog').getByText(`silver.${SQL_LONG}`).waitFor()
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
+test(`no toque, a frase cortada de cima abre a si mesma e não a vizinha em ${PHONE.width}px`, async () => {
+  const page = await harness.open(`${PAGE}/silver/sankhya__notas`, {
+    viewport: PHONE,
+    replies: treated(
+      { silver: LONG_SILVER },
+      { ...withTreatments(), ...MEMBER, ...projectsPage(COMPANY.id) },
+    ),
+    hasTouch: true,
+  })
+  const first = page.getByRole('button', { name: LONG })
+  await first.waitFor()
+  const line = await first.locator('span').boundingBox()
+  assert.ok(line)
+  await page.touchscreen.tap(line.x + line.width / 2, line.y + line.height - 1)
+  await page.getByRole('dialog').getByText(LONG).waitFor()
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
+test(`a proposta à espera não é espremida em ${DESKTOP.width}px`, async () => {
+  const page = await harness.open(`${PAGE}/gold/venda`, {
+    viewport: DESKTOP,
+    replies: treated({ gold: { description: LONG } }),
+  })
+  const proposal = await page.getByRole('button', { name: /à espera/ }).boundingBox()
+  assert.ok(proposal && proposal.width >= 192, `${proposal?.width}px`)
+  await page.close()
+})

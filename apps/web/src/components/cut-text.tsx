@@ -17,17 +17,19 @@ export function CutText(props: { text: string; className?: string }) {
     return () => observer.disconnect()
   }, [])
   const line = (
-    <span ref={measure} className="block truncate">
+    // A new text is measured anew: the box may keep its size.
+    <span key={props.text} ref={measure} className="block truncate">
       {props.text}
     </span>
   )
-  if (!cut) return <div className={cn('min-w-0', props.className)}>{line}</div>
+  if (!cut) return <span className={cn('block min-w-0', props.className)}>{line}</span>
   return (
     <Popover>
-      {/* On touch the press area grows to 44px without moving what stands around it. */}
+      {/* On touch the press area is 44px. In a row it takes no room; stacked on a phone it does,
+          so it never lies over the sentence above or below. */}
       <PopoverTrigger
         className={cn(
-          'min-w-0 cursor-pointer rounded-control text-left pointer-coarse:-my-3 pointer-coarse:py-3',
+          'min-w-0 max-w-full cursor-pointer rounded-control text-left pointer-coarse:py-3 md:pointer-coarse:-my-3',
           props.className,
         )}
       >

@@ -133,7 +133,7 @@ export function PageHeader(props: PageHeaderProps) {
             data-slot="page-header-actions"
             className={cn(
               'flex flex-wrap items-center gap-md empty:hidden',
-              foot !== undefined && 'max-sm:order-1 max-sm:mt-sm sm:-my-0.5',
+              foot !== undefined && 'max-sm:order-1 max-sm:mt-sm',
             )}
           >
             {actions}
