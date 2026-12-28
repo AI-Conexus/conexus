@@ -3,6 +3,8 @@
   "defaults.operation": "essa operação",
   "INTERNAL_UNEXPECTED.phrase": "Algo deu errado dentro do Conexus.",
   "INTERNAL_UNEXPECTED.action": "O erro foi registrado. Avise quem cuida do Conexus.",
+  "HUB_UNREACHABLE.phrase": "Não deu para falar com o Conexus.",
+  "HUB_UNREACHABLE.action": "Confira a sua conexão e tente de novo.",
   "NOT_FOUND.phrase": "Não encontramos o que você procurou.",
   "NOT_FOUND.action": "Confira o endereço.",
   "REQUEST_ORIGIN_REFUSED.phrase": "O Conexus recusou um pedido que não veio das suas páginas.",

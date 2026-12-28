@@ -57,7 +57,7 @@ export function createHubClient(client: HubClientOptions) {
     try {
       return await transport(url, init)
     } catch (cause) {
-      throw new HubFailure('INTERNAL_UNEXPECTED', { cause })
+      throw new HubFailure('HUB_UNREACHABLE', { cause })
     }
   }
 

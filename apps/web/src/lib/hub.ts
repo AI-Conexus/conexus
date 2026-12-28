@@ -44,13 +44,13 @@ type AuthResult<T> = {
   error: { status: number; code?: string | undefined } | null
 }
 
-/** What a call of the auth client gives: its data, or the failure its error says; a cut is the generic failure. */
+/** What a call of the auth client gives: its data, or the failure its error says; no answer is the unreachable Hub. */
 export async function authData<T>(
   call: Promise<AuthResult<T>>,
   tooMany?: Sentence,
 ): Promise<T | null> {
   const { data, error } = await call.catch((cause: unknown) => {
-    throw new HubFailure('INTERNAL_UNEXPECTED', { cause })
+    throw new HubFailure('HUB_UNREACHABLE', { cause })
   })
   if (error) throw failureOfAuth(error, tooMany)
   return data
