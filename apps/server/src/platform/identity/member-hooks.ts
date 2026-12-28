@@ -95,7 +95,7 @@ export function memberHooks(deps: Deps) {
       return await getSessionFromCtx(ctx)
     } catch {
       deps.log().error({ path: ctx.path }, 'SESSION_NOT_READ')
-      // biome-ignore lint/plugin: with no session this hook does nothing and the library's own checks still run (C53)
+      // biome-ignore lint/plugin: known defect #2574: a failed read skips releaseAccess and the library still deletes the member (C53)
       return null
     }
   }
