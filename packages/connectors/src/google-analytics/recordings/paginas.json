@@ -1,0 +1,66 @@
+{
+  "service": "https://analyticsdata.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "dimensionHeaders": [
+      {
+        "name": "date"
+      },
+      {
+        "name": "pagePath"
+      }
+    ],
+    "metricHeaders": [
+      {
+        "name": "screenPageViews",
+        "type": "TYPE_INTEGER"
+      },
+      {
+        "name": "totalUsers",
+        "type": "TYPE_INTEGER"
+      }
+    ],
+    "rows": [
+      {
+        "dimensionValues": [
+          {
+            "value": "20261201"
+          },
+          {
+            "value": "/"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "180"
+          },
+          {
+            "value": "80"
+          }
+        ]
+      },
+      {
+        "dimensionValues": [
+          {
+            "value": "20261201"
+          },
+          {
+            "value": "/produtos/pao"
+          }
+        ],
+        "metricValues": [
+          {
+            "value": "60"
+          },
+          {
+            "value": "40"
+          }
+        ]
+      }
+    ],
+    "rowCount": 2,
+    "kind": "analyticsData#runReport"
+  }
+}

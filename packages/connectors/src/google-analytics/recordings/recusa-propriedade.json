@@ -1,0 +1,13 @@
+{
+  "service": "https://analyticsdata.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 403,
+  "body": {
+    "error": {
+      "code": 403,
+      "message": "User does not have sufficient permissions for this property.",
+      "status": "PERMISSION_DENIED"
+    }
+  }
+}

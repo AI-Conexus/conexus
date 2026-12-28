@@ -5,13 +5,55 @@ import type {
   ConnectorTables,
   DeclaredColumn,
   LocalizedText,
+  Operation,
   ProviderRequest,
+  Rows,
   TableColumnType,
   TableDeclaration,
 } from '@conexus/connector-sdk'
 import { defineOperation, defineTables, SourceTable } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { googleRead } from './google.ts'
+
+/**
+ * The page of every report, asked as one row more: the extra row alone says another page follows,
+ * since an answer cannot see what was asked, so `limit` never shrinks the page. Google's report APIs
+ * take far more rows than this.
+ */
+export const REPORT_PAGE_ROWS = 1000
+
+/** The inputs every report has beside its place: a period, and where the page starts. */
+export const REPORT_INPUT = {
+  inicio: z.iso.date().optional(),
+  fim: z.iso.date().optional(),
+  offset: z.int().min(0).optional(),
+  limit: z.int().min(1).max(REPORT_PAGE_ROWS).optional(),
+}
+
+/** A report read: a list paged by the row it starts at. */
+export function reportRead<I>(
+  o: Pick<
+    Operation<I, Rows, 'read'>,
+    'subject' | 'summary' | 'label' | 'input' | 'output' | 'probe' | 'request'
+  > & { id: string; from: readonly string[] },
+) {
+  return defineOperation({
+    ...o,
+    class: 'read',
+    idempotent: true,
+    list: {
+      paging: {
+        kind: 'OFFSET',
+        offset: 'offset',
+        limit: 'limit',
+        max: REPORT_PAGE_ROWS,
+        ceiling: null,
+      },
+      changed: null,
+    },
+    answer: (answer) => googleRead(answer, o.output),
+  })
+}
 
 export function reportColumn(
   name: string,
