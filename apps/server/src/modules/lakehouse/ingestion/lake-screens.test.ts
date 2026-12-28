@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { AsyncLocalStorage, AsyncResource } from 'node:async_hooks'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import pg from 'pg'
@@ -9,27 +10,40 @@ import { treatmentOn } from '../transformation/test-treatment.ts'
 // plan's transfer counts, and statements asked of it. The volume is near the test Hub's on 2026-12:
 // without it a limit holds nothing.
 
-/** Every byte the database sends and every statement asked of it, from here on. */
+/**
+ * Every byte the database sends and every statement asked of it by the work `asked` runs, and by
+ * nothing else: the Hub's background work shares the process and the pools.
+ */
 function metered(t: TestContext) {
   let bytes = 0
   let trips = 0
-  const listening = new WeakSet<pg.Client>()
-  const real = pg.Client.prototype.query
+  const asking = new AsyncLocalStorage<true>()
+  /** Whose answer each connection is receiving: it asks one statement at a time. */
+  const answering = new Map<pg.Client, boolean>()
+  const query = pg.Client.prototype.query
   t.mock.method(pg.Client.prototype, 'query', function (this: pg.Client, ...args: unknown[]) {
-    if (!listening.has(this)) {
-      listening.add(this)
+    if (!answering.has(this)) {
       Object(this).connection.stream.on('data', (chunk: Buffer) => {
-        bytes += chunk.length
+        if (answering.get(this) === true) bytes += chunk.length
       })
     }
-    trips += 1
-    return Reflect.apply(real, this, args)
+    const asked = asking.getStore() === true
+    answering.set(this, asked)
+    if (asked) trips += 1
+    return Reflect.apply(query, this, args)
   })
-  return () => {
-    const read = { bytes, trips }
+  // A pool with no free connection calls back in the context of whoever releases one.
+  const connect = pg.Pool.prototype.connect
+  t.mock.method(pg.Pool.prototype, 'connect', function (this: pg.Pool, ...args: (() => void)[]) {
+    const bound = args.map((done) => AsyncResource.bind(done))
+    return Reflect.apply(connect, this, bound)
+  })
+  return async function asked<T>(work: () => PromiseLike<T>) {
     bytes = 0
     trips = 0
-    return read
+    // Awaited inside: `inject` sends the request only when its answer is awaited.
+    const answer = await asking.run(true, async () => await work())
+    return { answer, bytes, trips }
   }
 }
 
@@ -74,12 +88,12 @@ async function screensOn(t: TestContext) {
        (select sum(octet_length(columns::text)) from connectors.discovered_table)::int dictionary`,
   )
   assert.ok(Number(volume?.copied) > 100_000 && Number(volume?.dictionary) > 200_000, 'the volume')
-  const spent = metered(t)
+  const asked = metered(t)
   async function read(path: string) {
     const url = `/api/companies/${on.companyId}/${path}`
-    const response = await call(on.hub, on.ana, 'GET', url)
-    assert.equal(response.statusCode, 200, response.body)
-    return spent()
+    const { answer, ...spent } = await asked(() => call(on.hub, on.ana, 'GET', url))
+    assert.equal(answer.statusCode, 200, answer.body)
+    return spent
   }
   return { ...on, read }
 }
