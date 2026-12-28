@@ -27,7 +27,7 @@ own each stage's procedure.
 - **L30.** Firstmate **must** class every card at intake, on its body's first line,
   `Risk: low` or `Risk: full`, by the files it will change. **Low** only when each is in:
   - `apps/web/`, except `AGENTS.md`, `index.html`, `vite.config.ts`, `package.json`, `src/routes/`,
-    `src/lib/{auth-client,auth-failures,hub,storage}.ts`,
+    `src/lib/{auth-client,auth-failures,hub,mastra,storage}.ts`,
     `src/features/{access,apps,connectors,identity,model-accounts,network,operations,projects,saved-queries,transformation}/`,
     and `src/features/data/components/export-reads.tsx`;
   - `docs/` outside `docs/guides/`, `knowledge/`, `DESIGN.md`, `PRODUCT.md` or `README.md`.

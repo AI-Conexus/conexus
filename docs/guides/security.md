@@ -166,8 +166,9 @@ choice, including the guarantee that a database copy alone opens no Hub session.
 
 ## 7. Data and egress (ASVS `V14`)
 
-- **S39.** Mastra's routes **must** be exposed only from a fixed list, behind the Hub's guard.
-  [boot check]
+- **S39.** Mastra's routes **must** be exposed only from a fixed list, behind the server's guard, by
+  `mountMastra` [0102]. The request context a run sees comes from the guard, never from the
+  client. The Studio, in development, is the exception [0084]. [boot check, `mount.test.ts`]
 - **S40.** Shared code, tests, fixtures, docs, commits, pull requests and web searches **should** use
   invented examples, with company data, secrets, machine paths and evidence kept outside them.
   Failure: a pull-request correction inserts a machine path. Regex cannot recognize every
