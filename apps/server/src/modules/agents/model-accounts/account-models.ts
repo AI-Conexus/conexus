@@ -146,10 +146,14 @@ export async function accountModels(
   deps: QueueDeps,
   owner: Asker,
   modelId: ModelId,
+  /** `company` leaves the person's own accounts out, so the company pays. */
+  from: 'any' | 'company' = 'any',
 ): Promise<ModelWithRetries[]> {
   const rows = await deps.identity.readAs(owner, 'useConversations', async (tx) => {
     if (!isChoosable(modelId)) throw new Failure('MODEL_UNKNOWN')
-    const { rows, context } = await providerRows(tx, owner, modelId)
+    const found = await providerRows(tx, owner, modelId)
+    const context = found.context
+    const rows = found.rows.filter((row) => from === 'any' || row.personId === null)
     const access = accessOf(inOrder(rows, context, owner.personId), context, modelId)
     if (access.kind !== 'usable') throw new Failure(ENDS[access.kind])
     return usableInOrder(rows, context, owner.personId).filter((row) => servesModel(row, modelId))

@@ -11,6 +11,7 @@ import { CONVERSATION_FAILURES } from '../conversations/conversation-failures.ts
 import { CAPACITY } from '../identity/capacity.ts'
 import { IDENTITY_FAILURES } from '../identity/identity-failures.ts'
 import { PEOPLE_FAILURES } from '../identity/people-failures.ts'
+import { LAB_FAILURES } from '../lab/lab-failures.ts'
 import { LAKE_COPY_FAILURES } from '../lakehouse/lake-copy-failures.ts'
 import { ProblemPosition, TREATMENT_FAILURES } from '../lakehouse/treatment-failures.ts'
 import { MODEL_ACCOUNT_FAILURES } from '../model-accounts/model-account-failures.ts'
@@ -246,6 +247,7 @@ export const FAILURES = {
   ...APP_FAILURES,
   ...APP_VERSION_FAILURES,
   ...APP_DATA_FAILURES,
+  ...LAB_FAILURES,
   ...MODEL_ACCOUNT_FAILURES,
   ...CONNECTOR_FAILURES,
   ...LAKE_COPY_FAILURES,
