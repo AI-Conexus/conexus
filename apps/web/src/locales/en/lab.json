@@ -10,8 +10,8 @@
   "finished.countsShort": "Current: {{current}} of {{currentTotal}}. New: {{draft}} of {{draftTotal}}.",
   "finished.better": "The new one is better.",
   "finished.worse": "The new one is worse.",
-  "finished.luckier": "The new one got more right, but it may be luck. Run more questions to be sure.",
-  "finished.luck": "It may be luck. Run more questions to be sure.",
+  "finished.luckier": "The new one got more right, but it may be luck.",
+  "finished.luck": "It may be luck.",
   "leftOut_one": "{{count}} question was left out by a provider error.",
   "leftOut_other": "{{count}} questions were left out by a provider error.",
   "invalid": "No verdict: too many provider errors ({{errors}} of {{questions}}). Run it again.",
@@ -19,5 +19,14 @@
   "stoppedAtMaximum": "Stopped at the {{maximum}} maximum with {{answered}} of {{total}} answers. No verdict.",
   "interrupted": "The server restarted midway. No verdict. Run it again.",
   "goldMismatch": "Did not run, nothing was spent: the answer key does not match the data.",
-  "runFailed": "The comparison failed. No verdict."
+  "runFailed": "The comparison failed. No verdict.",
+  "finished.runMore": "Run more questions to be sure.",
+  "row.stoppedAtMaximum": "Stopped at the {{maximum}} maximum.",
+  "row.interrupted": "The server restarted midway.",
+  "row.invalid": "No verdict: too many provider errors ({{errors}} of {{questions}}).",
+  "row.follow": "Followed",
+  "row.discard": "Discarded",
+  "changed.instructions": "changed the instruction",
+  "changed.model": "changed the model",
+  "changed.both": "changed the instruction and the model"
 }

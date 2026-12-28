@@ -2,10 +2,12 @@ import type { LabComparisonId } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Card, CardContent } from '../../../components/ui/card.tsx'
 import { comparisonQuery } from '../api/queries.ts'
+import { useRise } from '../motion.ts'
 import { leftOutOf, sentenceOfComparison } from '../utils/sentence.ts'
 
 /** How many of the answers came, of all the comparison asks. */
@@ -32,6 +34,7 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
   const { data: comparison } = useSuspenseQuery(comparisonQuery(comparisonId))
   const running = comparison.state === 'running'
   const note = leftOutOf(comparison)
+  const rise = useRise()
   return (
     <section className="flex flex-col gap-lg">
       <PageHeader
@@ -43,8 +46,9 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
         }
         title={running ? t('runningTitle') : t('comparisonTitle')}
       />
-      <Card>
-        <CardContent className="flex flex-col gap-md">
+      <motion.div {...rise}>
+        <Card className="items-stretch">
+          <CardContent className="flex flex-col gap-md">
           <p role="status" className="text-title">
             {sentenceOfComparison(comparison)}
           </p>
@@ -53,9 +57,15 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
           {(comparison.state === 'running' || comparison.state === 'stopped') && (
             <Progress answered={comparison.answered} total={comparison.total} />
           )}
+          {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
+            <p className="text-text-2">
+              {t('common:states.supportCode', { code: comparisonId })}
+            </p>
+          )}
           {running && <p className="text-text-2">{t('mayLeave')}</p>}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </motion.div>
     </section>
   )
 }

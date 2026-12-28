@@ -1,37 +1,76 @@
-import type { LabComparisonId } from '@conexus/contracts'
+import type { LabComparisonId, LabDraft } from '@conexus/contracts'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ChevronRightIcon } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
-import { List, Row, rowBody } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty } from '../../../components/states.tsx'
+import { Card } from '../../../components/ui/card.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { cn } from '../../../lib/cn.ts'
 import { dayAndMonth } from '../../../lib/dates.ts'
 import { sentenceOf } from '../../../lib/hub.ts'
 import { comparisonQuery, comparisonsQuery } from '../api/queries.ts'
-import { costOf, sentenceOfComparison } from '../utils/sentence.ts'
+import { useStagger } from '../motion.ts'
+import type { Tone } from '../utils/sentence.ts'
+import { changeOf, costOf, rowSentenceOf, toneOf } from '../utils/sentence.ts'
 
-function ComparisonRow({ comparisonId, createdAt }: { comparisonId: LabComparisonId; createdAt: Date }) {
-  const comparison = useQuery(comparisonQuery(comparisonId))
-  const cost = comparison.data && costOf(comparison.data)
+const TONES: Record<Tone, string> = {
+  good: 'bg-success',
+  bad: 'bg-danger',
+  running: 'bg-accent-from',
+  quiet: 'bg-line-strong',
+}
+
+/** A comparison's colour; a running one sends a ring out (`lab-run`). */
+function Dot({ tone }: { tone: Tone }) {
+  const still = useReducedMotion()
   return (
-    <Row>
-      <Link to="/operations/lab/$comparisonId" params={{ comparisonId }} className={rowBody({ kind: 'link' })}>
-        <span className="flex min-w-0 flex-col gap-xs">
+    <span aria-hidden="true" className="relative grid size-3 flex-none place-items-center">
+      {tone === 'running' && !still && (
+        <motion.span
+          className={cn('absolute inset-0 rounded-pill', TONES[tone])}
+          animate={{ scale: [1, 2.2], opacity: [0.5, 0] }}
+          transition={{ duration: 1.4, repeat: Number.POSITIVE_INFINITY }}
+        />
+      )}
+      <span className={cn('size-2.5 rounded-pill', TONES[tone])} />
+    </span>
+  )
+}
+
+type Listed = { comparisonId: LabComparisonId; createdAt: Date; draft: LabDraft | undefined }
+
+function ComparisonRow({ comparisonId, createdAt, draft, index }: Listed & { index: number }) {
+  const comparison = useQuery(comparisonQuery(comparisonId))
+  const stagger = useStagger(index)
+  const cost = comparison.data && costOf(comparison.data)
+  const about = [changeOf(draft), dayAndMonth(createdAt.toISOString())].filter(Boolean)
+  return (
+    <motion.li {...stagger} className="border-t border-line first:border-t-0">
+      <Link
+        to="/operations/lab/$comparisonId"
+        params={{ comparisonId }}
+        className="group flex min-h-row-table items-center gap-md px-md py-md hover:bg-surface-3"
+      >
+        <Dot tone={comparison.data ? toneOf(comparison.data) : 'quiet'} />
+        <span className="flex min-w-0 flex-1 flex-col">
           {comparison.data ? (
-            <span className="text-label">{sentenceOfComparison(comparison.data)}</span>
+            <span className="text-label">{rowSentenceOf(comparison.data)}</span>
           ) : comparison.error ? (
             <span className="text-label">{sentenceOf(comparison.error)}</span>
           ) : (
             <Skeleton className="w-64 max-w-full" />
           )}
-          <span className="text-fact text-text-2">{dayAndMonth(createdAt.toISOString())}</span>
+          <span className="text-fact text-text-2">{about.join(' · ')}</span>
         </span>
         {cost !== undefined && (
           <span className="flex-none text-fact text-text-2 tabular-nums max-sm:hidden">{cost}</span>
         )}
+        <ChevronRightIcon className="size-4 flex-none text-text-2" />
       </Link>
-    </Row>
+    </motion.li>
   )
 }
 
@@ -45,11 +84,13 @@ export function ComparisonsPage() {
       {comparisons.length === 0 ? (
         <Empty>{t('empty')}</Empty>
       ) : (
-        <List>
-          {comparisons.map((one) => (
-            <ComparisonRow key={one.comparisonId} {...one} />
-          ))}
-        </List>
+        <Card className="items-stretch gap-0 overflow-hidden p-0">
+          <ul aria-label={t('comparisons')}>
+            {comparisons.map((one, index) => (
+              <ComparisonRow key={one.comparisonId} {...one} index={index} />
+            ))}
+          </ul>
+        </Card>
       )}
     </section>
   )

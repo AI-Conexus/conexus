@@ -10,8 +10,8 @@
   "finished.countsShort": "Atual: {{current}} de {{currentTotal}}. Nova: {{draft}} de {{draftTotal}}.",
   "finished.better": "A nova é melhor.",
   "finished.worse": "A nova é pior.",
-  "finished.luckier": "A nova acertou mais, mas pode ser sorte. Rode mais perguntas para ter certeza.",
-  "finished.luck": "Pode ser sorte. Rode mais perguntas para ter certeza.",
+  "finished.luckier": "A nova acertou mais, mas pode ser sorte.",
+  "finished.luck": "Pode ser sorte.",
   "leftOut_one": "{{count}} pergunta ficou fora por erro do fornecedor.",
   "leftOut_other": "{{count}} perguntas ficaram fora por erro do fornecedor.",
   "invalid": "Sem veredito: erros do fornecedor demais ({{errors}} de {{questions}}). Rode de novo.",
@@ -19,5 +19,14 @@
   "stoppedAtMaximum": "Parou no máximo de {{maximum}} com {{answered}} de {{total}} respostas. Sem veredito.",
   "interrupted": "O servidor reiniciou no meio. Sem veredito. Rode de novo.",
   "goldMismatch": "Não rodou, nada foi gasto: o gabarito não confere com os dados.",
-  "runFailed": "A comparação falhou. Sem veredito."
+  "runFailed": "A comparação falhou. Sem veredito.",
+  "finished.runMore": "Rode mais perguntas para ter certeza.",
+  "row.stoppedAtMaximum": "Parou no máximo de {{maximum}}.",
+  "row.interrupted": "O servidor reiniciou no meio.",
+  "row.invalid": "Sem veredito: erros do fornecedor demais ({{errors}} de {{questions}}).",
+  "row.follow": "Seguida",
+  "row.discard": "Descartada",
+  "changed.instructions": "mudou a instrução",
+  "changed.model": "mudou o modelo",
+  "changed.both": "mudou a instrução e o modelo"
 }

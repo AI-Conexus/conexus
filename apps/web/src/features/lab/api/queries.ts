@@ -1,12 +1,18 @@
-import { getLabComparison, LabComparisonId } from '@conexus/contracts'
+import { getLabComparison, LabComparisonId, LabDraft } from '@conexus/contracts'
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { hubQuery } from '../../../lib/hub.ts'
 import { readLabMastra } from '../../../lib/mastra.ts'
 
-/** What the screen reads of an experiment Mastra lists. */
+/** What the screen reads of an experiment Mastra lists: the draft is what the Lab keeps on it. */
 const Listed = z.object({
-  experiments: z.array(z.object({ comparisonId: LabComparisonId, createdAt: z.coerce.date() })),
+  experiments: z.array(
+    z.object({
+      comparisonId: LabComparisonId,
+      createdAt: z.coerce.date(),
+      metadata: z.object({ lab: z.object({ draft: LabDraft }).optional() }).optional(),
+    }),
+  ),
 })
 
 /**
@@ -19,9 +25,12 @@ export const comparisonsQuery = queryOptions({
     const listed = await readLabMastra(signal, (client) =>
       client.listExperiments({ variantId: 'current', perPage: 100 }),
     )
-    return Listed.parse(listed).experiments.toSorted(
-      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
-    )
+    return Listed.parse(listed)
+      .experiments.map(({ comparisonId, createdAt, metadata }) => ({
+        ...{ comparisonId, createdAt },
+        draft: metadata?.lab?.draft,
+      }))
+      .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
   },
 })
 

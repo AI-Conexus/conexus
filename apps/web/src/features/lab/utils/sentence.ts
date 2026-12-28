@@ -1,25 +1,13 @@
-import type { LabComparison } from '@conexus/contracts'
+import type { LabComparison, LabDraft } from '@conexus/contracts'
 import { LAB_MAXIMUM_USD } from '@conexus/contracts'
 import { i18n } from '../../../lib/i18n.ts'
 
 type Finished = Extract<LabComparison, { state: 'finished' }>
 
+/** Which way the pair went. `luckier`: the new one got more right, though it may be luck. */
 function verdictOf({ pair }: Finished) {
   if (pair.verdict === 'distinguished') return pair.meanDiff > 0 ? 'better' : 'worse'
   return pair.meanDiff > 0 ? 'luckier' : 'luck'
-}
-
-function finishedSentence(comparison: Finished): string {
-  const { baseline, candidate } = comparison
-  const verdict = verdictOf(comparison)
-  const counts = {
-    ...{ current: baseline.correct, currentTotal: baseline.answered },
-    ...{ draft: candidate.correct, draftTotal: candidate.answered },
-  }
-  return `${i18n.t(
-    verdict === 'better' || verdict === 'worse' ? 'lab:finished.counts' : 'lab:finished.countsShort',
-    counts,
-  )} ${i18n.t(`lab:finished.${verdict}`)}`
 }
 
 /** What a comparison gave, as the card writes each state (#2578). */
@@ -41,20 +29,72 @@ export function sentenceOfComparison(comparison: LabComparison): string {
       })
     case 'failed':
       return i18n.t(comparison.code === 'GOLD_MISMATCH' ? 'lab:goldMismatch' : 'lab:runFailed')
-    case 'finished':
-      return finishedSentence(comparison)
+    case 'finished': {
+      const { baseline, candidate } = comparison
+      const verdict = verdictOf(comparison)
+      const sure = verdict === 'better' || verdict === 'worse'
+      const counts = i18n.t(sure ? 'lab:finished.counts' : 'lab:finished.countsShort', {
+        ...{ current: baseline.correct, currentTotal: baseline.answered },
+        ...{ draft: candidate.correct, draftTotal: candidate.answered },
+      })
+      const say = i18n.t(`lab:finished.${verdict}`)
+      return sure ? `${counts} ${say}` : `${counts} ${say} ${i18n.t('lab:finished.runMore')}`
+    }
     default:
       return comparison satisfies never
   }
 }
 
+/** What a row of the list says of a comparison: the short form of its sentence. */
+export function rowSentenceOf(comparison: LabComparison): string {
+  switch (comparison.state) {
+    case 'stopped':
+      return comparison.why === 'maximum'
+        ? i18n.t('lab:row.stoppedAtMaximum', { maximum: usd(LAB_MAXIMUM_USD, 0) })
+        : i18n.t('lab:row.interrupted')
+    case 'invalid':
+      return i18n.t('lab:row.invalid', {
+        errors: comparison.providerErrors,
+        questions: comparison.questions,
+      })
+    case 'finished': {
+      if (comparison.decision) return i18n.t(`lab:row.${comparison.decision.kind}`)
+      return i18n.t(`lab:finished.${verdictOf(comparison)}`)
+    }
+    case 'running':
+    case 'failed':
+      return sentenceOfComparison(comparison)
+    default:
+      return comparison satisfies never
+  }
+}
+
+export type Tone = 'good' | 'bad' | 'running' | 'quiet'
+
+/** The colour a comparison's dot takes. */
+export function toneOf(comparison: LabComparison): Tone {
+  if (comparison.state === 'running') return 'running'
+  if (comparison.state !== 'finished') return 'quiet'
+  if (comparison.decision) return comparison.decision.kind === 'follow' ? 'good' : 'quiet'
+  const verdict = verdictOf(comparison)
+  if (verdict === 'better') return 'good'
+  return verdict === 'worse' ? 'bad' : 'quiet'
+}
+
+/** What the new version changed, for the list; none for a comparison that kept no draft. */
+export function changeOf(draft: LabDraft | undefined): string | undefined {
+  if (draft === undefined) return undefined
+  if (draft.instructions !== undefined && draft.model !== undefined) {
+    return i18n.t('lab:changed.both')
+  }
+  return i18n.t(draft.model === undefined ? 'lab:changed.instructions' : 'lab:changed.model')
+}
+
 /** The questions a provider's error kept out of the verdict, when there are any. */
 export function leftOutOf(comparison: LabComparison): string | undefined {
   if (comparison.state !== 'finished') return undefined
-  const count = Math.max(
-    comparison.baseline.providerErrors,
-    comparison.candidate.providerErrors,
-  )
+  const { baseline, candidate } = comparison
+  const count = Math.max(baseline.providerErrors, candidate.providerErrors)
   return count === 0 ? undefined : i18n.t('lab:leftOut', { count })
 }
 

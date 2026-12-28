@@ -61,6 +61,7 @@ function labHub(comparisons: Record<string, LabComparison>) {
           comparisonId,
           variantId: 'current',
           createdAt: '2026-12-28T12:00:00.000Z',
+          metadata: { lab: { draft: { instructions: 'Use a data de entrada.' } } },
         })),
         pagination: { total: Object.keys(comparisons).length, page: 0, perPage: 100, hasMore: false },
       }),
@@ -89,9 +90,8 @@ test('a lista diz o que cada comparação deu, e abre a comparação', async () 
   )
   const router = open('/operations/lab')
   const page = await sheet()
-  expect(
-    await page.findByText('Atual: 26 de 40 certas. Nova: 35 de 40. A nova é melhor.'),
-  ).toBeTruthy()
+  expect(await page.findByText('A nova é melhor.')).toBeTruthy()
+  expect(page.getAllByText('mudou a instrução · 28/12')).toHaveLength(2)
   expect(await page.findByText('Rodando: 23 de 80 respostas.')).toBeTruthy()
   ;(await page.findByRole('link', { name: /Rodando/ })).click()
   expect(await page.findByText('Você pode sair da tela e voltar.')).toBeTruthy()
@@ -127,6 +127,13 @@ test.each(SENTENCES)('uma comparação, %s', async (_name, comparison, sentence)
   open(`/operations/lab/${FIRST}`)
   const page = await sheet()
   expect(await page.findByText(sentence)).toBeTruthy()
+})
+
+test('uma comparação que falhou mostra o código de suporte', async () => {
+  server.use(...labHub({ [FIRST]: { state: 'failed', code: 'RUN_FAILED' } }))
+  open(`/operations/lab/${FIRST}`)
+  const page = await sheet()
+  expect(await page.findByText(new RegExp(FIRST))).toBeTruthy()
 })
 
 test('uma comparação que não existe é não encontrada', async () => {
