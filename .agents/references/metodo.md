@@ -4,22 +4,6 @@ Só registro (delivery L20): ninguém lê este arquivo para trabalhar, e a regra
 Cada entrada tem a data, as palavras dele e o que mudou. Quando passar do teto, as entradas mais
 antigas saem; o git guarda todas.
 
-## Method change: aligned development
-
-On 2026-12-27 the founder asked: "deixar muito definido nossa metodologia de desenvolvimento porque
-sinto que falta tipo o grill-me-with docs do pocock [...] não para vibecoding e sim desenvolvimento
-de software alinhado [...] com system design", and on the skills: "só quero garantir que vamos levar
-o melhor de cada, seja instalar as skills nativas dele e mencionando, ou desabilitando por exemplo
-as que julgar que tem overlap ou não vamos usar". He confirmed the method page with "Sim": a
-mandatory conversation for what changes something; four kinds of decision are his; a one-page spec;
-2 or 3 prototypes for a new screen; the heavy review only when he asks; a retrospective at each
-milestone; this log out of the reading path (L20).
-
-On the same day, to the questions of the review, he answered "Inglês na skill", "Só nos nossos
-agentes" (pstack) and "Sim, corrigir" (L6, L13, L14: firstmate records his words and merges only
-with his yes, an approved review and green CI). His round 3 choice, "Decisão separada, merge
-junto", and the restriction while production is parked are written in L6, L13 and L17 (L20).
-
 ## Mudança de método: quatro ajustes da auditoria do M2
 
 Em 2026-12-27, perguntado se aprovava quatro ajustes antes de construir o Lab (limpar os restos
@@ -54,3 +38,10 @@ poteto mode o correto, e dar andamento ao desenvolvimento".
 
 Decision 0102 records the choice. It writes one exception in code C28 and changes C33, S39, W1, W9
 and L30 to agree with it.
+
+## Method change: the connector skill learns the long-lived key
+
+On 2026-12-28 the founder asked for the piece that keeps a Meta login alive: "Quero sim que construa
+e ja veja baseado nas referencias para implementarmos tanto em logica, como em folder strcuture
+arquivos, anstracoes e de acordo com nossa metodologia". `conexus-connector`'s `sources.md` gets the
+row of the `longLived` login and `gaps.md` the two pieces it leaves (card #2586, pull request #2592).
