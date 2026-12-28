@@ -5,9 +5,9 @@ import type { GoldCheckReceipt } from './gold-check.ts'
 import type { Judges } from './judge.ts'
 import type { CalibrationSetFacts, JudgeCalibration } from './judge-calibration.ts'
 import type { Interval, ItemMarks, PairStats } from './stats.ts'
-import type { ArmId, ProviderErrorCode, Target, TurnResult } from './targets.ts'
+import type { ProviderErrorCode, Target, TurnResult, VariantId } from './targets.ts'
 
-export type RoundRefusal =
+export type ComparisonRefusal =
   | 'BUDGET_ESTIMATE_OVER_CEILING'
   | 'BUDGET_REACHED'
   | 'GOLD_NOT_CHECKED_ON_LAKE'
@@ -16,12 +16,12 @@ export type RoundRefusal =
   | 'BUDGET_NOT_A_NUMBER'
   | 'JUDGE_NOT_CALIBRATED'
 
-/** A round that did not start, or stopped. What already ran is in Mastra and named by `experimentIds`. */
-export class RoundRefused extends Error {
-  readonly code: RoundRefusal
+/** A comparison that did not start, or stopped. What already ran is in Mastra and named by `experimentIds`. */
+export class ComparisonRefused extends Error {
+  readonly code: ComparisonRefusal
   readonly experimentIds: string[]
   readonly spentUsd: number
-  constructor(code: RoundRefusal, detail = '', experimentIds: string[] = [], spentUsd = 0) {
+  constructor(code: ComparisonRefusal, detail = '', experimentIds: string[] = [], spentUsd = 0) {
     super(detail ? `${code} ${detail}` : code)
     this.code = code
     this.experimentIds = experimentIds
@@ -29,9 +29,9 @@ export class RoundRefused extends Error {
   }
 }
 
-export type ArmReport = {
-  arm: ArmId
-  /** Questions the arm answered and that were scored: right, wrong and not attempted together. */
+export type VariantReport = {
+  arm: VariantId
+  /** Questions the variant answered and that were scored: right, wrong and not attempted together. */
   answered: number
   correct: number
   /** Answered with nothing to compare (no figure, list or month in the text): not right, and not a wrong answer. */
@@ -44,20 +44,20 @@ export type ArmReport = {
   costUsd: number | null
   costPerCorrectUsd: number | null
 }
-export type PairReport = PairStats & { arm: ArmId; baseline: ArmId }
+export type PairReport = PairStats & { arm: VariantId; baseline: VariantId }
 export type FailureRow = {
   externalId: ItemId
-  arm: ArmId
+  arm: VariantId
   attempt: number
   traceId: string | null
   trapId: string | null
   outcome: 'wrong' | 'not_attempted'
   expectedPath: string[]
 }
-export type RoundReport =
+export type ComparisonReport =
   | {
       kind: 'valid'
-      arms: ArmReport[]
+      arms: VariantReport[]
       pairs: PairReport[]
       byBand: Record<string, PairReport[]>
       byDomain: Record<string, PairReport[]>
@@ -71,12 +71,12 @@ export type RoundReport =
   | {
       kind: 'invalid'
       reason: 'ROUND_INVALID_PROVIDER_ERRORS'
-      arms: ArmReport[]
+      arms: VariantReport[]
       experimentIds: string[]
     }
 
-/** What the round needs of a scorer; method syntax so Mastra's typed scorers and its `checks` all fit. */
-type RoundScorer = {
+/** What the comparison needs of a scorer; method syntax so Mastra's typed scorers and its `checks` all fit. */
+type ComparisonScorer = {
   id: string
   run(run: {
     input?: unknown
@@ -84,9 +84,9 @@ type RoundScorer = {
     groundTruth?: unknown
   }): Promise<{ score?: unknown; reason?: unknown }>
 }
-type Scorers = RoundScorer[]
+type Scorers = ComparisonScorer[]
 
-export type RoundArgs = {
+export type ComparisonArgs = {
   mastra: Mastra
   dataset: {
     id: string
@@ -95,18 +95,18 @@ export type RoundArgs = {
     file: DatasetFile
     receipts: GoldCheckReceipt[]
   }
-  arms: Target[]
-  baseline: ArmId
+  variants: Target[]
+  baseline: VariantId
   /** Repetitions of each question; 1 unless the founder asks for more. */
   attempts: number
   ceilingUsd: number
-  /** What one question is expected to cost, from a small round's traces or the price list. */
+  /** What one question is expected to cost, from a small comparison's traces or the price list. */
   perQuestionUsd: number
   /** What one judge call is expected to cost; a dataset with refusal or clarify items names it, and its calls count under the ceiling. */
   perJudgeUsd?: number
   experimentSetId: string
   /** The id each experiment takes, so a retried start converges on the same ones; Mastra draws one without it. */
-  experimentIdOf?: (arm: ArmId, trial: number) => string
+  experimentIdOf?: (variant: VariantId, trial: number) => string
   /** Kept on each experiment beside the dataset's facts; the caller reads it back and owns any later write of it. */
   metadata?: Readonly<Record<string, unknown>>
   provenance: { source: 'ci' | 'local'; sourceId: string; sourceVersion: string }
@@ -128,21 +128,21 @@ export type Dataset = Awaited<ReturnType<Mastra['datasets']['get']>>
 
 export type Failure = FailureRow & { description: string | null }
 
-/** Everything a round accumulates while it asks; the report is read from it at the end. */
-export type Round = {
-  args: RoundArgs
+/** Everything a comparison accumulates while it asks; the report is read from it at the end. */
+export type Comparison = {
+  args: ComparisonArgs
   log: (line: string) => void
   dataset: Dataset
   itemIds: Map<string, string>
   experiments: Map<string, string>
   scorers: Scorers
   judges: Judges
-  costOf: NonNullable<RoundArgs['cost']>
-  marks: Map<ArmId, Map<string, ItemMarks>>
-  providerCodes: Map<ArmId, Partial<Record<ProviderErrorCode, number>>>
-  harnessErrors: Map<ArmId, number>
-  notAttempted: Map<ArmId, number>
-  costs: Map<ArmId, (number | null)[]>
+  costOf: NonNullable<ComparisonArgs['cost']>
+  marks: Map<VariantId, Map<string, ItemMarks>>
+  providerCodes: Map<VariantId, Partial<Record<ProviderErrorCode, number>>>
+  harnessErrors: Map<VariantId, number>
+  notAttempted: Map<VariantId, number>
+  costs: Map<VariantId, (number | null)[]>
   failures: Failure[]
   expectedScores: Map<string, number>
   spent: number

@@ -1,31 +1,31 @@
 import type { LabComparison, LabComparisonId, LabScore } from '@conexus/contracts'
 import { LabScore as LabScoreSchema } from '@conexus/contracts'
-import type { RoundReport } from '@conexus/evals'
+import type { ComparisonReport } from '@conexus/evals'
 import type { Mastra } from '@mastra/core/mastra'
 import { Failure } from '../../../../infra/failure.ts'
 import type { Comparisons } from './comparisons.ts'
-import { ARMS, answeredSoFar, experimentsOf, metadataOf } from './experiments.ts'
+import { answeredSoFar, experimentsOf, metadataOf, VARIANTS } from './experiments.ts'
 import type { LabQuestions } from './questions.ts'
 import { labQuestions } from './questions.ts'
 
-function scoreOf(report: Extract<RoundReport, { kind: 'valid' }>, arm: string): LabScore {
-  const own = report.arms.find((each) => each.arm === arm)
+function scoreOf(report: Extract<ComparisonReport, { kind: 'valid' }>, variant: string): LabScore {
+  const own = report.arms.find((each) => each.arm === variant)
   return LabScoreSchema.parse({
     ...own,
     wrong: report.failures
-      .filter((failure) => failure.arm === arm)
+      .filter((failure) => failure.arm === variant)
       .map(({ externalId, traceId, outcome }) => ({ itemId: externalId, traceId, outcome })),
   })
 }
 
-function reportOf(report: RoundReport, questions: number): LabComparison {
+function reportOf(report: ComparisonReport, questions: number): LabComparison {
   if (report.kind === 'invalid') {
-    const providerErrors = Math.max(...report.arms.map((arm) => arm.providerErrors))
+    const providerErrors = Math.max(...report.arms.map((variant) => variant.providerErrors))
     return { state: 'invalid', providerErrors, questions }
   }
   const [pair] = report.pairs
-  // A round that scored nothing has nothing to compare.
-  if (!pair || report.arms.every((arm) => arm.answered === 0)) {
+  // A comparison that scored nothing has nothing to compare.
+  if (!pair || report.arms.every((variant) => variant.answered === 0)) {
     return { state: 'failed', code: 'RUN_FAILED' }
   }
   const { arm: _arm, baseline: _baseline, ...stats } = pair
@@ -45,7 +45,7 @@ export async function readComparison(
   id: LabComparisonId,
 ): Promise<LabComparison> {
   const set: LabQuestions = await labQuestions()
-  const total = set.file.items.length * ARMS.length
+  const total = set.file.items.length * VARIANTS.length
   if (comparisons.running() === id) {
     return { state: 'running', answered: await answeredSoFar(mastra, set.id, id), total }
   }

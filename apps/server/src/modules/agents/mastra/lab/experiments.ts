@@ -1,16 +1,16 @@
 import type { LabComparisonId, LabDatasetId } from '@conexus/contracts'
 import { LabDraft, ModelId } from '@conexus/contracts'
-import type { RoundReport } from '@conexus/evals'
+import type { ComparisonReport } from '@conexus/evals'
 import type { Mastra } from '@mastra/core/mastra'
 import { z } from 'zod'
 
 /** The two versions a comparison asks, by the id each takes in its experiment. */
-export const LabArm = z.enum(['current', 'draft'])
-export type LabArm = z.infer<typeof LabArm>
-export const ARMS = LabArm.options
+export const LabVariant = z.enum(['current', 'draft'])
+export type LabVariant = z.infer<typeof LabVariant>
+export const VARIANTS = LabVariant.options
 
-export function experimentIdOf(comparisonId: LabComparisonId, arm: LabArm): string {
-  return `${comparisonId}.${arm}`
+export function experimentIdOf(comparisonId: LabComparisonId, variant: LabVariant): string {
+  return `${comparisonId}.${variant}`
 }
 
 /** What a comparison is made of, kept on both of its experiments from the moment they open. */
@@ -26,7 +26,7 @@ export type LabAsked = z.infer<typeof LabAsked>
 export type LabOutcome =
   | { kind: 'maximum' }
   | { kind: 'failed' }
-  | { kind: 'report'; report: RoundReport }
+  | { kind: 'report'; report: ComparisonReport }
 
 const Metadata = z.looseObject({
   lab: LabAsked.optional(),
@@ -50,7 +50,7 @@ export async function experimentsOf(
   comparisonId: LabComparisonId,
 ) {
   const dataset = await datasetOf(mastra, datasetId)
-  const { experiments } = await dataset.listExperiments({ comparisonId, perPage: ARMS.length })
+  const { experiments } = await dataset.listExperiments({ comparisonId, perPage: VARIANTS.length })
   return experiments
 }
 
@@ -101,12 +101,15 @@ export async function measuredPrices(mastra: Mastra, datasetId: LabDatasetId) {
   for (const experiment of experiments) {
     const { lab, outcome } = metadataOf(experiment)
     if (!lab || outcome?.kind !== 'report') continue
-    for (const arm of outcome.report.arms) {
-      const named = LabArm.safeParse(arm.arm)
-      if (!named.success || arm.costUsd === null || arm.answered === 0) continue
+    for (const variant of outcome.report.arms) {
+      const named = LabVariant.safeParse(variant.arm)
+      if (!named.success || variant.costUsd === null || variant.answered === 0) continue
       const model = lab.models[named.data]
       const held = sums.get(model) ?? { usd: 0, questions: 0 }
-      sums.set(model, { usd: held.usd + arm.costUsd, questions: held.questions + arm.answered })
+      sums.set(model, {
+        usd: held.usd + variant.costUsd,
+        questions: held.questions + variant.answered,
+      })
     }
   }
   return new Map([...sums].map(([model, held]) => [model, held.usd / held.questions]))

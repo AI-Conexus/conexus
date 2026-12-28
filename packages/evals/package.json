@@ -1,6 +1,6 @@
 {
   "name": "@conexus/evals",
-  "description": "The régua: the questions with their answer key, and the way a round measures an agent on them.",
+  "description": "The régua: the questions with their answer key, and the way a comparison measures an agent on them.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
