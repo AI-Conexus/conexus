@@ -11,7 +11,7 @@ import { accountModels } from '../../model-accounts/index.ts'
 /** The agent the Lab measures: a bare data agent, which says nothing about the product's agent (card #2578). */
 export const LAB_MODEL = ModelId.parse('anthropic/claude-sonnet-5-5')
 export const LAB_JUDGE = ModelId.parse(JUDGE_MODEL)
-const LAB_INSTRUCTIONS = `You answer one question about a company's data.
+export const LAB_INSTRUCTIONS = `You answer one question about a company's data.
 - Read the data with the tools before you answer. Never state a figure you did not read.
 - Use data_describe to find the table and its columns, then data_read.
 - Answer in the language of the question, in one or two sentences, with the figure, list or month asked for.
