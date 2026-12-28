@@ -13,7 +13,7 @@ run.
    candidate: the reference table's row for the piece, run at the installed version against the
    same pass rule; our own mechanism is a check only after it. It enters `main` before any
    proof code runs. The record, Result included, stays within its ceiling ([delivery
-   L24](../../../../docs/guides/delivery.md)); the set-up detail stays with the proof's code.
+   L24](../../../../docs/rules/delivery.md)); the set-up detail stays with the proof's code.
 2. Run the proof on the real service, outside this repository.
 3. Write the **Result** against the Criterion, in the same record, in a later commit. The Criterion
    is never edited again; a later note goes under a **Notes** section.

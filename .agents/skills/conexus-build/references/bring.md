@@ -3,7 +3,7 @@
 Read only when the unit copies code from a reference package that is not installed (Mastra Code's
 `SandboxFilesystem` from `@mastra/code-sdk` was one). A copy is the reference table's row,
 embrulhado or remendo: the file names the package, its version and the source file it came from,
-and its boundaries entry pins that version ([code C75](../../../../docs/guides/code.md)); a change
+and its boundaries entry pins that version ([code C75](../../../../docs/rules/code.md)); a change
 to the copy is said in that row.
 
 ## While you copy

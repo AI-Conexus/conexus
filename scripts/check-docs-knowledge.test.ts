@@ -113,7 +113,7 @@ test('recusa knowledge-index-stale: o índice editado à mão', () => {
 })
 
 test('recusa knowledge-index-stale: uma página nova sem gerar o índice', () => {
-  refused({ 'knowledge/data/copies.md': page() }, STALE)
+  refused({ 'docs/explanation/data/copies.md': page() }, STALE)
 })
 
 test('recusa knowledge-index-stale: páginas sem índice', () => {
@@ -159,12 +159,12 @@ test('a published how-to prints its description', () => {
   )
 })
 
-test('the start documents open the Start section, before the pages of knowledge/start', () => {
+test('the start documents open the Start section, before the pages of docs/explanation/start', () => {
   const written = generated({
     'site/published.json': '["docs/start.md", "docs/glossary.md"]',
     'docs/start.md': '---\ndescription: Where to begin.\n---\n# Start here\n',
     'docs/glossary.md': '---\ndescription: The words.\n---\n# Glossary\n',
-    'knowledge/start/run.md': page({ title: 'title: How to run it' }),
+    'docs/explanation/start/run.md': page({ title: 'title: How to run it' }),
   })
   assert.equal(written.split('\n## Start\n').length, 2, written)
   assert.ok(
@@ -173,7 +173,7 @@ test('the start documents open the Start section, before the pages of knowledge/
         '## Start',
         '- [Start here](/docs/start.md): Where to begin.',
         '- [Glossary](/docs/glossary.md): The words.',
-        '- [How to run it](/knowledge/start/run.md): The lake on AWS.',
+        '- [How to run it](/docs/explanation/start/run.md): The lake on AWS.',
         '',
       ].join('\n'),
     ),
@@ -199,8 +199,8 @@ test('an unpublished docs file is listed in the repository section', () => {
   })
   const section = written.split(`## ${REPOSITORY_SECTION}\n`)[1]?.split('\n\n')[0]
   assert.deepEqual(section?.split('\n'), [
-    '- [Code](/docs/guides/code.md): A planted page.',
     '- [Roadmap](/docs/roadmap.md): The direction.',
+    '- [Code](/docs/rules/code.md): A planted page.',
     '- [Instructions](/AGENTS.md)',
     '- [Conexus](/README.md)',
     '- [Design system](/DESIGN.md): The looks.',

@@ -5,7 +5,7 @@ Status: Accepted
 ## Context
 
 A Singer tap runs in its own process [0071]: the Hub must start it, learn its end and never lose
-a run. A copy ran in the Hub under a lease ([data D25](../../guides/data.md)).
+a run. A copy ran in the Hub under a lease ([data D25](../../rules/data.md)).
 
 ## Decision
 

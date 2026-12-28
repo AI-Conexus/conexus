@@ -31,7 +31,7 @@ that fails is a finding with its file and line; the review skill labels it.
   declaration) raised the version. Read by hand each changed output that is built by code.
 - Past gate 2 every recording says `"writtenFrom": "service"`.
 - No operation id renamed and no change to `{ linhas, temMais }`: the five places in
-  [live](../../../../knowledge/connectors/live.md) still read the same ids, and today's tests pass without changing what they expect.
+  [live](../../../../docs/explanation/connectors/live.md) still read the same ids, and today's tests pass without changing what they expect.
 - New ids are Portuguese and named as the system's users say them.
 
 ## The definition and the login
@@ -93,12 +93,12 @@ that fails is a finding with its file and line; the review skill labels it.
 - Each new kit line has a hand mutation that turns a test red (T27). The conformance cases that
   cannot fail count as no proof.
 - The app SDK's declaration test and the model request snapshots ran when types or the skill's
-  frontmatter changed ([live](../../../../knowledge/connectors/live.md)).
+  frontmatter changed ([live](../../../../docs/explanation/connectors/live.md)).
 
 ## The references
 
 - Each kit piece the PR adds or changes names its reference at a commit and line, and says "same
-  situation" or names the difference ([kit](../../../../knowledge/connectors/kit.md)). A piece no reference has is a remendo with its
+  situation" or names the difference ([kit](../../../../docs/explanation/connectors/kit.md)). A piece no reference has is a remendo with its
   `docs/reference/boundaries.md` entry, and a departure goes to the founder (delivery L28).
 - A new kit piece is named for no provider and serves the next connector too ([gaps](gaps.md)).
 - A card that builds a piece the guide marks "not built" changes that line ([sources](sources.md),

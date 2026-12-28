@@ -11,10 +11,10 @@ import { test } from 'node:test'
 import { load } from 'js-yaml'
 import { BUILD, cards, NAVBAR, ORIGIN, open } from './browser.mjs'
 
-const LAKEHOUSE = '/knowledge/lakehouse/overview/'
+const LAKEHOUSE = '/docs/explanation/lakehouse/overview/'
 for (const [name, path] of [
   ['Lakehouse', LAKEHOUSE],
-  ['Conexus from the inside', '/knowledge/start/'],
+  ['Conexus from the inside', '/docs/explanation/start/'],
 ]) {
   test(`the theme draws the ${name} diagram on the page`, async () => {
     const page = await open(path)
@@ -105,10 +105,11 @@ const MODULES = [
   ['Agents and Mastra', 'agents'],
   ['Apps and the Builder', 'apps'],
   ['Platform', 'platform'],
-  ['Memory and Ontology', 'memory'],
+  ['Memory and Ontology', 'ontology'],
 ]
 const PARTS = MODULES.filter(
-  ([, folder]) => globSync(`../knowledge/${folder}/*.md`, { cwd: import.meta.dirname }).length,
+  ([, folder]) =>
+    globSync(`../docs/explanation/${folder}/*.md`, { cwd: import.meta.dirname }).length,
 ).map(([label]) => label)
 
 test('the five tabs', async () => {
@@ -147,7 +148,7 @@ test('each tab opens its overview', async () => {
   }
   await page.locator(NAVBAR, { hasText: 'Understand' }).click()
   await page.locator('article a.card', { hasText: 'Connectors' }).click()
-  await page.waitForURL(`${ORIGIN}/knowledge/connectors/overview/`)
+  await page.waitForURL(`${ORIGIN}/docs/explanation/connectors/overview/`)
   await page.close()
 })
 
@@ -184,6 +185,7 @@ test('every how-to sits in Develop or Operate', async () => {
     '/docs/how-to/add-a-subject/',
     '/docs/how-to/local-database/',
     '/docs/how-to/app-authoring-in-claude-code/',
+    '/docs/how-to/run-conexus/',
   ])
   assert.deepEqual(
     [...develop, ...operate].sort(),
@@ -195,7 +197,7 @@ test('every how-to sits in Develop or Operate', async () => {
 })
 
 test('a page shows its last update', async () => {
-  const file = 'knowledge/lakehouse/overview.md'
+  const file = 'docs/explanation/lakehouse/overview.md'
   const seconds = execFileSync('git', ['log', '-1', '--format=%ct', '--', file], {
     cwd: join(import.meta.dirname, '..'),
     encoding: 'utf8',
@@ -225,16 +227,14 @@ test('the sidebar sections are English', async () => {
     ['Lakehouse', 'lakehouse'],
   ]) {
     await page.locator('.theme-doc-sidebar-menu').getByRole('link', { name: label }).click()
-    await page.waitForURL(`${ORIGIN}/knowledge/${folder}/overview/`)
+    await page.waitForURL(`${ORIGIN}/docs/explanation/${folder}/overview/`)
   }
-  await page.goto(`${ORIGIN}/knowledge/start/run/`)
+  await page.goto(`${ORIGIN}/docs/explanation/start/`)
   assert.deepEqual(await rows(page), [
     'Start here',
     'Glossary',
     'Make your first change',
     'Conexus from the inside',
-    'How to run it',
-    'The stack',
   ])
   await page.close()
 })
@@ -255,9 +255,16 @@ test('decisions by module', async () => {
 test('Reference lists stack, boundaries, screens and packages', async () => {
   const page = await open('/docs/reference/packages/', 'light', 1366)
   const links = page.locator('.theme-doc-sidebar-item-category-level-2 .menu__list a[href]')
-  assert.deepEqual(await links.allTextContents(), ['Stack', 'Boundaries', 'Screens', 'Packages'])
+  assert.deepEqual(await links.allTextContents(), [
+    'Stack',
+    'Stack roles',
+    'Boundaries',
+    'Screens',
+    'Packages',
+  ])
   assert.deepEqual(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href'))), [
     '/docs/reference/stack/',
+    '/docs/reference/stack-roles/',
     '/docs/reference/boundaries/',
     '/docs/reference/screens/',
     '/docs/reference/packages/',

@@ -27,9 +27,9 @@ test('um link para uma página publicada fica como está', () => {
 })
 
 test('um link para um arquivo fora do site abre no GitHub, com o fragmento', () => {
-  const url = `${REPOSITORY}/blob/main/docs/guides/delivery.md#4-merge-and-use`
-  assert.equal(rewritten('guides/delivery.md#4-merge-and-use'), url)
-  assert.equal(rewritten('guides/delivery.md#4-merge-and-use', 'definition'), url)
+  const url = `${REPOSITORY}/blob/main/docs/rules/delivery.md#4-merge-and-use`
+  assert.equal(rewritten('rules/delivery.md#4-merge-and-use'), url)
+  assert.equal(rewritten('rules/delivery.md#4-merge-and-use', 'definition'), url)
 })
 
 test('um link para uma pasta fora do site abre a pasta no GitHub', () => {
@@ -37,7 +37,7 @@ test('um link para uma pasta fora do site abre a pasta no GitHub', () => {
 })
 
 test('um link para o que não existe fica como está, e o build o recusa', () => {
-  assert.equal(rewritten('guides/nao-existe.md'), 'guides/nao-existe.md')
+  assert.equal(rewritten('rules/nao-existe.md'), 'rules/nao-existe.md')
 })
 
 test('um endereço, um caminho do site e uma âncora da página ficam como estão', () => {

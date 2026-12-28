@@ -4,4 +4,4 @@ The Cloudflare edge for generated apps ([0018](../../docs/decisions/apps/0018-ap
 
 Test: `pnpm run check:local apps/app-dispatcher/src/<file>.test.ts`; the typecheck runs `wrangler types`, which writes the untracked `worker-configuration.d.ts`.
 
-Never: give an app a binding or a secret (0018); let `outbound.ts` pass a request ([security S4](../../docs/guides/security.md)); read the Hub's data here except through `@conexus/contracts` and `@conexus/app-contract`.
+Never: give an app a binding or a secret (0018); let `outbound.ts` pass a request ([security S4](../../docs/rules/security.md)); read the Hub's data here except through `@conexus/contracts` and `@conexus/app-contract`.

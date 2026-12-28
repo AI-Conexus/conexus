@@ -87,7 +87,7 @@ jobs:
       - name: Does this run touch what the site reads?
         id: site
         run: |
-          read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/(architecture|start|glossary)\.md$|docs/(how-to|guides|decisions|reference|tutorials)/|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
+          read_by_site='^(site/|packages/[^/]+/README\.md$|VISION\.md$|docs/(architecture|start|glossary)\.md$|docs/(how-to|rules|decisions|reference|tutorials|explanation)/|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
           if [ "$FULL" != true ] && changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && ! grep -qE "$read_by_site" <<<"$changed"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nothing the site reads changed: the site job is skipped." >> "$GITHUB_STEP_SUMMARY"
@@ -115,7 +115,7 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run deps
       - run: pnpm run knip
-      # With a base, it warns on each knowledge/ page whose code the pull request changes and not it.
+      # With a base, it warns on each docs/explanation/ page whose code the pull request changes and not it.
       - name: The documents hold, and a knowledge page left behind is warned
         run: pnpm run docs --base "$BASE"
       - name: The release note names a new version and comes alone

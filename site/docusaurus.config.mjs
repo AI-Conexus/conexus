@@ -10,7 +10,7 @@ const REPOSITORY = 'https://github.com/AI-Conexus/conexus'
 // Docusaurus loads this file as CommonJS, so no import.meta; its scripts run in site/.
 const ROOT = resolve('..')
 const OVERVIEWS = new Set(
-  MODULES.map(({ folder, overview = 'overview' }) => `knowledge/${folder}/${overview}`),
+  MODULES.map(({ folder, overview = 'overview' }) => `docs/explanation/${folder}/${overview}`),
 )
 
 // One Prism theme for both modes: each colour is a token that src/css/custom.css resolves per theme.

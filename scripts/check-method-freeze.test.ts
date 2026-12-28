@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
 
 const SCRIPT = resolve(import.meta.dirname, 'check-method-freeze.ts')
-const WORD = '.agents/references/metodo.md'
+const WORD = '.agents/references/method.md'
 const dirs: string[] = []
 after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
@@ -47,10 +47,10 @@ function run(dir: string) {
   })
 }
 
-test('recusa mudança em guia sem a palavra do fundador em metodo.md', () => {
-  const result = run(branch(['docs/guides/code.md']))
+test('recusa mudança em guia sem a palavra do fundador em method.md', () => {
+  const result = run(branch(['docs/rules/code.md']))
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /^method-change-without-word: docs\/guides\/code\.md/)
+  assert.match(result.stderr, /^method-change-without-word: docs\/rules\/code\.md/)
 })
 
 test('recusa mudança em skill sem a palavra do fundador', () => {
@@ -60,13 +60,13 @@ test('recusa mudança em skill sem a palavra do fundador', () => {
 })
 
 test('recusa mudança nas regras de .agents/references sem a palavra do fundador', () => {
-  const result = run(branch(['.agents/references/delivery.md']))
+  const result = run(branch(['.agents/references/brief.md']))
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /^method-change-without-word: \.agents\/references\/delivery\.md/)
+  assert.match(result.stderr, /^method-change-without-word: \.agents\/references\/brief\.md/)
 })
 
-test('aceita guia com a palavra em metodo.md, mesmo com cartão em construção', () => {
-  assert.equal(run(branch(['docs/guides/code.md', WORD])).status, 0)
+test('aceita guia com a palavra em method.md, mesmo com cartão em construção', () => {
+  assert.equal(run(branch(['docs/rules/code.md', WORD])).status, 0)
 })
 
 test('aceita skill com a palavra e o script da checagem no mesmo pull request', () => {
@@ -75,7 +75,7 @@ test('aceita skill com a palavra e o script da checagem no mesmo pull request', 
 })
 
 test('recusa guia ao lado de código de produto, mesmo com a palavra', () => {
-  const result = run(branch(['docs/guides/code.md', 'apps/server/src/main.ts', WORD]))
+  const result = run(branch(['docs/rules/code.md', 'apps/server/src/main.ts', WORD]))
   assert.equal(result.status, 1)
   assert.match(result.stderr, /^method-change-with-product: apps\/server\/src\/main\.ts/)
 })
@@ -100,11 +100,11 @@ test('aceita mudança fora de skills e guias', () => {
   assert.equal(run(branch(['docs/architecture.md', 'apps/server/src/main.ts'])).status, 0)
 })
 
-test('recusa guia que sai de docs/guides por renomeação sem a palavra', () => {
-  const dir = branch([], ['docs/guides/security.md'])
-  git(dir, 'mv', 'docs/guides/security.md', 'docs/security.md')
+test('recusa guia que sai de docs/rules por renomeação sem a palavra', () => {
+  const dir = branch([], ['docs/rules/security.md'])
+  git(dir, 'mv', 'docs/rules/security.md', 'docs/security.md')
   git(dir, 'commit', '-q', '-m', 'move')
   const result = run(dir)
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /^method-change-without-word: docs\/guides\/security\.md/)
+  assert.match(result.stderr, /^method-change-without-word: docs\/rules\/security\.md/)
 })

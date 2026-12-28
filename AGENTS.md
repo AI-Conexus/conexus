@@ -16,16 +16,16 @@ and Builder), the Hub's screens, the Cloudflare edge and the shared contracts.
 - **Why:** [docs/decisions/](docs/decisions/), one durable decision per file; the words are in
   [docs/glossary.md](docs/glossary.md), whatever a copied skill says. A card's approval is
   the founder's words on its GitHub card.
-- **The rules:** [docs/guides/](docs/guides/) and [.agents/references/delivery.md](.agents/references/delivery.md), cited by identifier and never restated.
-- **The map of every document:** [knowledge/llms.txt](knowledge/llms.txt), generated. The design is
-  [docs/architecture.md](docs/architecture.md). How the code works today is `knowledge/`; it
+- **The rules:** [docs/rules/](docs/rules/) and [docs/rules/delivery.md](docs/rules/delivery.md), cited by identifier and never restated.
+- **The map of every document:** [docs/llms.txt](docs/llms.txt), generated. The design is
+  [docs/architecture.md](docs/architecture.md). How the code works today is `docs/explanation/`; it
   describes code, never a rule. Find a subject in the map and read the code it names.
 - **The folder you change:** `apps/*` and `packages/*` each have an `AGENTS.md`. Read the most
   specific one for the folder, then this one.
 
 ## Rules for every task
 
-- Read only what your skill and your card name, and `knowledge/` to find where a subject lives.
+- Read only what your skill and your card name, and `docs/explanation/` to find where a subject lives.
 - Native before custom (code C75).
 - Work belongs to a card on the board. The exception is a small
   change that uses a native piece already in use, alters no contract, table, migration, new screen

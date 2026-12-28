@@ -72,7 +72,7 @@ Firstmate writes `hub_session_secret` beside those keys, 32 random characters or
 
 ## Publish
 
-Merging a release note publishes ([delivery L17](../../.agents/references/delivery.md)). Publish runs
+Merging a release note publishes ([delivery L17](../rules/delivery.md)). Publish runs
 the whole CI suite, tags the merge commit, builds the image and [the Builder's
 template](builder-template.md), keeps ten images (Admin in the package's Actions access) and deploys
 the Hub, then [the edge](apps-edge.md). A red suite, used version or failed template leaves the
