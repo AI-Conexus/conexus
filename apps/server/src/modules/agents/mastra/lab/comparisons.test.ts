@@ -213,10 +213,14 @@ test('a finished comparison takes one decision, the first stays, and a follow ke
 
   // A slow write, so the second decision is made while the first is not yet stored.
   const write = Dataset.prototype.updateExperiment
-  t.mock.method(Dataset.prototype, 'updateExperiment', async function (this: Dataset, input) {
-    await delay(500)
-    return write.call(this, input)
-  })
+  t.mock.method(
+    Dataset.prototype,
+    'updateExperiment',
+    async function (this: Dataset, input: Parameters<typeof write>[0]) {
+      await delay(500)
+      return write.call(this, input)
+    },
+  )
   const [first, second] = await Promise.allSettled([on.decide(id, FOLLOW), on.decide(id, DISCARD)])
   assert.equal(first.status, 'fulfilled')
   assert.equal(second.status === 'rejected' && second.reason.code, 'LAB_ALREADY_DECIDED')
