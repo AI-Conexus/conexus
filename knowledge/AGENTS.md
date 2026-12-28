@@ -29,4 +29,7 @@ code:
   it" and "Decisions and rules", and stays under 1,500 words.
 
 The pull request that brings or moves the code a page names updates the page, or the next one does.
-The skill [`conexus-knowledge`](../.agents/skills/conexus-knowledge/SKILL.md) says how to read it.
+To find where a subject lives, grep `knowledge/llms.txt`, open the page and read the code it names
+before you trust a sentence; where they disagree the code wins and the page is a finding. Never edit
+`knowledge/llms.txt` by hand. A rule is found by its identifier: `grep -rn -A8 '\*\*C75\.\*\*' docs/guides
+.agents/references`.

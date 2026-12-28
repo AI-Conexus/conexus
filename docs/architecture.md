@@ -244,7 +244,7 @@ waits too.
 | One E2B key for the founder's account | A release kills another's machine | It kills only this installation's [0051] |
 | The check browser runs beside the code it judges | A crafted version passes the check | Accepted, founder 2026-11-23 [0051] |
 | The publish runner runs as root; its token and keys rest on the server (S31) | A repository writer, or root there, commands server and edge [0035] [0036] | Accepted by the founder; forks never reach it |
-| Transplanted code carries old decisions | A rule kept just for existing | `conexus-study` [0001] |
+| Transplanted code carries old decisions | A rule kept just for existing | `conexus-spec` [0001] |
 | A page the Builder reads hides instructions | It strays, or leaks conversation text in an address | Accepted, founder 2026-10-19 [0050] |
 | A company's Neon project outlives its company | Company data nobody sees | Phased deletion keeps the company until its project leaves [0040] |
 | The lab AWS account | When credits end it closes with its data [0072] | The official account, before another company |

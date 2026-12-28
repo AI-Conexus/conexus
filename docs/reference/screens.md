@@ -6,7 +6,7 @@ description: Where each screen of the Hub lives, by address and by who sees it.
 
 One line per screen, by address, in the floors of [web W29](../guides/web.md). A step that adds,
 moves or removes a screen changes this file in its own pull request; the card's state matrix
-([card template](../../.agents/skills/conexus-scope/references/card.md)) owns the states of each
+([card template](../../.agents/skills/conexus-spec/references/card.md)) owns the states of each
 screen, and this file only says where it is. Its ceiling is none ([delivery
 L24](../guides/delivery.md)): it grows by one line per screen.
 

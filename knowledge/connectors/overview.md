@@ -118,7 +118,8 @@ reach only an `ACTIVE` connection, and work begun before cannot write another st
 
 ## What exists today
 
-The connectors are `sankhya`, `hubspot`, `mercado-livre` and `google-agenda`, and the database source is `postgresql`. Connections, Testar, the release to a
+The connectors are those `CONNECTORS` lists and the database sources those `DATABASES` lists
+([`index.ts`](../../packages/connectors/src/index.ts)). Connections, Testar, the release to a
 Projeto, the calls of [apps](../../docs/glossary.md#apps) and the copies run. The door for the [Assistant](../../docs/glossary.md#agents) is
 built, but nothing on `main` calls it ([live](live.md)).
 

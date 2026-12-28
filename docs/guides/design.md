@@ -69,7 +69,7 @@ gold accent, lit on the primary action and on what is on (V5); prose is sans and
   outbound e-mail HTML. [Biome `nursery.noInlineStyles`]
 
 The matching `biome.json` override sets `linter.rules.nursery.noInlineStyles` to `"error"` for
-`apps/web/src/{ui,hub,builder}/**`. Biome 2.5.14's nursery rules are not stable: revalidate the bad
+`apps/web/src/{components,features}/**`. Biome 2.5.14's nursery rules are not stable: revalidate the bad
 inline/good class cases on upgrade before accepting changed diagnostics. The risk is diagnostic
 churn, not runtime style enforcement; do not extend this check to vendor-generated styles.
 - **V18.** A screen reflows at 390px wide and at 200% zoom with no sideways scroll; [testing

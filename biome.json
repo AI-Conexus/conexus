@@ -345,12 +345,7 @@
       "plugins": ["./scripts/neon-names.grit"]
     },
     {
-      "includes": [
-        "apps/**/*.test.ts",
-        "apps/**/*.test.tsx",
-        "packages/**/*.test.ts",
-        "packages/**/*.test.tsx"
-      ],
+      "includes": ["apps/**/*.test.ts", "apps/**/*.test.tsx", "packages/**/*.test.ts"],
       "plugins": ["./scripts/library-shapes.grit"]
     },
     {

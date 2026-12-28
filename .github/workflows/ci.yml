@@ -125,7 +125,7 @@ jobs:
       - name: Count the tests the change adds, and warn when they grow too fast
         run: pnpm run test-budget --base "$BASE"
       - run: pnpm run suppressions
-      # A clone that is not in .jscpd-baseline.json fails; the baseline only shrinks (rubric R10.a).
+      # A clone that is not in .jscpd-baseline.json fails; the baseline only shrinks (code C26).
       - run: pnpm run duplication
       - name: Complexity of the functions the pull request touches
         run: pnpm run quality "$BASE" --fast

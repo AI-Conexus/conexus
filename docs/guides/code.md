@@ -23,12 +23,12 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   the root of the subject (a folder inside a subject has no door of its own; a
   `public-<name>.tsx` at the root is a door too, for what Node cannot re-export from
   `index.ts`), and the Hub **must not** import the Builder. The rule holds for the files at the
-  root of the server too. The contract (`@conexus/{hub-api,contracts}`) is the common vocabulary of the programs
+  root of the server too. The contract (`@conexus/contracts`) is the common vocabulary of the programs
   and the subjects: the Hub may use its types, the Builder's included, without that counting as
   importing the Builder. The one exception is `apps/server/src/modules/agents/mastra/`, whose door is `index.ts`
   (founder, 2026-11-29).
   [dependency-cruiser]
-- **C5.** Between programs, code **must** import by package name, such as `@conexus/{hub-api,contracts}`, never
+- **C5.** Between programs, code **must** import by package name, such as `@conexus/contracts`, never
   by path. [dependency-cruiser]
 - **C6.** There **must not** be an import cycle, or a file loose in `platform` or
   `modules`, outside a subject, or a server file in a folder other than `infra`, `platform`, `modules` or `testing`. [dependency-cruiser]
@@ -89,7 +89,7 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   a same-origin path. Failure: casting `response.json()` accepts an empty id, an invalid row reaches
   business code, or an unchecked return address leaves the origin. Revalidating halfway through
   hides which boundary should have refused it. [GritQL conexus-code.grit C27, review]
-- **C28.** Each operation **must** be declared once, in Zod, in `packages/{hub-api,contracts}`, and the OpenAPI
+- **C28.** Each operation **must** be declared once, in Zod, in `packages/contracts`, and the OpenAPI
   document **must** be emitted, never written by hand. [CI]
 - **C29.** An operation **must** be named by verb and noun in camelCase and carry a one-sentence
   summary. [TypeScript]
@@ -258,14 +258,14 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   code to it, and one line says what ours adds; **remendo** is our own mechanism, and needs a
   run at the installed version proving that no native candidate serves, its
   [boundaries](../reference/boundaries.md) entry naming the package version, and its decision
-  ([delivery L6](delivery.md)). Every remendo row new in a step reaches its decider with the native
+  ([delivery L6](../../.agents/references/delivery.md)). Every remendo row new in a step reaches its decider with the native
   how beside it; one already decided returns only when its library's version changes. Each row
   answers two questions, each with its evidence: is the reference's unit ours, and is the
   reference's person ours?
   Founder, 2026-10-22: "A"; 2026-10-25: "1. A". Code that no row or contract explains, or a row
   without its run, is a Bloqueia in review. A correct native solution stays when a guide
   conflicts: record the conflict for closing; ask the founder when behavior or scope changes
-  ([delivery L7](delivery.md)). Failure: using `internalAdapter` when `auth.api` already serves
+  ([delivery L7](../../.agents/references/delivery.md)). Failure: using `internalAdapter` when `auth.api` already serves
   creates an unnecessary private dependency. [review, check-docs-method for the table's shape, check-boundaries for the
   pinned versions]
 - **C77.** Line width and function and file size **must** have maxima in the Biome configuration,

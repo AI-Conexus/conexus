@@ -40,7 +40,7 @@ A client is a CNPJ and a legal name over a company that identity owns. The opera
 - **Delete** it, confirming the name. With nothing outside the Hub's database, that is one
   transaction. With a Neon database or a lake, the company is first marked as deleting, which ends
   every admission; then its [apps](../../docs/glossary.md#apps)' Workers, its conversations, the database and the lake go, and a
-  last transaction removes the rows. If a step fails, the client stays `DELETING` and the same
+  last transaction removes the rows. If a step after the mark fails, the client stays `DELETING` and the same
   request resumes.
 
 [`central-of.ts`](../../apps/server/src/central-of.ts) joins the Central to the lakes it frees.

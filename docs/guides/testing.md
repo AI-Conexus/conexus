@@ -26,8 +26,8 @@ choice of test tools.
 ## 2. What a test asserts
 
 - **T5.** A test **must** enter through the server's public door and **must not** import the inside
-  of the server, except shared helpers, the files named `test-*.ts` (such as `{platform,infra/neon}/test-neon.ts`
-  and `{hub/identity,testing}/test-hub.ts`).
+  of the server, except shared helpers, the files named `test-*.ts` (such as `infra/neon/test-neon.ts`
+  and `testing/test-hub.ts`).
   [lint]
 - **T6.** Tests **should** exercise observable consumer behavior beside its owner, comparing a
   result that distinguishes the failure rather than only existence. For a route, assert literal HTTP
@@ -75,7 +75,7 @@ choice of test tools.
   and E2B machine; a generated-app gate needs a Portuguese request, generated source, check,
   Preview, browser use and negative case. Failure: a test plants a file's mode and then claims setup
   produced it, or a scripted model is presented as a Builder proof. A simulation does not close the
-  real use of [delivery L17](delivery.md), and grants no service access. No test reaches a
+  real use of [delivery L17](../../.agents/references/delivery.md), and grants no service access. No test reaches a
   third-party service: a double stands in, or the host is blocked (the leaked-password service). One
   exception: the CI job `sankhya-docs` downloads Sankhya's public documentation at run time and
   checks the kit's operations against it, with no login or company data. It runs on pull requests
@@ -97,7 +97,7 @@ choice of test tools.
   shape hid the gateway's `error.details`. AWS adapters too: its test feeds AWS responses that
   firstmate's proof recorded in the laboratory account through the client's `requestHandler`
   (`@aws-sdk/client-s3@3.1146.0` `S3Client.d.ts:144`), so the SDK's retries and error classes run;
-  Hub tests and QA use the port's in-memory double with state, as Neon's (`{platform,infra/neon}/test-neon.ts`).
+  Hub tests and QA use the port's in-memory double with state, as Neon's (`infra/neon/test-neon.ts`).
   `aws-sdk-client-mock` replaces only `send` (`@4.1.0` `dist/cjs/mockClient.js:9`) and `moto` skips
   unknown resources (`==5.2.5` `cloudformation/parsing.py:277-279`): neither stands in. [review]
 - **T28.** In a model double, the arguments of a tool call **must** use only what the model call
@@ -105,7 +105,7 @@ choice of test tools.
 - **T26.** A test that feeds our code a shape a library emits (Mastra's controller events, stored
   messages, tool results; vibesdk's preview events) **must** load it with `nativeRecording(scenario)`
   (`test-recordings.ts`) from a recording made from the
-  installed library in `apps/server/src/{platform,testing}/recordings/mastra/<scenario>.jsonl`, its first line
+  installed library in `apps/server/src/testing/recordings/mastra/<scenario>.jsonl`, its first line
   naming library, version, source and date, and carrying invented content only (security S40). A
   literal of such a shape in a test is refused. Singer and Meltano shapes follow it:
   `apps/extraction/` tests load what installed tools wrote, first line included; review checks

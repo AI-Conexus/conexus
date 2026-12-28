@@ -23,6 +23,7 @@ const NOT_OURS: readonly [RegExp, string][] = [
   [/^node_modules\//, 'an installed package'],
   [/(^|\/)dist(\/|$)/, 'a package build'],
   [/^docs\/product\/?$/, 'a folder delivery L23 names before it exists'],
+  [/^docs\/adr\/?$/, "the vendored Pocock skills' default folder, which conexus-spec overrides"],
   [/^tests\/helpers\/?$/, 'a reference checkout (Infinitary)'],
   [/^secrets\/$/, "a folder of the server's /etc"],
   [/^marcos\/$/, 'a folder of the conexus-notes repository'],
