@@ -6,6 +6,21 @@ import { must } from './must.ts'
 import { trapFallenInto } from './scorers.ts'
 import type { Target, TurnResult } from './targets.ts'
 
+/** One passing database error must not lose a paid comparison; the write is an upsert, so it is safe to make again. */
+async function submit(
+  comparison: Comparison,
+  row: Parameters<Comparison['dataset']['submitExperimentResult']>[0],
+) {
+  for (let left = 2; ; left -= 1) {
+    try {
+      return await comparison.dataset.submitExperimentResult(row)
+    } catch (error) {
+      if (left === 0) throw error
+      comparison.log(`RESULT_WRITE_RETRIED ${row.itemId}`)
+    }
+  }
+}
+
 /**
  * Every turn that ran a model is paid for, answered or not: a deadline or a thrown agent still spent the tokens.
  * The cost is whatever the trace says, and null stays null in the report; the ceiling counts the variant's expected
@@ -79,7 +94,7 @@ export async function storeAnswered(
     where.experimentId,
     (comparison.expectedScores.get(where.experimentId) ?? 0) + scores.length,
   )
-  const stored = await comparison.dataset.submitExperimentResult({
+  const stored = await submit(comparison, {
     ...where,
     output: readAnswer(turn.output),
     completedAt: new Date(),
@@ -209,7 +224,7 @@ export async function storeUnanswered(
     bump(comparison.harnessErrors, variant.id)
     comparison.log(`HARNESS_ERROR ${turn.code} ${item.externalId}`)
   }
-  await comparison.dataset.submitExperimentResult({
+  await submit(comparison, {
     ...where,
     completedAt: new Date(),
     ...(turn.traceId ? { traceId: turn.traceId } : {}),

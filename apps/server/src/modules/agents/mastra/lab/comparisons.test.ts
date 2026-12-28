@@ -1,20 +1,11 @@
 import assert from 'node:assert/strict'
-import type { TestContext } from 'node:test'
 import { after, mock, test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { CompanyId, LabComparisonId, LabDraft, PersonId } from '@conexus/contracts'
 import { Dataset } from '@mastra/core/datasets'
-import { createTestDatabase, silent } from '../../../../testing/test-database.ts'
-import {
-  createComparisons,
-  createDecide,
-  createLabMastra,
-  labQuestions,
-  readComparison,
-  seedQuestions,
-} from '../index.ts'
-import type { Behaviour } from './test-comparisons.ts'
-import { figures, items, judgeRecord, lakeData, standInModels } from './test-comparisons.ts'
+import { silent } from '../../../../testing/test-database.ts'
+import { createComparisons, createDecide, readComparison } from '../index.ts'
+import { ended, figures, items, judgeRecord, KEY, labOn, lakeData } from './test-comparisons.ts'
 
 // Mastra prints a failing model call with `console.error`; some tests make the model fail on purpose.
 const failed = mock.method(console, 'error', () => undefined)
@@ -22,45 +13,6 @@ after(() => {
   failed.mock.restore()
 })
 
-async function labOn(t: TestContext, behaviour: Behaviour = {}, extra: object = {}) {
-  const database = await createTestDatabase(t)
-  const mastra = createLabMastra(database.mastraPool, silent)
-  await seedQuestions(mastra)
-  const standIn = standInModels(behaviour)
-  const deps = {
-    mastra,
-    models: standIn.models,
-    data: () => lakeData(),
-    lab: { companyId: CompanyId.parse('c'.repeat(32)), personId: PersonId.parse('p'.repeat(32)) },
-    version: '1.0.0',
-    judgeRecord,
-    log: silent,
-    ...extra,
-  }
-  const comparisons = createComparisons(deps)
-  const decide = createDecide(mastra, comparisons, silent)
-  const asked = {
-    datasetId: (await labQuestions()).id,
-    draft: LabDraft.parse({ instructions: 'DRAFT: answer the question.' }),
-  }
-  return { mastra, deps, comparisons, decide, asked, calls: standIn.calls }
-}
-
-async function ended(
-  on: { mastra: Parameters<typeof readComparison>[0] },
-  comparisons: ReturnType<typeof createComparisons>,
-  id: Parameters<typeof readComparison>[2],
-) {
-  for (let tries = 0; tries < 600; tries += 1) {
-    const state = await readComparison(on.mastra, comparisons, id)
-    if (state.state !== 'running') return state
-    // biome-ignore lint/plugin: the job has no event to await, and a shorter poll drains the database pool
-    await new Promise((done) => setTimeout(done, 1_000))
-  }
-  throw new Error('the comparison did not end')
-}
-
-const KEY = '0b6c1a52-7c1f-4a7e-9a55-000000000001'
 const OTHER = '0b6c1a52-7c1f-4a7e-9a55-000000000002'
 
 function refusedWith(code: string) {
@@ -102,7 +54,11 @@ test('a maximum under the estimate, no company and an uncalibrated judge refuse 
 test('an answer key the data does not hold fails the comparison before any model call', async (t) => {
   const on = await labOn(t, {}, { data: () => lakeData({ wrongGold: true }) })
   const id = await on.comparisons.start(KEY, on.asked, 15)
-  assert.deepEqual(await ended(on, on.comparisons, id), { state: 'failed', code: 'GOLD_MISMATCH' })
+  assert.deepEqual(await ended(on, on.comparisons, id), {
+    state: 'failed',
+    code: 'GOLD_MISMATCH',
+    costUsd: null,
+  })
   assert.deepEqual(on.calls, { agent: 0, judge: 0 })
 })
 
