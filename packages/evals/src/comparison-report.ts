@@ -26,12 +26,16 @@ function sum(values: readonly (number | null)[]): number | null {
 function variantReportOf(comparison: Comparison, variant: Target): VariantReport {
   const own = must(comparison.marks.get(variant.id), `marks of ${variant.id}`)
   const { answered, correct } = tally(own)
+  const analyses = comparison.args.dataset.file.items
+    .filter((item) => item.groundTruth.gold.kind === 'analysis')
+    .map((item) => item.externalId)
   const codes = must(comparison.providerCodes.get(variant.id), `provider codes of ${variant.id}`)
   const costUsd = sum(comparison.costs.get(variant.id) ?? [])
   return {
     arm: variant.id,
     answered,
     correct,
+    analyses: tally(new Map([...own].filter(([id]) => analyses.includes(id)))),
     notAttempted: comparison.notAttempted.get(variant.id) ?? 0,
     wilson95: wilson95(correct, answered),
     providerErrors: Object.values(codes).reduce((total, count) => total + count, 0),

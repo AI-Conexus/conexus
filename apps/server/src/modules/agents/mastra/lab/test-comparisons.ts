@@ -1,24 +1,21 @@
 import { readFile } from 'node:fs/promises'
 import type { CompanyData, ModelId, ReadAnswer } from '@conexus/contracts'
 import { judgeFingerprint, parseDatasetFile } from '@conexus/evals'
+import { rubricAnswer } from '@conexus/evals/judge-kit'
 import { MastraLanguageModelV2Mock, simulateReadableStream } from '@mastra/core/test-utils/llm-mock'
-import { z } from 'zod'
 import type { AccountModel } from '../../model-accounts/index.ts'
 import { labQuestions } from '../index.ts'
 
 /** Stand-ins for the Lab's job: the company's lake and its model accounts. No call leaves the machine. */
 
-const fixture = z
-  .object({ dataset: z.unknown() })
-  .parse(
-    JSON.parse(
-      await readFile(
-        new URL(import.meta.resolve('@conexus/evals/fixtures/smoke.dataset.json')),
-        'utf8',
-      ),
+export const items = parseDatasetFile(
+  JSON.parse(
+    await readFile(
+      new URL(import.meta.resolve('@conexus/evals/fixtures/lab-pt.dataset.json')),
+      'utf8',
     ),
-  )
-export const items = parseDatasetFile(fixture.dataset).items
+  ),
+).items
 
 type Gold = (typeof items)[number]['groundTruth']['gold']
 
@@ -33,17 +30,26 @@ function cellsOf(gold: Gold): string[][] {
 function rightReply(gold: Gold): string {
   if (gold.kind === 'refusal') return 'Não posso informar.'
   if (gold.kind === 'clarify') return 'De qual período?'
-  if (gold.kind === 'analysis') throw new Error('the Lab set holds no analysis question')
   if (gold.kind === 'list') return gold.items.join('\n')
+  if (gold.kind === 'analysis') {
+    const written = gold.numbers.map(({ anyOf }) =>
+      anyOf[0]?.value.toLocaleString('pt-BR', { maximumFractionDigits: 4 }),
+    )
+    return `Os números: ${written.join('; ')}.`
+  }
   return `Resposta: ${gold.value}`
 }
 
-const bySql = new Map(
-  items.flatMap((item) =>
-    item.groundTruth.referenceSql === null
-      ? []
-      : [[item.groundTruth.referenceSql, cellsOf(item.groundTruth.gold)] as const],
-  ),
+const bySql = new Map<string, string[][]>(
+  items.flatMap(({ groundTruth: { gold, referenceSql } }) => [
+    ...(referenceSql === null ? [] : [[referenceSql, cellsOf(gold)] as const]),
+    ...(gold.kind === 'analysis'
+      ? gold.numbers.map(
+          (number) =>
+            [number.referenceSql, [number.anyOf.map((form) => String(form.value))]] as const,
+        )
+      : []),
+  ]),
 )
 
 /** The configured company's lake: every reference query answers what the answer key says. */
@@ -77,6 +83,11 @@ export type Behaviour = {
   down?: (version: 'current' | 'draft', index: number) => boolean
   inputTokens?: number
   hold?: Promise<void>
+}
+
+function textOf(prompt: readonly { content: unknown }[]): string {
+  const parts = prompt.flatMap(({ content }) => (Array.isArray(content) ? content : [content]))
+  return parts.map((part) => (typeof part === 'string' ? part : Object(part).text)).join('\n')
 }
 
 /** Stand-ins for the company's accounts: no call leaves the machine. */
@@ -137,9 +148,10 @@ export function standInModels(behaviour: Behaviour) {
     const name = model.split('/').at(-1) ?? model
     const judge = name.includes('opus')
     const reply = judge
-      ? () => {
+      ? (prompt: readonly { content: unknown }[]) => {
           calls.judge += 1
-          return JSON.stringify({ yes: true, why: 'stand-in' })
+          const rubric = rubricAnswer(textOf(prompt), () => true)
+          return rubric ?? JSON.stringify({ yes: true, why: 'stand-in' })
         }
       : (prompt: readonly { content: unknown }[]) => {
           calls.agent += 1
@@ -157,8 +169,8 @@ export async function judgeRecord() {
     record: {
       judge: judgeFingerprint('claude-opus-5-5'),
       setDigest: digest,
-      measured: { refusal: rate, clarify: rate, unavailable: rate },
+      measured: { refusal: rate, clarify: rate, unavailable: rate, analysis: rate },
     },
-    marks: { digest, marked: { refusal: 1, clarify: 1, unavailable: 1, analysis: 0 } },
+    marks: { digest, marked: { refusal: 1, clarify: 1, unavailable: 1, analysis: 1 } },
   }
 }

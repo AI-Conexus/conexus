@@ -40,7 +40,15 @@ export type LabDatasetId = z.infer<typeof LabDatasetId>
 export const LabComparisonId = z.uuid().brand<'LabComparisonId'>()
 export type LabComparisonId = z.infer<typeof LabComparisonId>
 
+const Counted = z.object({
+  correct: z.number().int().nonnegative(),
+  answered: z.number().int().nonnegative(),
+})
+
 export const LabScore = z.object({
+  /** `correct` and `answered` are the total; these two split it. */
+  numbers: Counted,
+  analyses: Counted,
   correct: z.number().int().nonnegative(),
   answered: z.number().int().nonnegative(),
   notAttempted: z.number().int().nonnegative(),

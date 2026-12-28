@@ -64,7 +64,11 @@ export function mastraDatasetName(file: DatasetFile): string {
  * The dataset carries the item's own schemas, so Mastra refuses a bad item whoever adds it.
  * Mastra answers an item it already holds with the stored one, so syncing the same file again adds nothing.
  */
-export async function syncDataset(mastra: Mastra, file: DatasetFile): Promise<SyncResult> {
+export async function syncDataset(
+  mastra: Mastra,
+  file: DatasetFile,
+  metadata: Record<string, unknown> = {},
+): Promise<SyncResult> {
   const name = mastraDatasetName(file)
   const schemas = {
     inputSchema: EvalItem.shape.input,
@@ -77,7 +81,7 @@ export async function syncDataset(mastra: Mastra, file: DatasetFile): Promise<Sy
     : await mastra.datasets.create({
         id: name,
         name,
-        metadata: { version: file.version },
+        metadata: { ...metadata, version: file.version },
         ...schemas,
       })
   if (existing && !existing.groundTruthSchema) await dataset.update(schemas)

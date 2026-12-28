@@ -10,8 +10,15 @@ import { labQuestions } from './questions.ts'
 
 function scoreOf(report: Extract<ComparisonReport, { kind: 'valid' }>, variant: string): LabScore {
   const own = report.arms.find((each) => each.arm === variant)
+  // A report stored before the split holds no analyses.
+  const analyses = own?.analyses ?? { correct: 0, answered: 0 }
+  const numbers = own && {
+    correct: own.correct - analyses.correct,
+    answered: own.answered - analyses.answered,
+  }
   return LabScoreSchema.parse({
     ...own,
+    ...{ numbers, analyses },
     wrong: report.failures
       .filter((failure) => failure.arm === variant)
       .map(({ externalId, traceId, outcome }) => ({ itemId: externalId, traceId, outcome })),

@@ -67,6 +67,7 @@ test('the data agent takes the draft instructions, and the current ones without 
   const current = labDataAgent({ lake, model })
   const draft = labDataAgent({ lake, model, instructions: 'only this' })
   assert.match(String(await current.getInstructions()), /Never state a figure you did not read/)
-  assert.equal(await draft.getInstructions(), 'only this')
+  assert.match(String(await draft.getInstructions()), /^only this\nFor why.*up to 200 words/)
+  assert.match(String(await current.getInstructions()), /up to 200 words/)
   assert.deepEqual(Object.keys(await current.listTools()).sort(), ['data_describe', 'data_read'])
 })
