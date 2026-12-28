@@ -12,7 +12,7 @@ Each field is one line that starts with its exact label, `Label: value`, so that
 1. **The founder's words, verbatim.** The lead line "The founder's words, verbatim: they outrank
    everything below, your own reading included.", then the words as `> ` lines. With no words, only
    the line "The founder gave no words for this task; its goal stands in for them."
-2. `Type:` one of `build`, `review`, `qa`, `spec`, `study`.
+2. `Type:` one of `build`, `review`, `qa`, `spec`.
 3. `Goal:` one line: the card, the units or the pull request, the base commit and the branch.
 4. `Constraints:` each kind chosen from this closed list, separated by commas:
    - `read-only`: change nothing; commit nothing, push nothing, open no pull request.
@@ -41,7 +41,7 @@ Each field is one line that starts with its exact label, `Label: value`, so that
 | `build` | [`conexus-build`](../skills/conexus-build/SKILL.md) | 2 or 3 units of the same radius (or a low-risk card), the base, the branch | the sub-issues, the `AGENTS.md` files of the radius, the native doc and the skills that each unit names | `tests-required` | `done: <pull request URL> at <head>` |
 | `review` | [`conexus-review`](../skills/conexus-review/SKILL.md) | the pull request, its head commit and, when so, that it is a screen card's last | the card and its sub-issues, the skills the units name, and nothing from the builders' conversation | `read-only` | `verdict: <Aprova \| Pede mudanças> at <head>` |
 | `qa` (QA proof) | [`conexus-qa`](../skills/conexus-qa/SKILL.md) | the pull request head, or the card on `teste.conexus.fun` | the card, its use script, the task folder | `read-only` | `QA of <head or version>: <n> PASS, <n> FAIL` |
-| `spec`, `study` | [`conexus-spec`](../skills/conexus-spec/SKILL.md) | the card | the card's knowledge page, the reference checkouts at their commits | study `read-only`; spec `free` (the card body and its sub-issues only) | `study: <path>` or `spec: <card URL>` |
+| `spec` | [`conexus-spec`](../skills/conexus-spec/SKILL.md) | the card | the card's knowledge page, the reference checkouts at their commits | `free` (the card body and its sub-issues only) | `spec: <card URL>` |
 
 A comment or a file in the task folder is the delivery of a `read-only` worker, and that
 constraint does not forbid them.
@@ -57,7 +57,7 @@ A build brief also says the following:
 
 ## The worker's first step
 
-Do this before the first edit. A reviewer, QA or a study does it before its first run.
+Do this before the first edit. A reviewer or QA does it before its first run.
 
 > First brief yourself: restate the goal, derive acceptance criteria from it and the user's words,
 > and list constraints. The user's words outrank every elaboration, including yours.

@@ -17,7 +17,8 @@ verificado**. A claim without an origin reaches no verdict, option or founder's 
   claim; no text from it enters the repository. Mitra and Kiro are read only from the saved studies.
 - For the Builder and generated apps, references include the founder's saved Mitra study, Lovable,
   Base44, Cloudflare vibesdk, Dyad and Mastra Factory (founder, 2026-11-30). Data designs rest on
-  Nekt, Databricks, Palantir and OmniGraph.
+  Nekt, Databricks, Palantir and OmniGraph. The Builder rests on app and internal-tool builders; a
+  data platform may inform it and is never its main basis.
 
 Each reference names the situation it solves and carries one match label: **mesma situação** (both
 questions of [code C75](../../../../docs/guides/code.md) answered yes, with `file:line` or a quoted
@@ -31,6 +32,21 @@ or it falls. "Decided before" or "only tested so" never outweighs the native.
 
 Before the page is shown, reopen every cited line, quote and output: does the source say what the
 cell claims? A row that fails is fixed or dropped with what rested on it.
+
+## Design
+
+- Only the records in `docs/decisions/` and `VISION.md` bind; a deleted page is history. A founder
+  decision never falls alone: it goes back to him with the native how beside it (delivery L6).
+- Each way of a choice says **como vai ser feito**: a real example of the stored record, where it
+  lives and who writes it, the clicks, the output and the failure message (founder, 2026-11-24).
+- A refactor maps the whole execution: per unit, the reference `file:line`, what leaves, what
+  enters, and the check list.
+- A limit a test finds critical is first suspected to be our implementation, the wrong framework or
+  a badly built decision, before it is the stack's.
+- Ask him no technical or premature question, such as pricing or limits of what does not exist.
+- Look for special cases in the folders touched (`pnpm run cochange --folders <them>` shows what
+  changes together): an `if` for one value, a parameter one caller uses, a `catch` that does not
+  rethrow, a retry or wait, a disabled test. Each stays with its reason or leaves.
 
 ## The reference table
 

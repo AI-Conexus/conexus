@@ -39,7 +39,9 @@ The card's [test plan](../conexus-spec/references/use-script.md), run with
 unchanged as `specs/<name>.md` (the planner writes it only when missing). Generated tests are not reshaped, each
 expected result asserts through the app's public surface, and the healer fixes only a broken locator, never an assertion, an expected value or a skip. Until the
 repository has Playwright Test, walk each scenario with `agent-browser`, write its lines by hand with
-captures and say so under "Not proved". Plan and tests stay in the task folder until Playwright Test is set up.
+captures and say so under "Not proved". Plan and tests stay in the task folder until Playwright Test is set up; that config sets
+`use.screenshot` and `use.trace` to `on` with the `list` and `html` reporters, and the comment
+carries the `list` output.
 
 A scenario not run is FAIL, with why.
 

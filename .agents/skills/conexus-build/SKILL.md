@@ -12,10 +12,12 @@ that fails without the change. The session that wrote the cartão never builds i
 ## Before code
 
 - Take the first step of [the brief](../../references/brief.md).
-- A change to what a person sees, a new behaviour, a change of structure or a choice hard to undo
-  builds only from a confirmed `## Alinhamento` or an approved cartão
-  ([conexus-spec](../conexus-spec/SKILL.md)). Otherwise stop and ask.
+- Build only from a confirmed `## Alinhamento` or an approved cartão, except what
+  [conexus-spec](../conexus-spec/SKILL.md) sends straight to build. Otherwise stop and ask.
 - Load `pstack:poteto-mode` and follow its playbook (founder, 2026-12-05): pstack owns the method.
+  The change sits in the right flow, as if the requirement had been there from the start: no patch,
+  nothing hardcoded. Delete before adding; what the card removes leaves with every caller.
+- Tests first, from the unit's stated behaviour, before the code (testing T27, T32).
 - Read the unit's sub-issue, the `AGENTS.md` of the packages in its radius and the native doc it
   cites, and open each row's `file:line` at the installed version. Load the skills it names and
   `typescript-best-practices`, no other stack skill.
@@ -28,7 +30,8 @@ Report the evidence and stop when a decision is missing, a criterion cannot turn
 changing the cartão, a guide and the cartão contradict, the unit outgrows its estimate, or the code
 needs a file, shape, behaviour or row the sub-issue does not name
 ([delivery L7](../../references/delivery.md)). Never invent a product rule, value or boundary, or
-weaken a test or authority, to turn a test green. Never decide it in the code.
+weaken a test or authority, to turn a test green. Never decide it in the code. Firstmate answers; what a person
+sees, or outside the card's folders, is an amendment with the founder.
 
 ## Before the push
 
@@ -39,8 +42,10 @@ Stryker (L15). A changed screen was looked at in its changed states. A `knowledg
 
 ## The pull request and the report
 
-One pull request per card ([delivery L9](../../references/delivery.md)), its text as
-[pull request](references/pull-request.md). Report what ran and its result, what was not proved,
+One pull request per card, several only when independent, all from `main`
+([delivery L9](../../references/delivery.md)); its text as [pull request](references/pull-request.md).
+Before the review of a screen card's last one, once the others have merged, merge `main` into its
+branch and push. Report what ran and its result, what was not proved,
 each criterion with its test, each hand mutation, files outside the card's folders and screens seen.
 A red criterion is fixed, never handed to the review. End with "O que aprendemos". Fix rounds follow
 [bug](references/bug.md#the-fix-round).

@@ -1,8 +1,8 @@
 # The cartão template
 
-The cartão is the body of the GitHub card, under its `## Cartão` section, so its headings start at
-`###`; each unit is a sub-issue. Below the founder's page it is in one language, Portuguese or English. No whole files. This file owns the unit's six headings: firstmate's
-launcher refuses a unit whose `###` headings are not these six, in this order.
+The cartão is the GitHub card's body under `## Cartão`, so its headings start at
+`###`; each unit is a sub-issue. Below the founder's page it is in one language, Portuguese or English. No whole files. Firstmate's launcher refuses a unit whose `###`
+headings are not these six, in this order.
 
 ```markdown
 ### A página do fundador
@@ -77,13 +77,13 @@ e as peças de `components/` que usa ([a screen](evidence.md#a-screen)).
 this group (server, route, migration, screen, commands), without repeating the skill>
 ```
 
-The body of each unit, a sub-issue titled `U<k> <nome>`:
+Each unit's body, a sub-issue titled `U<k> <nome>`:
 
 ```markdown
-Self-contained: a builder with no access to this conversation can execute it.
+Self-contained: a builder without this conversation can execute it.
 
-**Base e modelo.** Commit base; the builder's model and why (Sonnet; Opus for design across
-modules, concurrency or a subtle algorithm). Its grupo.
+**Base e modelo.** Commit base, the builder's model and why (Opus for design across modules,
+concurrency or a subtle algorithm, else Sonnet), its grupo.
 
 ### O que a pessoa vê
 
@@ -124,7 +124,7 @@ Another unit's sub-issue it needs, or "Nenhuma."
 
 ### O que fica de fora
 
-What the builder does not touch, and what stops it: points only a test reveals, and what to do.
+What the builder does not touch, and what stops it.
 ```
 
 ## What makes a cartão good
@@ -134,7 +134,9 @@ What the builder does not touch, and what stops it: points only a test reveals, 
   unit that adds a package lists the shared root files it changes (`package.json`,
   `pnpm-lock.yaml`, `biome.json`, `ci.yml`). A check the step needs is no unit
   ([delivery L20](../../../references/delivery.md)).
-- A contract is a signature to compare with the diff.
+- Each unit ends green on its own; past the budget of delivery L2, split.
+- A contract lands with its first implementer, and a migration that changes the catalog snapshot
+  lands with the unit that owns `database-grants.sql`.
 - A criterion about a provider's behaviour cites the installed provider's code.
 - The founder's page holds only his real decisions: a product choice, references diverging on what
   a person sees, a remendo row of his ([delivery L6](../../../references/delivery.md)), a
@@ -144,12 +146,12 @@ What the builder does not touch, and what stops it: points only a test reveals, 
 - Every row [code C75](../../../../docs/guides/code.md) asks is in the table, and every file the units
   change is explained by a row or a contract. A remendo row without its proof and its
   [boundaries](../../../../docs/reference/boundaries.md) entry goes back to the study.
-- Each invariant stated in prose has its criterion and named test.
+- Each invariant in prose has its criterion and test.
 - A fact used by two units has one owner unit and one criterion whose test crosses both.
 - The order of the work names guide rules by identifier, never restated; each criterion has a step.
 - Every write or command the step adds, its own or a library's, has its row in the failure table,
   and each cell names its criterion; a step with no write writes "nenhuma".
-- A silent failure mode has a criterion observing it through the API that exposes it.
+- A silent failure mode has a criterion observing it through its API.
 - The card takes every item of the open issues labelled `next-card`, or says on the founder's page
   why one waits. Whoever files an item for the next card applies the label.
 

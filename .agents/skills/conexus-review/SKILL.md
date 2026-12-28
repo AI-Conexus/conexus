@@ -17,26 +17,29 @@ instead of steps 2 to 9.
 
 1. Take [the brief](../../references/brief.md)'s first step. Read from `main`: `AGENTS.md`,
    [the vision](../../../VISION.md), the card, [code](../../../docs/guides/code.md) and its guides,
-   the skills the units name, and for code `typescript-best-practices`.
-2. **Your own design first.** From the criteria and your own search of the references, write how you
+   the skills the units name, for code `typescript-best-practices`, and for connectors
+   [`conexus-connector`](../conexus-connector/SKILL.md).
+2. **Your own design first.** From the criteria (with no card, the problem) and your own search of the references, write how you
    would build it and what you would delete, before reading the diff, the reference table or the
    pull request text. It is not revised.
-3. Read the whole diff.
+3. Read the whole diff, with the `knowledge/` pages its `code` crosses.
 
 **What was asked**
 
 4. Per criterion and founder-page line: missing, extra, or wrong. Run the changed path on base and
-   head with the same input, make it fail once, and try a counterexample to each criterion.
+   head with the same input, make it fail once, try a counterexample to each criterion, and run the refusal criteria on `teste.conexus.fun` or
+   a real database. A claim not run is "read".
 5. **A change a person sees is used** beside the approved capture: see
    [screen](references/screen.md).
-6. Run the new tests on the base: each fails for the reason its criterion names. Code special-cased
-   to pass a test is a Bloqueia.
+6. Run the new tests on the base: each fails for the reason its criterion names. A weakened test is a
+   finding; code special-cased to pass a test is a Bloqueia.
 
 **How well it is made**
 
 7. Walk the reference table and your design: a nativo row uses the named API, an embrulhado adds only
    its line, a remendo has its run ([code C75](../../../docs/guides/code.md)); a piece, stored field,
-   guard or file with no row or contract is a Bloqueia. A mechanism a library or our own code already
+   guard or file with no row or contract, or a built piece with no trace of its reference, is a
+   Bloqueia. A mechanism a library or our own code already
    does is the finding. The card names the owning module, the interface it gains and what `main.ts`
    gains: check each in the diff.
 8. Hand-mutate the key lines ([testing T27](../../../docs/guides/testing.md)); one no test kills is a

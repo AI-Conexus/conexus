@@ -21,7 +21,13 @@ Ten that no tool asks. Each yes is a finding (cite the number), judged by its co
 Sweep each finding's class across the whole diff. Also look for: module state that assumes one
 process (C63); a comment, tool description or skill that claims more than its mechanism and tests
 prove (C70); a column or field written and never read, or the reverse (D18); an outside call without
-a deadline (C57); a negative test removed without its protection (testing T10).
+a deadline (C57); a negative test removed without its protection (testing T10); a write in the
+diff, the step's or a library's, with no row in the card's failure table; an `if` for one value or a
+retry that hopes another part is ready.
+
+When the diff touches `apps/` or `packages/`, run `pnpm run cochange --base origin/main`: a linked
+file the diff leaves untouched is an Issue futura. A piece that uses Mastra is a finding unless the
+card or the study quotes Mastra's AI on it.
 
 ## Findings
 
@@ -47,6 +53,8 @@ O que foi pedido: <atendido | não>. Como foi feito: <bom | tem Bloqueia>.
 ## O que foi pedido
 <one line per criterion: met, missing, extra or wrong, with what was run or read>
 <new tests on the base: each fails for what reason, or the finding>
+
+### Screens
 <a change a person sees: each control clicked and each state seen; on a screen card's last pull
 request, each prototype and build capture pair by path, and what differs>
 

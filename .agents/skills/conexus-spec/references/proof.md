@@ -2,8 +2,8 @@
 
 Read only when the study finds a one-way door: the Builder's engine, where the product runs, who
 holds the session, data isolation, or a ready-made piece holding state or identity or running
-third-party code. Every other claim settles with the study rule's prototype
-([SKILL](../SKILL.md)); a one-way door adds the record below, so the pass rule is fixed before the
+third-party code. Every other claim settles with the smallest prototype
+([evidence](evidence.md)); a one-way door adds the record below, so the pass rule is fixed before the
 run.
 
 ## The four steps
