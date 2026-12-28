@@ -105,6 +105,8 @@ key. [`lib/cache.ts`](../../apps/web/src/lib/cache.ts) builds the one `QueryClie
 
 - After a write, every query is stale, unless the write's `meta` says `keepCache`.
 - A failed read is shown and not retried.
+- A paged list whose page token in the address is refused drops it and reads the first page
+  (`readOrFirstPage`).
 - A `SESSION_REQUIRED` answer on any call drops the cache and goes to `/login`, keeping the address
   to return to.
 

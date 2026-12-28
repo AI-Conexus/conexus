@@ -303,3 +303,25 @@ test('o agente das Consultas: a linha e o filtro dizem Consultas', async () => {
   await waitFor(() => expect(router.state.location.search).toEqual({ agent: 'EXPLORER' }))
   await waitFor(() => expect(asked.at(-1)).toBe('?agent=EXPLORER'))
 })
+
+test('um ?page= que o Hub não lê, escrito à mão, mostra a primeira página no lugar do erro', async () => {
+  const asked: string[] = []
+  readsHub({
+    as: 'owner',
+    asked,
+    reads: () => (asked.at(-1)?.includes('page=zzz') ? refusal('REQUEST_MALFORMED') : [read()]),
+    entries: (search) =>
+      search.includes('page=zzz')
+        ? refusal('REQUEST_MALFORMED')
+        : HttpResponse.json({ entries: [], next: { kind: 'END' } }),
+  })
+
+  const reads = openReads('?agent=ASSISTANT&page=zzz')
+  await onScreen(reads.router, { agent: 'ASSISTANT' })
+  await waitFor(() => expect(rowTexts()).toHaveLength(1))
+  reads.unmount()
+
+  const admin = openReads('?tab=admin&page=zzz')
+  await onScreen(admin.router, { tab: 'admin' })
+  expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+})

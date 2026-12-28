@@ -176,7 +176,7 @@ test('um transporte que falha vira HubFailure sem desfecho conhecido, com a caus
 
   const error = await failureFrom(hub.call(listCompanies, { query: {} }))
 
-  assert.equal(error.code, 'INTERNAL_UNEXPECTED')
+  assert.equal(error.code, 'HUB_UNREACHABLE')
   assert.equal(error.outcomeUnknown, true)
   assert.equal(error.cause, cause)
 })

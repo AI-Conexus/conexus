@@ -28,6 +28,15 @@ export const FAILURES = {
     action: 'O erro foi registrado. Avise quem cuida do Conexus.',
     actionKind: 'NONE',
   },
+  // Never sent by the Hub: the client says it when no answer arrives at all.
+  HUB_UNREACHABLE: {
+    category: 'SYSTEM',
+    settles: false,
+    status: 503,
+    phrase: 'Não deu para falar com o Conexus.',
+    action: 'Confira a sua conexão e tente de novo.',
+    actionKind: 'RETRY',
+  },
   NOT_FOUND: {
     category: 'USER',
     settles: true,
