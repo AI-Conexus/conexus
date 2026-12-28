@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { after, mock, test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
 import { CompanyId, LabComparisonId, LabDraft, PersonId } from '@conexus/contracts'
+import { Dataset } from '@mastra/core/datasets'
 import { createTestDatabase, silent } from '../../../../testing/test-database.ts'
 import {
   createComparisons,
@@ -209,6 +211,12 @@ test('a finished comparison takes one decision, the first stays, and a follow ke
   release.resolve()
   assert.equal((await ended(on, on.comparisons, id)).state, 'finished')
 
+  // A slow write, so the second decision is made while the first is not yet stored.
+  const write = Dataset.prototype.updateExperiment
+  t.mock.method(Dataset.prototype, 'updateExperiment', async function (this: Dataset, input) {
+    await delay(500)
+    return write.call(this, input)
+  })
   const [first, second] = await Promise.allSettled([on.decide(id, FOLLOW), on.decide(id, DISCARD)])
   assert.equal(first.status, 'fulfilled')
   assert.equal(second.status === 'rejected' && second.reason.code, 'LAB_ALREADY_DECIDED')
