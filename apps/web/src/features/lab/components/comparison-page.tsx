@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { comparisonQuery } from '../api/queries.ts'
 import { useGrow, useRise } from '../motion.ts'
-import { leftOutOf, sentenceOfComparison } from '../utils/sentence.ts'
+import { leftOutOf, sentenceOfComparison, supportLineOfComparison } from '../utils/sentence.ts'
 
 /** How many of the answers came, of all the comparison asks. */
 function Progress({ answered, total }: { answered: number; total: number }) {
@@ -57,9 +57,7 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
             <Progress answered={comparison.answered} total={comparison.total} />
           )}
           {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
-            <p className="text-text-2">
-              {t('common:states.supportCode', { code: String(comparisonId) })}
-            </p>
+            <p className="text-text-2">{supportLineOfComparison(comparisonId)}</p>
           )}
           {running && <p className="text-text-2">{t('mayLeave')}</p>}
         </div>
