@@ -45,3 +45,10 @@ On 2026-12-27 the founder answered "Aprovo juntar docs e knowledge" and "Aprovo 
 night of 2026-12-28 asked: "Trocar os nomes antigos". `knowledge/` is `docs/explanation/`,
 `docs/guides/` is `docs/rules/`, the two delivery files are one and file names are English
 (issue #2559). Rule identifiers are unchanged.
+
+## Method change: a server folder is a module
+
+On 2026-12-27 the founder answered "Aprovo glossario e tabelas com hub saindo" and "Aprovo ordem",
+and for the night of 2026-12-28 asked: "Trocar os nomes antigos". The rules and the retro skill say
+"module" for a server folder that owns one product theme (issue #2562). Rule identifiers are
+unchanged.
