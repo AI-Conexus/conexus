@@ -1,6 +1,15 @@
 import { z } from 'zod'
 import { ModelId } from '../conversations/conversations.ts'
+import { Provider } from '../model-accounts/model-accounts.ts'
 import { ItemIdSchema } from './item.ts'
+
+/** The version under comparison today, and the models a draft may take: those of the company's own accounts. */
+export const LabCurrent = z.object({
+  model: ModelId,
+  instructions: z.string().min(1),
+  providers: z.array(Provider),
+})
+export type LabCurrent = z.infer<typeof LabCurrent>
 
 /** The new version under test: the current agent with its instructions, its model, or both, replaced. */
 export const LabDraft = z

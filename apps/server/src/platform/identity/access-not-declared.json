@@ -43,6 +43,7 @@
   "getHealth",
   "getInvitation",
   "getLabComparison",
+  "getLabCurrent",
   "getLakeTable",
   "getLakeTablesOfConnection",
   "getMovedLakeTable",

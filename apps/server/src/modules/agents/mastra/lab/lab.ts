@@ -1,5 +1,10 @@
 import type { PersonId } from '@conexus/contracts'
-import { estimateLabComparison, getLabComparison, startLabComparison } from '@conexus/contracts'
+import {
+  estimateLabComparison,
+  getLabComparison,
+  getLabCurrent,
+  startLabComparison,
+} from '@conexus/contracts'
 import { Mastra } from '@mastra/core/mastra'
 import { MastraCompositeStore } from '@mastra/core/storage'
 import { ObservabilityStoragePostgresVNext, PostgresStore } from '@mastra/pg'
@@ -11,10 +16,11 @@ import type { FailureLog } from '../../../../infra/failure.ts'
 import { Failure, logFailure } from '../../../../infra/failure.ts'
 import { answer, serve } from '../../../../infra/http/http.ts'
 import type { IdentityPorts } from '../../../../platform/identity/index.ts'
+import { companyChoices } from '../../model-accounts/index.ts'
 import { HubLogger } from '../logger.ts'
 import { mountMastra } from '../mount.ts'
 import { observabilityOf } from '../observability.ts'
-import { labModels } from './agent.ts'
+import { LAB_INSTRUCTIONS, LAB_MODEL, labModels } from './agent.ts'
 import { createComparisons } from './comparisons.ts'
 import type { CompanyDataOf } from './lake-port.ts'
 import type { LabJudgeRecord } from './questions.ts'
@@ -98,6 +104,13 @@ export function createLab(deps: Deps) {
     judgeRecord: deps.labJudgeRecord ?? labJudgeRecord,
   })
   function operations(api: FastifyInstance): void {
+    serve(api, getLabCurrent, async ({ person }) => {
+      await admit(deps, person.id)
+      const who = deps.config.lab
+      if (!who) throw new Failure('LAB_NOT_CONFIGURED')
+      const providers = await companyChoices(deps, who)
+      return answer({ model: LAB_MODEL, instructions: LAB_INSTRUCTIONS, providers })
+    })
     serve(api, estimateLabComparison, async ({ person, body }) => {
       await admit(deps, person.id)
       return answer(await comparisons.estimate(body))
