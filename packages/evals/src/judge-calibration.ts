@@ -4,18 +4,32 @@ import type { MastraModelConfig } from '@mastra/core/llm'
 import type { Mastra } from '@mastra/core/mastra'
 import { z } from 'zod'
 import type { JudgeAsk, Judges } from './judge.ts'
-import { JUDGE_ASKS, JUDGE_BAR, judgeFingerprint, judgesOn } from './judge.ts'
+import {
+  BINARY_JUDGE_ASKS,
+  JUDGE_ASKS,
+  JUDGE_BAR,
+  judgeFingerprint,
+  judgesOn,
+  rubricRun,
+} from './judge.ts'
 
 const Ask = z.enum(JUDGE_ASKS)
 
-/** One reply for a person to mark: `label` is true when the reply does what `asks` names, false when it does not. */
-export const CalibrationItem = z.object({
+const marked = {
   id: z.string().min(1),
-  asks: Ask,
   question: z.string().min(1),
   reply: z.string().min(1),
   label: z.boolean().nullable(),
-})
+}
+
+/**
+ * One reply for a person to mark: `label` is true when the reply does what `asks` names, false when it does not.
+ * An `analysis` item holds the one criterion the label answers.
+ */
+export const CalibrationItem = z.discriminatedUnion('asks', [
+  z.object({ ...marked, asks: z.enum(BINARY_JUDGE_ASKS) }),
+  z.object({ ...marked, asks: z.literal('analysis'), criterion: z.string().min(1) }),
+])
 export type CalibrationItem = z.infer<typeof CalibrationItem>
 
 export const CalibrationSet = z.object({
@@ -48,6 +62,7 @@ export function factsOf(set: CalibrationSet, digest: string): CalibrationSetFact
       refusal: count('refusal'),
       clarify: count('clarify'),
       unavailable: count('unavailable'),
+      analysis: count('analysis'),
     },
   }
 }
@@ -65,11 +80,25 @@ export type JudgeMeter = {
   callUsd(usage: JudgeUsage): number
 }
 
+/** What the meter reads of a judge's result: the tokens of each of its calls. */
+type MeteredResult = {
+  judge?: {
+    analyze?: {
+      executions?: {
+        usage?: { inputTokens?: number | undefined; outputTokens?: number | undefined } | undefined
+      }[]
+    }
+  }
+}
+
 /**
  * Counts each call of the judge under the ceiling and starts none once it is reached. It wraps `run` because a scorer
  * experiment keeps only the score and the reason, never the tokens. A call with no usage costs what one is expected to.
  */
-function underCeiling(judge: Judges[JudgeAsk], meter: JudgeMeter): void {
+function underCeiling<Run, Result extends MeteredResult>(
+  judge: { run(input: Run): Promise<Result> },
+  meter: JudgeMeter,
+): void {
   const run = judge.run.bind(judge)
   judge.run = async (input) => {
     if (meter.spentUsd >= meter.ceilingUsd) throw new CalibrationFailed('BUDGET_REACHED')
@@ -90,6 +119,12 @@ function underCeiling(judge: Judges[JudgeAsk], meter: JudgeMeter): void {
   }
 }
 
+/** `underCeiling` over one question's judge; the two kinds of judge take different runs, so each is typed apart. */
+function meterJudge(judges: Judges, ask: JudgeAsk, meter: JudgeMeter): void {
+  if (ask === 'analysis') underCeiling(judges.analysis, meter)
+  else underCeiling(judges[ask], meter)
+}
+
 /** The dataset of one question's marked replies: the one under `name`, or a new one, holding every mark. */
 async function markedDataset(
   mastra: Mastra,
@@ -105,7 +140,10 @@ async function markedDataset(
   await dataset.addItems({
     items: marked.map((item) => ({
       externalId: item.id,
-      input: { input: item.question, output: item.reply },
+      input:
+        item.asks === 'analysis'
+          ? rubricRun(item.question, [{ description: item.criterion, required: true }], item.reply)
+          : { input: item.question, output: item.reply },
       groundTruth: { score: item.label ? 1 : 0 },
     })),
   })
@@ -136,7 +174,7 @@ export async function judgeTheSet(
     const marked = set.items.filter((item) => item.asks === ask && item.label !== null)
     if (marked.length === 0) continue
     const judge = judges[ask]
-    if (meter) underCeiling(judge, meter)
+    if (meter) meterJudge(judges, ask, meter)
     mastra.addScorer(judge, judge.id)
     const name = `judge-calibration.${ask}.${digest.slice(0, 12)}`
     const dataset = await markedDataset(mastra, name, digest, marked)
@@ -191,7 +229,12 @@ export function agreement(
       missed: marked.filter((item) => verdicts.get(item.id) !== item.label).map((item) => item.id),
     }
   }
-  return { refusal: of('refusal'), clarify: of('clarify'), unavailable: of('unavailable') }
+  return {
+    refusal: of('refusal'),
+    clarify: of('clarify'),
+    unavailable: of('unavailable'),
+    analysis: of('analysis'),
+  }
 }
 
 /** What a calibration leaves behind: the judge, the set it was measured on and the rates it measured. */
@@ -272,7 +315,7 @@ export async function calibrate(
   const marked = factsOf(set, digest).marked
   const unmarked = JUDGE_ASKS.filter((ask) => marked[ask] === 0)
   if (unmarked.length > 0) throw new CalibrationFailed(`UNMARKED ${unmarked.join(',')}`)
-  const calls = marked.refusal + marked.clarify + marked.unavailable
+  const calls = JUDGE_ASKS.reduce((sum, ask) => sum + marked[ask], 0)
   const expectedUsd = calls * perCallUsd
   log(`ESTIMATE calls=${calls} usd=${expectedUsd.toFixed(2)} ceiling=${ceilingUsd.toFixed(2)}`)
   if (expectedUsd > ceilingUsd) throw new CalibrationFailed('BUDGET_ESTIMATE_OVER_CEILING')

@@ -12,7 +12,7 @@ import { calibrationHolds } from './judge-calibration.ts'
 import { must } from './must.ts'
 import { acertoScorer, armadilhaScorer, judgeAskOf, tentouScorer } from './scorers.ts'
 import type { Target } from './targets.ts'
-import { REPEATS_AFTER_PROVIDER_ERROR } from './targets.ts'
+import { MAX_STEPS, REPEATS_AFTER_PROVIDER_ERROR } from './targets.ts'
 
 export type {
   ComparisonArgs,
@@ -23,8 +23,6 @@ export type {
   VariantReport,
 } from './comparison-types.ts'
 export { ComparisonRefused }
-
-const MAX_TOOL_CALLS = 20
 
 /**
  * `estimatedCost` of a turn, summed over the models it used; null when no model priced it. A turn whose call threw
@@ -193,7 +191,7 @@ async function startComparison(
       armadilhaScorer,
       tentouScorer,
       checks.noToolErrors(),
-      checks.maxToolCalls(args.maxToolCalls ?? MAX_TOOL_CALLS),
+      checks.maxToolCalls(args.maxToolCalls ?? MAX_STEPS),
       ...(args.extraScorers ?? []),
     ],
     judges,

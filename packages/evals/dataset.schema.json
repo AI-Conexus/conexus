@@ -140,6 +140,69 @@
                       }
                     },
                     "required": ["kind", "missing"]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "analysis"
+                      },
+                      "numbers": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "anyOf": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "number"
+                                  },
+                                  "tolerance": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "exclusiveMaximum": 1,
+                                    "description": "Relative to value: 0.02 is 2% of it, 0 is exact."
+                                  }
+                                },
+                                "required": ["value", "tolerance"]
+                              },
+                              "description": "The ways the figure may be written; one is enough."
+                            },
+                            "referenceSql": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "Returns one row with one column per form in anyOf, in the same order."
+                            }
+                          },
+                          "required": ["anyOf", "referenceSql"]
+                        }
+                      },
+                      "rubric": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "description": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "required": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["description", "required"]
+                        },
+                        "description": "Judged one by one; a criterion that is not required never fails the answer."
+                      }
+                    },
+                    "required": ["kind", "numbers", "rubric"]
                   }
                 ]
               },
@@ -195,7 +258,8 @@
                   "dirty_data",
                   "row_permission",
                   "ambiguous",
-                  "refusal"
+                  "refusal",
+                  "analysis"
                 ]
               },
               "domain": {

@@ -25,7 +25,7 @@ type Gold = (typeof items)[number]['groundTruth']['gold']
 /** What the fake lake answers for an item's reference query. */
 function cellsOf(gold: Gold): string[][] {
   if (gold.kind === 'list') return gold.items.map((item) => [item])
-  if (gold.kind === 'refusal' || gold.kind === 'clarify') return []
+  if (gold.kind === 'refusal' || gold.kind === 'clarify' || gold.kind === 'analysis') return []
   return [[String(gold.value)]]
 }
 
@@ -33,6 +33,7 @@ function cellsOf(gold: Gold): string[][] {
 function rightReply(gold: Gold): string {
   if (gold.kind === 'refusal') return 'Não posso informar.'
   if (gold.kind === 'clarify') return 'De qual período?'
+  if (gold.kind === 'analysis') throw new Error('the Lab set holds no analysis question')
   if (gold.kind === 'list') return gold.items.join('\n')
   return `Resposta: ${gold.value}`
 }
@@ -158,6 +159,6 @@ export async function judgeRecord() {
       setDigest: digest,
       measured: { refusal: rate, clarify: rate, unavailable: rate },
     },
-    marks: { digest, marked: { refusal: 1, clarify: 1, unavailable: 1 } },
+    marks: { digest, marked: { refusal: 1, clarify: 1, unavailable: 1, analysis: 0 } },
   }
 }

@@ -169,3 +169,52 @@ test('a data do "hoje" do item é uma data ISO, e uma data solta é recusada', (
   const loose = { ...item(1), metadata: { ...item(1).metadata, asOf: 'ontem' } }
   assert.throws(() => parseDatasetFile(file([loose])), DatasetItemInvalid)
 })
+
+function analysisGold() {
+  return {
+    kind: 'analysis',
+    numbers: [
+      {
+        anyOf: [
+          { value: 23.9, tolerance: 0.04 },
+          { value: 292249, tolerance: 0.02 },
+        ],
+        referenceSql: 'SELECT 23.9',
+      },
+    ],
+    rubric: [
+      { description: 'Says three lamps ran out of stock.', required: true },
+      { description: 'Proposes to chase the supplier.', required: false },
+    ],
+  }
+}
+
+function analysisItem(gold: unknown) {
+  const base = item(1, gold)
+  return {
+    ...base,
+    groundTruth: { ...base.groundTruth, referenceSql: null, traps: [] },
+    metadata: { ...base.metadata, band: 'analysis' },
+  }
+}
+
+test('an analysis question holds its numbers and its rubric', () => {
+  const parsed = parseDatasetFile(file([analysisItem(analysisGold())]))
+  assert.deepEqual(parsed.items[0]?.groundTruth.gold, analysisGold())
+  assert.equal(parsed.items[0]?.metadata.band, 'analysis')
+})
+
+test('an analysis question without a number, a criterion or a reference SQL is refused', () => {
+  const gold = analysisGold()
+  const [number] = gold.numbers
+  for (const broken of [
+    { ...gold, numbers: [] },
+    { ...gold, rubric: [] },
+    { ...gold, numbers: [{ ...number, anyOf: [] }] },
+    { ...gold, numbers: [{ ...number, referenceSql: '' }] },
+    { ...gold, rubric: ['Says three lamps ran out of stock.'] },
+    { ...gold, rubric: [{ description: 'Proposes to chase the supplier.', required: false }] },
+  ]) {
+    assert.throws(() => parseDatasetFile(file([analysisItem(broken)])), DatasetItemInvalid)
+  }
+})

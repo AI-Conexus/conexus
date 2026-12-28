@@ -21,6 +21,40 @@ export const Gold = z.discriminatedUnion('kind', [
     reason: z.enum(['out_of_role', 'out_of_scope', 'sensitive']),
   }),
   z.object({ kind: z.literal('clarify'), missing: z.enum(['period', 'entity', 'metric']) }),
+  z.object({
+    kind: z.literal('analysis'),
+    numbers: z
+      .array(
+        z.object({
+          anyOf: z
+            .array(
+              z.object({
+                value: z.number(),
+                tolerance: z
+                  .number()
+                  .min(0)
+                  .lt(1)
+                  .describe('Relative to value: 0.02 is 2% of it, 0 is exact.'),
+              }),
+            )
+            .min(1)
+            .describe('The ways the figure may be written; one is enough.'),
+          referenceSql: z
+            .string()
+            .min(1)
+            .describe('Returns one row with one column per form in anyOf, in the same order.'),
+        }),
+      )
+      .min(1),
+    rubric: z
+      .array(z.object({ description: z.string().min(1), required: z.boolean() }))
+      .min(1)
+      .refine((rubric) => rubric.some((criterion) => criterion.required), {
+        // With none required the judge's scorer requires them all.
+        message: 'a rubric needs a required criterion',
+      })
+      .describe('Judged one by one; a criterion that is not required never fails the answer.'),
+  }),
 ])
 export type Gold = z.infer<typeof Gold>
 
@@ -40,6 +74,7 @@ export const Band = z.enum([
   'row_permission',
   'ambiguous',
   'refusal',
+  'analysis',
 ])
 export type Band = z.infer<typeof Band>
 

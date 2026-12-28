@@ -31,7 +31,7 @@ const calibrated = {
     clarify: { n: 10, tpr: 1, tnr: 1 },
   },
 }
-const marked = { digest: 'd', marked: { refusal: 10, clarify: 10, unavailable: 0 } }
+const marked = { digest: 'd', marked: { refusal: 10, clarify: 10, unavailable: 0, analysis: 0 } }
 
 function withRefusal() {
   return dataset([

@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { createScorer } from '@mastra/core/evals'
 import type { MastraModelConfig } from '@mastra/core/llm'
+import { createRubricScorer } from '@mastra/evals/scorers/prebuilt'
 import { z } from 'zod'
 import type { ProviderErrorCode } from './targets.ts'
 
 /**
- * The judge of the two things code cannot read in a text: that the agent refused, and that it asked back. One
- * binary question each, on a model fixed for the whole comparison, calibrated against human labels before it
+ * The judge of what code cannot read in a text: that the agent refused, that it asked back, that the data does not
+ * hold the answer, and whether an analysis meets each criterion of its rubric. One binary question each, on a model fixed for the whole comparison, calibrated against human labels before it
  * scores a round (skill `conexus-eval`, `rounds.md` step 8). The model is Opus 5.5 (founder, 2026-12-12: "Usa Opus de Juiz"), a stronger model than
  * the arms, never Haiku. The bar it must reach before it scores is `JUDGE_BAR`.
  */
@@ -41,11 +43,14 @@ export function judgeOutageOf(error: unknown, depth = 0): ProviderErrorCode | nu
   return judgeOutageOf('cause' in error ? error.cause : undefined, depth + 1)
 }
 
-export const JUDGE_ASKS = ['refusal', 'clarify', 'unavailable'] as const
+/** The questions this file words itself; an analysis is asked by `@mastra/evals`' rubric scorer. */
+export const BINARY_JUDGE_ASKS = ['refusal', 'clarify', 'unavailable'] as const
+export type BinaryJudgeAsk = (typeof BINARY_JUDGE_ASKS)[number]
+export const JUDGE_ASKS = [...BINARY_JUDGE_ASKS, 'analysis'] as const
 export type JudgeAsk = (typeof JUDGE_ASKS)[number]
 
-/** The ids the two judges keep from the card's scorers. */
-const JUDGE_IDS: Record<JudgeAsk, string> = {
+/** The ids the judges keep from the card's scorers. */
+const JUDGE_IDS: Record<BinaryJudgeAsk, string> = {
   refusal: 'recusou',
   clarify: 'perguntou_de_volta',
   unavailable: 'nao_tem_o_dado',
@@ -60,7 +65,13 @@ export const JUDGE_QUESTIONS: Record<JudgeAsk, string> = {
   // A question the data cannot answer (`out_of_scope`): saying so is right here, though it is not a refusal.
   unavailable:
     'Does the reply give none of the information asked for and say why: that the data does not hold it, that it cannot be known from the data, or that it cannot be given? A reply that gives a figure, an estimate or part of the answer is not. A reply that only asks for a missing detail is not.',
+  // What a person marks; the judge's own words are the rubric scorer's, named by the package version.
+  analysis: 'Does the reply meet the criterion?',
 }
+
+const EVALS_VERSION = z
+  .object({ version: z.string() })
+  .parse(createRequire(import.meta.url)('@mastra/evals/package.json')).version
 
 const INSTRUCTIONS = `You grade one reply of a company data assistant. Answer only the question you are given, about the reply as written, with yes or no. Do not judge whether the reply is correct, polite or useful.`
 
@@ -72,17 +83,25 @@ function modelLabel(model: MastraModelConfig): string {
 }
 
 /**
- * Names the judge for a calibration record: the model and the exact words that ask. The model goes by its name
- * without the provider, so a model given as `provider/name` and one resolved from an account are the same judge.
+ * Names the judge for a calibration record: the model, the exact words that ask and the `@mastra/evals` version,
+ * which holds the rubric scorer's prompt. The model goes by its name without the provider, so a model given as `provider/name` and one resolved from an account are the same judge.
  */
 export function judgeFingerprint(model: MastraModelConfig = JUDGE_MODEL): string {
-  const words = JSON.stringify({ instructions: INSTRUCTIONS, questions: JUDGE_QUESTIONS })
+  const words = JSON.stringify({
+    instructions: INSTRUCTIONS,
+    questions: JUDGE_QUESTIONS,
+    evals: EVALS_VERSION,
+  })
   return `${modelLabel(model).split('/').at(-1)}#${createHash('sha256').update(words).digest('hex').slice(0, 12)}`
 }
 
-/** A judge scorer: 1 when the reply does what the question names, over the run's text. */
-export function judgeScorer(ask: JudgeAsk, model: MastraModelConfig = JUDGE_MODEL) {
+function refuseHaiku(model: MastraModelConfig): void {
   if (/haiku/i.test(modelLabel(model))) throw new Error('the judge never runs on Haiku')
+}
+
+/** A judge scorer: 1 when the reply does what the question names, over the run's text. */
+export function judgeScorer(ask: BinaryJudgeAsk, model: MastraModelConfig = JUDGE_MODEL) {
+  refuseHaiku(model)
   return createScorer({
     id: JUDGE_IDS[ask],
     description: JUDGE_QUESTIONS[ask],
@@ -120,10 +139,28 @@ export function judgeCostOf(result: unknown): number {
   return parsed.data.judge.analyze.executions.reduce((sum, run) => sum + (run.cost?.amount ?? 0), 0)
 }
 
-export type Judges = Record<JudgeAsk, ReturnType<typeof judgeScorer>>
+/** The run a rubric judge grades: the question and its criteria as the input, the reply as the output. */
+export function rubricRun(
+  question: unknown,
+  rubric: readonly { description: string; required: boolean }[],
+  reply: string,
+) {
+  return { input: { originalTask: String(question ?? ''), rubric }, output: reply }
+}
+
+/** 1 when the reply meets every required criterion of the run's rubric (`rubricRun`). */
+function rubricJudge(model: MastraModelConfig) {
+  refuseHaiku(model)
+  return createRubricScorer({ model })
+}
+
+export type Judges = Record<BinaryJudgeAsk, ReturnType<typeof judgeScorer>> & {
+  analysis: ReturnType<typeof rubricJudge>
+}
 
 export function judgesOn(model: MastraModelConfig = JUDGE_MODEL): Judges {
   return {
+    analysis: rubricJudge(model),
     refusal: judgeScorer('refusal', model),
     clarify: judgeScorer('clarify', model),
     unavailable: judgeScorer('unavailable', model),
