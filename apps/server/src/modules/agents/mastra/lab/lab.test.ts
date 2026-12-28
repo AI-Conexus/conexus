@@ -252,15 +252,23 @@ test("after one turn the Lab's store answers its trace and a price", async (t) =
 })
 
 test("nobody but the operator calls the Lab's operations", async (t) => {
-  const { hub, set } = await seeded(t)
+  const { hub, operator, set } = await seeded(t)
   const owner = await personOn(hub, { name: 'Davi Souza', email: 'davi@example.test' })
   await plantCompany(hub.test, owner.id)
+  // A comparison that exists, so the read's 404 is the guard's and not the id's.
+  const planted = '0b6c1a52-7c1f-4a7e-9a55-000000000001'
+  const dataset = await createLabMastra(hub.test.mastraPool, silent).datasets.get({ id: set.id })
+  await dataset.createExperiment({ id: `${planted}.current`, grouping: { comparisonId: planted } })
   for (const operation of operations(set.id)) {
     const nobody = await send(hub, operation)
     assert.deepEqual([nobody.statusCode, problem(nobody).code], [401, 'SESSION_REQUIRED'])
     const refused = await send(hub, operation, owner)
     assert.deepEqual([refused.statusCode, problem(refused).code], [404, 'NOT_FOUND'])
   }
+  const [, , reading] = operations(set.id)
+  const answered = await send(hub, reading, operator)
+  assert.equal(answered.statusCode, 200, answered.body)
+  assert.equal(Object(answered.json()).why, 'interrupted')
 })
 
 test('with no company configured the operator is told so, and no input can name one', async (t) => {
