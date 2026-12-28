@@ -72,13 +72,24 @@ test('a refused renewal asks to connect again', async (t) => {
   assert.deepEqual(await rows(on), [{ state: 'NEEDS_REAUTH', revision: 0, refresh_until: null }])
 })
 
-test('a key past its life asks to connect again, in the provider words', async (t) => {
+async function pastItsLife(t: TestContext) {
   const on = await cofreOn(t)
   const id = String((await linkCofre(on)).connection.id)
   await sealedAt(on, id, { renewAt: Date.now() - DAY_MS, expiresAt: Date.now() - 1 })
-  // Whatever the provider answers to a dead key, the Hub cannot renew it.
-  on.fake.switches.renew = 'refused'
+  return { on, id }
+}
+
+test('a key past its life asks to connect again, however the provider words it', async (t) => {
+  const { on, id } = await pastItsLife(t)
+  on.fake.switches.renew = 'object-error'
   const answered = await tested(on, id)
-  assert.deepEqual([answered.result, answered.native.code], ['AUTH_REFUSED', 'invalid_grant'])
+  assert.deepEqual([answered.result, answered.native.status], ['AUTH_REFUSED', 400])
   assert.equal(answered.connection.state, 'NEEDS_REAUTH')
+})
+
+test('a provider out of reach says nothing about a key past its life', async (t) => {
+  const { on, id } = await pastItsLife(t)
+  on.fake.switches.renew = 'down'
+  assert.equal((await tested(on, id)).result, 'UNREACHABLE')
+  assert.deepEqual(await rows(on), [{ state: 'NEW', revision: 0, refresh_until: null }])
 })

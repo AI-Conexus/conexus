@@ -1,7 +1,7 @@
 import type { TestContext } from 'node:test'
 import { CONNECTORS } from '@conexus/connectors'
 import { cofre, cofreFake } from '@conexus/connectors/testing'
-import { ConnectionId, REDIRECT_PATH } from '@conexus/contracts'
+import { CompanyId, ConnectionId, REDIRECT_PATH } from '@conexus/contracts'
 import { TEST_ORIGIN } from '../../testing/test-database.ts'
 import { isOAuth } from './apps.ts'
 import { completeOf, consentAt, oauthOn, startOf } from './test-connections.ts'
@@ -32,7 +32,11 @@ export async function sealedAt(
 ) {
   if (!isOAuth(cofre)) throw new Error('cofre is OAuth')
   const access = on.fake.keys().long.at(-1) ?? ''
-  const row = { id: ConnectionId.parse(id), companyId: on.companyId, connector: cofre }
+  const row = {
+    id: ConnectionId.parse(id),
+    companyId: CompanyId.parse(on.companyId),
+    connector: cofre,
+  }
   const sealed = sealTokens(on.hub.config, row, { access, ...times })
   await on.hub.test.asOwner(
     'update connectors.connection set sealed = $1, key_id = $2 where id = $3',

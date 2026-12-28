@@ -9,7 +9,7 @@ export const KEY_LIFE_SECONDS = 60 * 24 * 60 * 60
 export type CofreFake = OAuthFake &
   Readonly<{
     /** What a test flips on the two key calls: answer them, answer 503, or refuse the key. */
-    switches: { exchange: 'pass' | 'refused'; renew: 'pass' | 'down' | 'refused' }
+    switches: { exchange: 'pass' | 'refused'; renew: 'pass' | 'down' | 'refused' | 'object-error' }
     /** The keys that read, newest last, and how many renewals were asked. */
     keys(): Readonly<{ short: readonly string[]; long: readonly string[]; renewals: number }>
   }>
@@ -53,6 +53,8 @@ export function cofreFake(a: Readonly<{ redirectUri: string }>): CofreFake {
   function renewed(url: URL): Response {
     renewals += 1
     if (switches.renew === 'down') return answer({}, 503)
+    // Meta's shape: `error` is an object, which the login's lists of strings do not name.
+    if (switches.renew === 'object-error') return answer({ error: { code: 190 } }, 400)
     return switches.renew === 'pass' ? keyCall(url, long) : refused()
   }
   async function token(request: Request): Promise<Response> {
