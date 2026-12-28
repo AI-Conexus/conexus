@@ -1,5 +1,5 @@
 import type { LabComparison, LabPair, LabScore } from '@conexus/contracts'
-import { getLabComparison } from '@conexus/contracts'
+import { getLabComparison, ItemIdSchema } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -18,7 +18,7 @@ const server = hubServer()
 
 const FIRST = '11111111-1111-4111-8111-111111111111'
 const SECOND = '22222222-2222-4222-8222-222222222222'
-const ITEM = 'g1.purchasing.purchasing_without_period.0001'
+const ITEM = ItemIdSchema.parse('g1.purchasing.purchasing_without_period.0001')
 
 function open(path: string) {
   const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
@@ -93,7 +93,7 @@ test('sem rodada: "Nenhuma comparação ainda."', async () => {
   open('/operations/lab')
   const page = await sheet()
   expect(await page.findByText('Nenhuma comparação ainda.')).toBeTruthy()
-  expect(await page.findByRole('heading', { name: 'Perguntas de teste' })).toBeTruthy()
+  expect(await page.findByRole('heading', { name: 'Perguntas do Lab' })).toBeTruthy()
   expect(page.getByText('40 perguntas com gabarito')).toBeTruthy()
 })
 

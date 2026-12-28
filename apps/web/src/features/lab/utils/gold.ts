@@ -31,6 +31,8 @@ export function goldText(gold: Gold): string {
       return i18n.t(`lab:gold.clarify.${gold.missing}`)
     case 'refusal':
       return i18n.t(gold.reason === 'out_of_scope' ? 'lab:gold.unknown' : 'lab:gold.refuse')
+    case 'analysis':
+      return i18n.t('lab:gold.analysis')
     default:
       return gold satisfies never
   }

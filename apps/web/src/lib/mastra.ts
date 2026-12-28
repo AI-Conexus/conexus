@@ -17,6 +17,9 @@ function lab(signal: AbortSignal) {
 }
 
 /** One read of the Lab's Mastra, answered or failed as a read of the Hub is. */
+/** The client `readLabMastra` hands to a read. */
+export type LabMastra = MastraClient
+
 export async function readLabMastra<T>(
   signal: AbortSignal,
   read: (client: MastraClient) => Promise<T>,

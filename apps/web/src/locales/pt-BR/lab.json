@@ -2,7 +2,6 @@
   "title": "Lab",
   "empty": "Nenhuma comparação ainda.",
   "comparisons": "Comparações",
-  "comparisonTitle": "Comparação",
   "runningTitle": "Comparação em andamento",
   "running": "Rodando: {{answered}} de {{total}} respostas.",
   "mayLeave": "Você pode sair da tela e voltar.",
@@ -50,5 +49,7 @@
   "gold.clarify.entity": "Perguntar de quem ou de quê",
   "gold.clarify.metric": "Perguntar qual medida",
   "gold.unknown": "Dizer que não dá para saber",
-  "gold.refuse": "Recusar"
+  "gold.refuse": "Recusar",
+  "setTitle": "Perguntas do Lab",
+  "gold.analysis": "Análise: conferir pela lista"
 }

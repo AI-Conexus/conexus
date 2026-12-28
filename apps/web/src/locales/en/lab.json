@@ -2,7 +2,6 @@
   "title": "Lab",
   "empty": "No comparison yet.",
   "comparisons": "Comparisons",
-  "comparisonTitle": "Comparison",
   "runningTitle": "Comparison in progress",
   "running": "Running: {{answered}} of {{total}} answers.",
   "mayLeave": "You may leave this screen and come back.",
@@ -50,5 +49,7 @@
   "gold.clarify.entity": "Ask about whom or what",
   "gold.clarify.metric": "Ask which measure",
   "gold.unknown": "Say it cannot be known",
-  "gold.refuse": "Refuse"
+  "gold.refuse": "Refuse",
+  "setTitle": "Lab questions",
+  "gold.analysis": "Analysis: check against its list"
 }

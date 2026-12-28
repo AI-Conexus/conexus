@@ -28,15 +28,15 @@ function Bar({ name, value, max, shown, strong }: BarProps) {
   const grow = useGrow(max === 0 ? 0 : value / max)
   const counted = useCount(value)
   return (
-    <div className="grid grid-cols-[4rem_1fr_5rem] items-center gap-sm text-fact">
-      <span className="truncate text-text-2">{name}</span>
-      <span className="h-2.5 overflow-hidden rounded-pill bg-surface-4">
+    <div className="flex items-center gap-sm text-fact">
+      <span className="w-16 flex-none truncate text-text-2">{name}</span>
+      <span className="h-2.5 flex-1 overflow-hidden rounded-pill bg-surface-4">
         <motion.span
           {...grow}
           className={cn('block h-full origin-left', strong ? 'bg-text' : 'bg-line-strong')}
         />
       </span>
-      <span className="text-right tabular-nums">{shown(counted)}</span>
+      <span className="w-20 flex-none text-right tabular-nums">{shown(counted)}</span>
     </div>
   )
 }

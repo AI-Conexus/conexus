@@ -1,8 +1,8 @@
 import { Gold, getLabComparison, ItemIdSchema, LabComparisonId, LabDraft } from '@conexus/contracts'
-import type { MastraClient } from '@mastra/client-js'
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { hubQuery } from '../../../lib/hub.ts'
+import type { LabMastra } from '../../../lib/mastra.ts'
 import { readLabMastra } from '../../../lib/mastra.ts'
 
 /** What the screen reads of an experiment Mastra lists: the draft is what the Lab keeps on it. */
@@ -35,10 +35,10 @@ export const comparisonsQuery = queryOptions({
   },
 })
 
-const Sets = z.object({ datasets: z.array(z.object({ id: z.string(), name: z.string() })) })
+const Sets = z.object({ datasets: z.array(z.object({ id: z.string() })) })
 const Items = z.object({ pagination: z.object({ total: z.number().int() }) })
 
-/** The set of questions the Lab holds: its name and how many it asks. None before the first seed. */
+/** The set of questions the Lab holds: and how many it asks. None before the first seed. */
 export const questionSetQuery = queryOptions({
   queryKey: ['listDatasets'],
   queryFn: async ({ signal }) => {
@@ -49,7 +49,7 @@ export const questionSetQuery = queryOptions({
     const items = await readLabMastra(signal, (client) =>
       client.listDatasetItems(set.id, { perPage: 1 }),
     )
-    return { id: set.id, name: set.name, questions: Items.parse(items).pagination.total }
+    return { id: set.id, questions: Items.parse(items).pagination.total }
   },
 })
 
@@ -95,13 +95,12 @@ export function questionsQuery(comparisonId: LabComparisonId) {
     queryFn: async ({ client: queries, signal }): Promise<Question[]> => {
       const set = await queries.query(questionSetQuery)
       if (!set) return []
-      const [items, current, draft] = await Promise.all(
-        [
-          (client: MastraClient) => client.listDatasetItems(set.id, { perPage: 100 }),
-          resultsOf(set.id, `${comparisonId}.current`),
-          resultsOf(set.id, `${comparisonId}.draft`),
-        ].map((read) => readLabMastra(signal, read)),
-      )
+      const read = (from: (client: LabMastra) => Promise<unknown>) => readLabMastra(signal, from)
+      const [items, current, draft] = await Promise.all([
+        read((client) => client.listDatasetItems(set.id, { perPage: 100 })),
+        read(resultsOf(set.id, `${comparisonId}.current`)),
+        read(resultsOf(set.id, `${comparisonId}.draft`)),
+      ])
       const said = { current: answersIn(current), draft: answersIn(draft) }
       return QuestionItems.parse(items)
         .items.toSorted((a, b) => a.externalId.localeCompare(b.externalId))
@@ -116,7 +115,7 @@ export function questionsQuery(comparisonId: LabComparisonId) {
 }
 
 function resultsOf(setId: string, experimentId: string) {
-  return (client: MastraClient) =>
+  return (client: LabMastra) =>
     client.listDatasetExperimentResults(setId, experimentId, { perPage: 100 })
 }
 

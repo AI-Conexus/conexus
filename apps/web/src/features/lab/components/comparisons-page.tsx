@@ -81,7 +81,7 @@ export function ComparisonsPage() {
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-lg">
       <PageHeader
-        title={set.data?.name ?? t('title')}
+        title={t('setTitle')}
         description={
           set.data && <p className="text-text-2">{t('questions', { count: set.data.questions })}</p>
         }

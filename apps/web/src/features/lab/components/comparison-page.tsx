@@ -1,12 +1,12 @@
 import type { LabComparisonId } from '@conexus/contracts'
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon, CircleAlertIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { useGrow, useRise } from '../../../brand/motion.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
-import { comparisonQuery, questionSetQuery } from '../api/queries.ts'
+import { comparisonQuery } from '../api/queries.ts'
 import { sentenceOfComparison, supportLineOfComparison } from '../utils/sentence.ts'
 import { Verdict } from './verdict.tsx'
 import { WrongAnswers } from './wrong-answers.tsx'
@@ -33,7 +33,6 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
   const { data: comparison } = useSuspenseQuery(comparisonQuery(comparisonId))
   const running = comparison.state === 'running'
   const rise = useRise()
-  const set = useQuery(questionSetQuery)
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-lg">
       <PageHeader
@@ -46,7 +45,7 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
             {t('comparisons')}
           </Link>
         }
-        title={running ? t('runningTitle') : (set.data?.name ?? t('comparisonTitle'))}
+        title={running ? t('runningTitle') : t('setTitle')}
       />
       {comparison.state === 'finished' ? (
         <>
