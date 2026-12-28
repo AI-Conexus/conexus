@@ -4,7 +4,8 @@ import type { ComparisonReport } from '@conexus/evals'
 import type { Mastra } from '@mastra/core/mastra'
 import { Failure } from '../../../../infra/failure.ts'
 import type { Comparisons } from './comparisons.ts'
-import { answeredSoFar, experimentsOf, metadataOf, VARIANTS } from './experiments.ts'
+import { experimentsOf, metadataOf, VARIANTS } from './experiments.ts'
+import { progressOf } from './progress.ts'
 import type { LabQuestions } from './questions.ts'
 import { labQuestions } from './questions.ts'
 
@@ -54,7 +55,7 @@ export async function readComparison(
   const set: LabQuestions = await labQuestions()
   const total = set.file.items.length * VARIANTS.length
   if (comparisons.running() === id) {
-    return { state: 'running', answered: await answeredSoFar(mastra, set.id, id), total }
+    return { state: 'running', total, ...(await progressOf(mastra, set, id)) }
   }
   const refused = comparisons.failures.get(id)
   if (refused) return { state: 'failed', code: refused }
@@ -68,10 +69,7 @@ export async function readComparison(
     return { ...report, decision: { ...decision, draft: lab.draft } }
   }
   if (outcome?.kind === 'failed') return { state: 'failed', code: 'RUN_FAILED' }
-  return {
-    state: 'stopped',
-    why: outcome?.kind === 'maximum' ? 'maximum' : 'interrupted',
-    answered: await answeredSoFar(mastra, set.id, id),
-    total,
-  }
+  const { asking: _asking, ...progress } = await progressOf(mastra, set, id)
+  const why = outcome?.kind === 'maximum' ? 'maximum' : 'interrupted'
+  return { state: 'stopped', why, total, ...progress }
 }
