@@ -54,7 +54,7 @@ function clientsNamed(...names: string[]): Client[] {
   )
 }
 
-test('a Central no trilho: a marca leva a /, a placa da Central, Clientes atual e Estado do Hub; no pé só a conta (critério 13)', async () => {
+test('a Central no trilho: a marca leva a /, a placa da Central, Clientes atual e Estado do Conexus; no pé só a conta (critério 13)', async () => {
   server.use(...centralHub([]))
   open('/operations/clients')
   const { rail } = await centralSidebar()
@@ -62,7 +62,7 @@ test('a Central no trilho: a marca leva a /, a placa da Central, Clientes atual 
   expect(rail.getByText('Central')).toBeTruthy()
   expect(rail.queryByRole('button', { name: /Ir para uma empresa/ })).toBeNull()
   expect(rail.getByRole('link', { name: 'Clientes' }).getAttribute('aria-current')).toBe('page')
-  expect(rail.getByRole('link', { name: 'Estado do Hub' }).getAttribute('href')).toBe(
+  expect(rail.getByRole('link', { name: 'Estado do Conexus' }).getAttribute('href')).toBe(
     '/operations/status',
   )
   expect(rail.getByRole('button', { name: 'Conta de Ana Lima' })).toBeTruthy()
@@ -218,14 +218,14 @@ test('com a leitura dos clientes recusada, o painel mostra a frase do Hub e a p�
   expect((await sheet()).getByRole('heading', { name: 'Cadastrar cliente' })).toBeTruthy()
 })
 
-test('Estado do Hub abre seu próprio painel com o lugar atual', async () => {
+test('Estado do Conexus abre seu próprio painel com o lugar atual', async () => {
   server.use(...centralHub([]))
   open('/operations/status')
   const { panel } = await centralSidebar()
-  expect(panel?.getByRole('link', { name: 'Estado do Hub' }).getAttribute('aria-current')).toBe(
+  expect(panel?.getByRole('link', { name: 'Estado do Conexus' }).getAttribute('aria-current')).toBe(
     'page',
   )
-  expect((await sheet()).getByRole('heading', { name: 'Estado do Hub' })).toBeTruthy()
+  expect((await sheet()).getByRole('heading', { name: 'Estado do Conexus' })).toBeTruthy()
 })
 
 test('o operador que tem empresas abre a placa "Central. Ir para uma empresa", e escolher abre o Início dela (critério 13)', async () => {
@@ -256,15 +256,17 @@ test('o operador que tem empresas abre a placa "Central. Ir para uma empresa", e
   await waitFor(() => expect(router.state.location.pathname).toBe(`/${COMPANY.nickname}`))
 })
 
-test('Estado do Hub abre em /operations/status, na Central, e deixa Clientes (critério 13)', async () => {
+test('Estado do Conexus abre em /operations/status, na Central, e deixa Clientes (critério 13)', async () => {
   server.use(...centralHub([]))
   const router = open('/operations/clients')
   const { rail: nav } = await centralSidebar()
-  fireEvent.click(await nav.findByRole('link', { name: 'Estado do Hub' }))
-  expect((await sheet()).getByRole('heading', { name: 'Estado do Hub' })).toBeTruthy()
-  expect(await screen.findByText('Hub do Conexus no ar.')).toBeTruthy()
+  fireEvent.click(await nav.findByRole('link', { name: 'Estado do Conexus' }))
+  expect((await sheet()).getByRole('heading', { name: 'Estado do Conexus' })).toBeTruthy()
+  expect(await screen.findByText('Conexus no ar.')).toBeTruthy()
   expect(await screen.findByText('v0.1.0')).toBeTruthy()
   expect(router.state.location.pathname).toBe('/operations/status')
-  expect(nav.getByRole('link', { name: 'Estado do Hub' }).getAttribute('aria-current')).toBe('page')
+  expect(nav.getByRole('link', { name: 'Estado do Conexus' }).getAttribute('aria-current')).toBe(
+    'page',
+  )
   expect(nav.getByRole('link', { name: 'Clientes' }).getAttribute('aria-current')).toBeNull()
 })

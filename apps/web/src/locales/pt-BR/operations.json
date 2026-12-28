@@ -72,7 +72,7 @@
   "register.registering": "Cadastrando…",
   "lake.ready": "Pronto. O lake <bucket>{{bucket}}</bucket> está em <region>{{region}}</region> desde {{day}} {{hour}}.",
   "client": "Cliente",
-  "hubStatus": "Estado do Hub",
+  "hubStatus": "Estado do Conexus",
   "list.nameAndCnpj": "{{legalName}} · {{cnpj}}",
   "invite.expiresAt": ", vence em {{when}}",
   "invite.expiredAt": ", venceu em {{when}}",

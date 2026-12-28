@@ -1,7 +1,7 @@
 {
-  "up": "Conexus Hub is up.",
+  "up": "Conexus is up.",
   "noStart": "No start recorded",
-  "title": "Hub status",
+  "title": "Conexus status",
   "lastStart": "Last start",
   "previousStart": "Previous start"
 }

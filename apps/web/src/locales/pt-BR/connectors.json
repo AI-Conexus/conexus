@@ -287,7 +287,7 @@
   "totals.outside": "{{totals}}. Pode ser movimento durante a leitura. Se a próxima leitura inteira repetir, há linhas que não estão vindo.",
   "link": "Ligar",
   "link.system": "Ligar {{name}}",
-  "link.keysStored": "As chaves ficam guardadas no Hub e não aparecem de novo.",
+  "link.keysStored": "As chaves ficam guardadas no Conexus e não aparecem de novo.",
   "unconfirmed.link": "a ligação",
   "unconfirmed.retry": "Tente de novo.",
   "unconfirmed.unlink": "o desligamento",

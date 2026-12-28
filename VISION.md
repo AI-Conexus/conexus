@@ -14,15 +14,15 @@ It owns exactly one thing: the company's context, which its agents, its apps and
 - **Who prepares the company** links the systems, invites the people, decides who reads what, approves what enters the context and publishes.
 - **Who knows the operation** asks, proposes concepts and rules, asks for an app and uses the apps, and may not write code.
 - **Who builds** creates agents, tools and automations in a Project, reads and follows the code, and may write code.
-- **Who only uses an app** opens it, and in the Hub sees only their apps.
-- **Who operates the installation** registers the companies and watches the state of the Hub from the Central.
+- **Who only uses an app** opens it, and in Conexus sees only their apps.
+- **Who operates the installation** registers the companies and watches the state of Conexus from the Central.
 
 ## One product, three Solutions
 
 Conexus is sold as three Solutions on a Platform: Conexus Data & Context, Conexus Agents and Conexus Apps.
 The Platform comes with any Solution and is not sold alone.
 Each company has its Solutions linked on one platform, and use is measured by Solution.
-Data & Context is sold alone: a company can have only the lake and the context, read by its own systems and agents through the Hub's outside door.
+Data & Context is sold alone: a company can have only the lake and the context, read by its own systems and agents through Conexus's outside door.
 Agents is sold without Data & Context only with the live read through the kit, because without the lake nothing is copied anywhere.
 Apps is not sold without Agents, because the Builder is an agent, and so is the agent inside an app.
 Each capability of Conexus has one logic for every conversation and every screen, never a copy for each Solution.
@@ -48,7 +48,7 @@ Conexus registers each company, only an invitation creates an account, and Conex
 
 ## Each person sees what they use
 
-The Hub belongs to those who prepare the company and those who build; an app belongs to those who use it.
+The Conexus web app belongs to those who prepare the company and those who build; an app belongs to those who use it.
 Data & Context is for the people who prepare the company and the more advanced ones: a regular member asks and uses, without having to see a table or a query.
 An action outside a person's role stays in view, turned off, and says who can.
 Everything born in a conversation gets a row in a list, with a state and an owner, and opens without rereading the conversation.
@@ -88,7 +88,7 @@ A ready-made app or agent template is only a starting point that each company ad
 The plan comes before the code, and each request in the plan shows as checked at the end.
 A delivered app works, because the Builder checks what it built; a pretty and broken app is not a delivery.
 The app looks like the company, and one company's apps look like one house.
-The agent inside the app is the Project's agent in the Hub; the app has only the look, the stream and the bridge to it.
+The agent inside the app is the Project's agent in Conexus; the app has only the look, the stream and the bridge to it.
 The measure of an app is a large, real company app, such as a CRM, never a toy app.
 
 ## The Platform
