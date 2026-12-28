@@ -119,6 +119,12 @@ function underCeiling<Run, Result extends MeteredResult>(
   }
 }
 
+/** `underCeiling` over one question's judge; the two kinds of judge take different runs, so each is typed apart. */
+function meterJudge(judges: Judges, ask: JudgeAsk, meter: JudgeMeter): void {
+  if (ask === 'analysis') underCeiling(judges.analysis, meter)
+  else underCeiling(judges[ask], meter)
+}
+
 /** The dataset of one question's marked replies: the one under `name`, or a new one, holding every mark. */
 async function markedDataset(
   mastra: Mastra,
@@ -168,8 +174,7 @@ export async function judgeTheSet(
     const marked = set.items.filter((item) => item.asks === ask && item.label !== null)
     if (marked.length === 0) continue
     const judge = judges[ask]
-    if (meter && ask === 'analysis') underCeiling(judges.analysis, meter)
-    else if (meter && ask !== 'analysis') underCeiling(judges[ask], meter)
+    if (meter) meterJudge(judges, ask, meter)
     mastra.addScorer(judge, judge.id)
     const name = `judge-calibration.${ask}.${digest.slice(0, 12)}`
     const dataset = await markedDataset(mastra, name, digest, marked)
