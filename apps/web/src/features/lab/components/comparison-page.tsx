@@ -4,9 +4,9 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
+import { useGrow, useRise } from '../../../brand/motion.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { comparisonQuery } from '../api/queries.ts'
-import { useGrow, useRise } from '../../../brand/motion.ts'
 import { leftOutOf, sentenceOfComparison, supportLineOfComparison } from '../utils/sentence.ts'
 
 /** How many of the answers came, of all the comparison asks. */
