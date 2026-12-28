@@ -1,5 +1,6 @@
 // What the double of every Google connector shares: the login page, the tokens and the refusal of a
-// wrong key, with the connector's own recorded bodies. A file beside `google.ts`, never a folder.
+// wrong key, with the connector's own recorded bodies. It sits in the Drive's folder as `fake-*.ts`,
+// where a double may load the kit's testing entry.
 import type { Held, OAuthFake } from '@conexus/connector-sdk/testing'
 import {
   consentPage,

@@ -11,9 +11,10 @@ import {
 } from '@conexus/connector-sdk'
 import { runConformance, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { searchConsole } from './definition.ts'
+import type { SearchConsoleFake } from './fake.ts'
 import { searchConsoleFake } from './fake.ts'
 import { consultas, desempenho, pageOf, paginas } from './operations/relatorios.ts'
-import { sites } from './operations/sites.ts'
+import { SiteList, sites } from './operations/sites.ts'
 
 runConformance(searchConsole, searchConsoleFake())
 
@@ -169,3 +170,29 @@ test('a site the person lost leaves the others', async () => {
     ['sc-domain:loja.exemplo.test'],
   )
 })
+
+test('a site whose address the kit refuses offers no table, and the others keep theirs', async () => {
+  const fake = withRefusedSites(searchConsoleFake())
+  const declared = (await accountReach(fake)).connector.tables?.declared ?? []
+  assert.equal(declared.length, 6)
+  assert.ok(declared.every(({ label }) => !label['pt-BR'].includes('recusado')))
+})
+
+/** The double with two sites more, whose addresses no request can carry. */
+function withRefusedSites(fake: SearchConsoleFake): SearchConsoleFake {
+  return {
+    ...fake,
+    async handle(request) {
+      const answered = await fake.handle(request)
+      if (new URL(request.url).pathname !== '/webmasters/v3/sites') return answered
+      const { siteEntry } = SiteList.parse(await answered.json())
+      const more = ['https://recusado.exemplo.test/@loja/', 'https://recusado.exemplo.test/a..b/']
+      return Response.json({
+        siteEntry: [
+          ...siteEntry,
+          ...more.map((siteUrl) => ({ siteUrl, permissionLevel: 'siteOwner' })),
+        ],
+      })
+    },
+  }
+}
