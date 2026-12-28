@@ -25,7 +25,9 @@ function open(path: string) {
   return conexus.router
 }
 
-const sheet = async () => within(await pageMain())
+async function sheet() {
+  return within(await pageMain())
+}
 
 function score(correct: number, answered: number, over: Partial<LabScore> = {}): LabScore {
   return {
@@ -42,14 +44,12 @@ function pair(verdict: LabPair['verdict'], meanDiff: number): LabPair {
   }
 }
 
-const finished = (
-  current: LabScore,
-  draft: LabScore,
-  verdict: LabPair['verdict'],
-): LabComparison => ({
-  ...{ state: 'finished', baseline: current, candidate: draft, decision: null },
-  pair: pair(verdict, (draft.correct - current.correct) / current.answered),
-})
+function finished(current: LabScore, draft: LabScore, verdict: LabPair['verdict']): LabComparison {
+  return {
+    ...{ state: 'finished', baseline: current, candidate: draft, decision: null },
+    pair: pair(verdict, (draft.correct - current.correct) / current.answered),
+  }
+}
 
 /** The Hub with these comparisons, newest first; each read answers its own. */
 function labHub(comparisons: Record<string, LabComparison>) {
@@ -63,12 +63,19 @@ function labHub(comparisons: Record<string, LabComparison>) {
           createdAt: '2026-12-28T12:00:00.000Z',
           metadata: { lab: { draft: { instructions: 'Use a data de entrada.' } } },
         })),
-        pagination: { total: Object.keys(comparisons).length, page: 0, perPage: 100, hasMore: false },
+        pagination: {
+          total: Object.keys(comparisons).length,
+          page: 0,
+          perPage: 100,
+          hasMore: false,
+        },
       }),
     ),
     http.get('*/api/lab/comparisons/:comparisonId', ({ params }) => {
       const found = comparisons[String(params.comparisonId)]
-      return found ? HttpResponse.json(getLabComparison.success.body.parse(found)) : refusal('NOT_FOUND')
+      return found
+        ? HttpResponse.json(getLabComparison.success.body.parse(found))
+        : refusal('NOT_FOUND')
     }),
     ...centralHub([]),
   ]
@@ -99,7 +106,11 @@ test('a lista diz o que cada comparação deu, e abre a comparação', async () 
 })
 
 const SENTENCES: ReadonlyArray<readonly [string, LabComparison, string]> = [
-  ['pior', finished(score(35, 40), score(26, 40), 'distinguished'), 'Atual: 35 de 40 certas. Nova: 26 de 40. A nova é pior.'],
+  [
+    'pior',
+    finished(score(35, 40), score(26, 40), 'distinguished'),
+    'Atual: 35 de 40 certas. Nova: 26 de 40. A nova é pior.',
+  ],
   [
     'pode ser sorte',
     finished(score(15, 20), score(18, 20), 'not_distinguished'),
@@ -115,10 +126,26 @@ const SENTENCES: ReadonlyArray<readonly [string, LabComparison, string]> = [
     finished(score(30, 39, { providerErrors: 1 }), score(36, 39), 'distinguished'),
     '1 pergunta ficou fora por erro do fornecedor.',
   ],
-  ['erros demais', { state: 'invalid', providerErrors: 3, questions: 40 }, 'Sem veredito: erros do fornecedor demais (3 de 40). Rode de novo.'],
-  ['parou no máximo', { state: 'stopped', why: 'maximum', answered: 61, total: 80 }, 'Parou no máximo de US$ 15 com 61 de 80 respostas. Sem veredito.'],
-  ['interrompida', { state: 'stopped', why: 'interrupted', answered: 27, total: 80 }, 'O servidor reiniciou no meio. Sem veredito. Rode de novo.'],
-  ['gabarito', { state: 'failed', code: 'GOLD_MISMATCH' }, 'Não rodou, nada foi gasto: o gabarito não confere com os dados.'],
+  [
+    'erros demais',
+    { state: 'invalid', providerErrors: 3, questions: 40 },
+    'Sem veredito: erros do fornecedor demais (3 de 40). Rode de novo.',
+  ],
+  [
+    'parou no máximo',
+    { state: 'stopped', why: 'maximum', answered: 61, total: 80 },
+    'Parou no máximo de US$ 15 com 61 de 80 respostas. Sem veredito.',
+  ],
+  [
+    'interrompida',
+    { state: 'stopped', why: 'interrupted', answered: 27, total: 80 },
+    'O servidor reiniciou no meio. Sem veredito. Rode de novo.',
+  ],
+  [
+    'gabarito',
+    { state: 'failed', code: 'GOLD_MISMATCH' },
+    'Não rodou, nada foi gasto: o gabarito não confere com os dados.',
+  ],
   ['falhou', { state: 'failed', code: 'RUN_FAILED' }, 'A comparação falhou. Sem veredito.'],
 ]
 
@@ -140,7 +167,9 @@ test('uma comparação que não existe é não encontrada', async () => {
   server.use(...labHub({}))
   open(`/operations/lab/${FIRST}`)
   const page = await sheet()
-  expect(await page.findByRole('heading', { name: 'Não encontramos o que você procurou.' })).toBeTruthy()
+  expect(
+    await page.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
+  ).toBeTruthy()
 })
 
 test('a lista que falha mostra a falha, nunca "Nenhuma comparação ainda."', async () => {
@@ -156,7 +185,7 @@ test('a lista que falha mostra a falha, nunca "Nenhuma comparação ainda."', as
 
 test('sem o papel de operador, o Lab não é encontrado e nada é pedido', async () => {
   let asked = 0
-  const count = () => {
+  function count() {
     asked += 1
     return HttpResponse.json({})
   }
@@ -166,6 +195,8 @@ test('sem o papel de operador, o Lab não é encontrado e nada é pedido', async
   )
   open('/operations/lab')
   const page = await sheet()
-  expect(await page.findByRole('heading', { name: 'Não encontramos o que você procurou.' })).toBeTruthy()
+  expect(
+    await page.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
+  ).toBeTruthy()
   expect(asked).toBe(0)
 })

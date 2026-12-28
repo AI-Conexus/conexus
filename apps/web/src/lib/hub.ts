@@ -10,7 +10,7 @@ import { authTextOf, TOO_MANY } from './auth-failures.ts'
 import { failureAction, failurePhrase } from './failure-sentence.ts'
 import { i18n } from './i18n.ts'
 
-export { HubFailure }
+export { failureOfProblem, HubFailure }
 
 /**
  * The web's client of the Hub: same origin, with cookies (web W9). Made at each call: a Node test

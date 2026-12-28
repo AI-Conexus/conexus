@@ -27,3 +27,13 @@ export function useStagger(index: number) {
     transition: { delay: Math.min(index, LAST_IN_TURN) * 0.05 },
   } as const
 }
+
+/** `lab-grow`: a bar filling once, by scale. */
+export function useGrow(share: number) {
+  const still = useReducedMotion()
+  return {
+    initial: still ? false : { scaleX: 0 },
+    animate: { scaleX: share },
+    transition: { type: 'spring', stiffness: 120, damping: 22 },
+  } as const
+}

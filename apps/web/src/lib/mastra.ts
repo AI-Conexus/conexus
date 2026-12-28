@@ -1,5 +1,5 @@
-import { failureOfProblem, HubFailure } from '@conexus/client'
 import { MastraClient, MastraClientError } from '@mastra/client-js'
+import { failureOfProblem, HubFailure } from './hub.ts'
 
 /**
  * Mastra's own client on the Lab's mount (web W9): same origin, the page's `fetch`, and its failures

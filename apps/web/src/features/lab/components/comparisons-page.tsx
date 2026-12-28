@@ -6,7 +6,6 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty } from '../../../components/states.tsx'
-import { Card } from '../../../components/ui/card.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../lib/cn.ts'
 import { dayAndMonth } from '../../../lib/dates.ts'
@@ -84,13 +83,13 @@ export function ComparisonsPage() {
       {comparisons.length === 0 ? (
         <Empty>{t('empty')}</Empty>
       ) : (
-        <Card className="items-stretch gap-0 overflow-hidden p-0">
+        <div className="overflow-hidden rounded-card bg-raised shadow-1">
           <ul aria-label={t('comparisons')}>
             {comparisons.map((one, index) => (
               <ComparisonRow key={one.comparisonId} {...one} index={index} />
             ))}
           </ul>
-        </Card>
+        </div>
       )}
     </section>
   )

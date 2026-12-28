@@ -5,13 +5,13 @@ import { ArrowLeftIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
-import { Card, CardContent } from '../../../components/ui/card.tsx'
 import { comparisonQuery } from '../api/queries.ts'
-import { useRise } from '../motion.ts'
+import { useGrow, useRise } from '../motion.ts'
 import { leftOutOf, sentenceOfComparison } from '../utils/sentence.ts'
 
 /** How many of the answers came, of all the comparison asks. */
 function Progress({ answered, total }: { answered: number; total: number }) {
+  const grow = useGrow(answered / total)
   return (
     <div
       role="progressbar"
@@ -20,10 +20,7 @@ function Progress({ answered, total }: { answered: number; total: number }) {
       aria-valuenow={answered}
       className="h-2.5 overflow-hidden rounded-pill bg-surface-4"
     >
-      <div
-        className="h-full rounded-pill bg-text transition-all duration-move ease-enter"
-        style={{ width: `${(answered / total) * 100}%` }}
-      />
+      <motion.div {...grow} className="h-full origin-left bg-text" />
     </div>
   )
 }
@@ -39,7 +36,10 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
     <section className="flex flex-col gap-lg">
       <PageHeader
         path={
-          <Link to="/operations/lab" className="flex items-center gap-xs self-start text-label text-text-2 hover:text-text">
+          <Link
+            to="/operations/lab"
+            className="flex items-center gap-xs self-start text-label text-text-2 hover:text-text"
+          >
             <ArrowLeftIcon className="size-4" />
             {t('comparisons')}
           </Link>
@@ -47,8 +47,7 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
         title={running ? t('runningTitle') : t('comparisonTitle')}
       />
       <motion.div {...rise}>
-        <Card className="items-stretch">
-          <CardContent className="flex flex-col gap-md">
+        <div className="flex flex-col gap-md rounded-card bg-raised p-lg shadow-1">
           <p role="status" className="text-title">
             {sentenceOfComparison(comparison)}
           </p>
@@ -58,13 +57,10 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
             <Progress answered={comparison.answered} total={comparison.total} />
           )}
           {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
-            <p className="text-text-2">
-              {t('common:states.supportCode', { code: comparisonId })}
-            </p>
+            <p className="text-text-2">{t('common:states.supportCode', { code: String(comparisonId) })}</p>
           )}
           {running && <p className="text-text-2">{t('mayLeave')}</p>}
-          </CardContent>
-        </Card>
+        </div>
       </motion.div>
     </section>
   )

@@ -107,7 +107,7 @@ export function costOf(comparison: LabComparison): string | undefined {
 }
 
 /** "US$ 8,10" in Portuguese, "$8.10" in English. */
-export function usd(value: number, digits = 2): string {
+function usd(value: number, digits = 2): string {
   return new Intl.NumberFormat(i18n.language, {
     ...{ style: 'currency', currency: 'USD' },
     ...{ minimumFractionDigits: digits, maximumFractionDigits: digits },
