@@ -27,7 +27,7 @@ declare module 'fastify' {
 /** The Tunnel puts the client's address here; the attempt limits key on it (security S28, S29). */
 export const CLIENT_ADDRESS_HEADER = 'cf-connecting-ip'
 
-/** Reads the session a request carries; the identity subject owns it and main.ts hands it over. */
+/** Reads the session a request carries; the identity module owns it and main.ts hands it over. */
 export type SessionReader = (request: {
   headers: Headers
 }) => Promise<

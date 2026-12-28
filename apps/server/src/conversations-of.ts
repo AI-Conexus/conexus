@@ -27,7 +27,7 @@ type ConversationsDeps = {
  * The Hub's one `Mastra` on the pool of Mastra's own login (0010), which runs the retention of
  * Mastra's tables and registers the Builder: its controller starts at `prepare`, and a close pauses
  * the machines `Mastra.shutdown()` does not know. Its tables are made once at `prepare`, its workers
- * start after every subject is made, and the Hub's start and end take the copies' queue and clock
+ * start after every module is made, and the Hub's start and end take the copies' queue and clock
  * with them.
  */
 export function conversationsOf(deps: ConversationsDeps) {

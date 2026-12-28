@@ -18,22 +18,22 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
 
 ## 1. Modules and owners
 
-- **C3.** Inside a subject, imports **must** be relative and end in `.ts`. [dependency-cruiser]
-- **C4.** On the server, another subject or module **must** be reached only through its `index.ts`, the one at
-  the root of the subject (a folder inside a subject has no door of its own; a
+- **C3.** Inside a module, imports **must** be relative and end in `.ts`. [dependency-cruiser]
+- **C4.** On the server, another module **must** be reached only through its `index.ts`, the one at
+  the root of the module (a folder inside a module has no door of its own; a
   `public-<name>.tsx` at the root is a door too, for what Node cannot re-export from
   `index.ts`), and the Hub **must not** import the Builder. The rule holds for the files at the
   root of the server too. The contract (`@conexus/contracts`) is the common vocabulary of the programs
-  and the subjects: the Hub may use its types, the Builder's included, without that counting as
+  and the modules: the Hub may use its types, the Builder's included, without that counting as
   importing the Builder. The one exception is `apps/server/src/modules/agents/mastra/`, whose door is `index.ts`
   (founder, 2026-11-29).
   [dependency-cruiser]
 - **C5.** Between programs, code **must** import by package name, such as `@conexus/contracts`, never
   by path. [dependency-cruiser]
 - **C6.** There **must not** be an import cycle, or a file loose in `platform` or
-  `modules`, outside a subject, or a server file in a folder other than `infra`, `platform`, `modules` or `testing`. [dependency-cruiser]
-- **C7.** `infra/` as shared technical code **must not** import a subject or hold a subject file.
-  `platform/` **must not** import a module, but for the debts the rule names. [dependency-cruiser]
+  `modules`, outside a module, or a server file in a folder other than `infra`, `platform`, `modules` or `testing`. [dependency-cruiser]
+- **C7.** `infra/` as shared technical code **must not** import a module or hold a module file.
+  `platform/` **must not** import from `modules/`, but for the debts the rule names. [dependency-cruiser]
 - **C8.** A module **must not** import another owner's table object; it calls the owner's
   operation, in the same transaction when needed. The exceptions are a foreign key and the file that
   gathers the schema for migrations. The tables of an owner leave by its tables door (`public-schema.ts`),
@@ -46,7 +46,7 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
 
 - **C13.** A module **should** use route and store layers, with explicit dependencies and functions;
   coordination belongs in a service when it is needed, not after an arbitrary caller count.
-  Failure: a handler with SQL and a transaction teaches the next subject to bypass its owner.
+  Failure: a handler with SQL and a transaction teaches the next module to bypass its owner.
   [review]
 - **C14.** A handler **must** take typed input and the session and return a value or throw a coded
   failure. It **must not** hold SQL, open a transaction or `catch`. [review]

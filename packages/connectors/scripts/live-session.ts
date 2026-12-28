@@ -7,6 +7,7 @@ import {
   authorizeUrl,
   codeRequest,
   isOk,
+  keyRequest,
   loggedOutBy,
   logoutRequest,
   parseJson,
@@ -146,7 +147,11 @@ export async function signIn(connector: Connector, deps: LiveDeps): Promise<Sign
     redirectUri: login.redirectUri,
     verifier: login.verifier,
   })
-  const granted = readGrant(auth, await send(connector, deps, exchange, null))
+  let granted = readGrant(auth, await send(connector, deps, exchange, null))
+  if (granted.kind === 'OK' && auth.longLived !== undefined) {
+    const long = keyRequest(auth.longLived.exchange, login.app, granted.accessToken)
+    granted = readGrant(auth, await send(connector, deps, long, null))
+  }
   if (granted.kind !== 'OK') return stopOf(granted)
   const signed = { token: granted.accessToken, refresh: granted.refreshToken }
   if (account.kind === 'none') return { ...signed, ref: null }
@@ -208,6 +213,7 @@ export async function renew(
     if (answer.kind !== 'OK') return stopOf(answer)
     token = answer.accessToken
   } else {
+    // A long key is not renewed here: Instagram refuses one younger than a day.
     if (auth.kind !== 'oauth2_code' || login.kind !== 'oauth' || signed.refresh === null)
       return 'NONE'
     const request = refreshRequest(auth, login.app, signed.refresh)

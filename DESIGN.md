@@ -416,7 +416,7 @@ components:
 
 # Design system: Conexus Hub, "Noite e ipê"
 
-This file owns the values and the pieces; the [design guide](docs/guides/design.md) owns the rules,
+This file owns the values and the pieces; the [design guide](docs/rules/design.md) owns the rules,
 and a rule is cited here by its identifier. The front matter's values are the ones
 `apps/web/src/brand/tokens.css` holds, name by name (`brand/tokens.test.ts`). A mark **(target)**
 names a piece, or a part of one, that the code does not have yet.

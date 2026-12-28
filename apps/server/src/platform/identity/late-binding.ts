@@ -8,7 +8,7 @@ function unhanded(): never {
 }
 
 /**
- * What identity asks of the subjects made after it (code C4): the Builder's release and the
+ * What identity asks of the modules made after it (code C4): the Builder's release and the
  * Projetos' apps, for the library's hooks, and access's reading of the company's grants of data. Each
  * answers once handed, and refuses before.
  */

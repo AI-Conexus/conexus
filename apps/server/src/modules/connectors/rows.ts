@@ -106,7 +106,7 @@ export type Deps = {
   discovery: Discovery
   /** The machine's clock; a test injects its own (T20). */
   now: () => Date
-  /** The lake copy's last word before the connection goes, inside the transaction that deletes it; handed in by `main.ts` (a subject does not import another's inside). */
+  /** The lake copy's last word before the connection goes, inside the transaction that deletes it; handed in by `main.ts` (a module does not import another's inside). */
   leaveCopy: (
     at: { companyId: CompanyId; connectionId: ConnectionId },
     tx: CommandTx,

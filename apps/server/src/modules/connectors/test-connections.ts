@@ -70,7 +70,7 @@ export function appsOf(id: string, app: AppKeys): Config['connectorApps'] {
   return ConnectorApps.parse(JSON.stringify({ [id]: app }))
 }
 
-type OAuthOn = {
+export type OAuthOn = {
   change?: (config: Config) => Config
   /** The origin the Hub is given for the double, when something stands in front of it. */
   through?: (origin: string) => Promise<string>
@@ -83,7 +83,10 @@ type OAuthOn = {
  * person back to the Hub's return page, with the double's app keys: Ana its owner, Bruno an
  * administrator, Carla a member.
  */
-async function oauthOn<F extends OAuthFake>(t: TestContext, a: OAuthOn & { id: string; fake: F }) {
+export async function oauthOn<F extends OAuthFake>(
+  t: TestContext,
+  a: OAuthOn & { id: string; fake: F },
+) {
   const { fake } = a
   const served = await fake.serve()
   t.after(() => served.close())

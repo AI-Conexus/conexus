@@ -8,7 +8,7 @@ import { createMockModel } from '@mastra/core/test-utils/llm-mock'
 import type { WorkspaceFilesystem } from '@mastra/core/workspace'
 import { LocalFilesystem, LocalSandbox } from '@mastra/core/workspace'
 import { testMail } from '../../../infra/mail/test-mail.ts'
-import { subjectsOf } from '../../../main.ts'
+import { modulesOf } from '../../../main.ts'
 import { createIdentity } from '../../../platform/identity/index.ts'
 import { testAppPorts } from '../../../testing/test-app-ports.ts'
 import type { TestDatabase } from '../../../testing/test-database.ts'
@@ -56,7 +56,7 @@ test('fechar o Hub pausa as máquinas que as conversas do Construtor abriram', a
   const stopped: string[] = []
   const model = createMockModel({ mockText: 'ok', version: 'v2' })
   Object.defineProperty(model, 'provider', { value: 'anthropic' })
-  const { conversations } = subjectsOf({
+  const { conversations } = modulesOf({
     mastraPool: shared.mastraPool,
     database: shared.database,
     config,

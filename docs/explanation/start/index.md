@@ -38,7 +38,7 @@ instance registers it. Around the server sit a Cloudflare edge for the generated
 databases, build machines on E2B and each company's data lake on AWS.
 
 This page is the map. [The stack](../../reference/stack-roles.md) says what each library and service does here, and
-[how to run it](../../how-to/run-conexus.md) gives the commands. Subjects have their own pages:
+[how to run it](../../how-to/run-conexus.md) gives the commands. Modules have their own pages:
 [agents and Mastra](../agents/overview.md), [the platform](../platform/overview.md),
 [apps and the Builder](../apps/overview.md) and [the lakehouse](../lakehouse/overview.md). Why it exists and what it refuses is
 [the vision](/VISION.md); the walls and their reasons are [the architecture](../../architecture.md).
@@ -62,7 +62,7 @@ flowchart LR
 
 [`main.ts`](../../../apps/server/src/main.ts) builds everything at start, in `runServer`. It opens
 two pools, one for the Hub's database and one for Mastra's, which has a login of its own. It makes
-status and identity itself and the other subjects in `subjectsOf`, prepares Mastra and then opens
+status and identity itself and the other modules in `modulesOf`, prepares Mastra and then opens
 two Fastify listeners:
 
 | Listener | Port setting | What it serves |
@@ -86,10 +86,10 @@ exceptions. Here is the bell's list of notifications, from the screen to the row
 ```mermaid
 sequenceDiagram
   accTitle: One request from a screen to Postgres
-  accDescr: The screen calls the typed client, Fastify reads the session, serve parses the input, the subject admits the person and opens a scoped transaction, and Postgres row policies filter the rows.
+  accDescr: The screen calls the typed client, Fastify reads the session, serve parses the input, the module admits the person and opens a scoped transaction, and Postgres row policies filter the rows.
   participant W as Screen (TanStack Query)
   participant F as Fastify (serve)
-  participant N as notifications subject
+  participant N as notifications module
   participant I as identity (readAs)
   participant P as Postgres
   W->>F: GET /api/companies/{companyId}/notifications
@@ -153,12 +153,12 @@ fails by the database error's SQLSTATE, as any query of it would.
 
 ## The Hub, Mastra and the Builder
 
-The subjects under `apps/server/src/platform/` and `apps/server/src/modules/` never import the Builder.
-[`main.ts`](../../../apps/server/src/main.ts) wires the subjects,
+The modules under `apps/server/src/platform/` and `apps/server/src/modules/` never import the Builder.
+[`main.ts`](../../../apps/server/src/main.ts) wires the modules,
 [`central-of.ts`](../../../apps/server/src/central-of.ts) builds the lakes with the Central, and
 [`conversations-of.ts`](../../../apps/server/src/conversations-of.ts) builds the conversations and the
 one `Mastra` instance. That instance registers the Builder's agent and controller and the workflow
-that prunes Mastra's tables. The Builder reaches the Hub only through the ports `subjectsOf` hands it: a
+that prunes Mastra's tables. The Builder reaches the Hub only through the ports `modulesOf` hands it: a
 machine, the models, the sender of a test app and the lookup of a Projeto's address.
 
 Mastra's lifecycle follows the server's. `prepare` creates Mastra's tables and starts the
@@ -181,13 +181,13 @@ Builder's machines and then calls `mastra.shutdown()`.
 
 ## What exists today
 
-The Hub's subjects live under [`apps/server/src/platform`](../../../apps/server/src/platform/) and
+The Hub's modules live under [`apps/server/src/platform`](../../../apps/server/src/platform/) and
 [`apps/server/src/modules`](../../../apps/server/src/modules/). Each exposes an `index.ts`; `ontology` holds only its tables and their versions so far. Only the Mastra Studio opens the Builder today
 (`studioLabelOf` in `main.ts`).
 
 ## How to change it
 
-A new subject follows [add a subject](../../how-to/add-a-subject.md) and enters `subjectsOf`
+A new module follows [add a module](../../how-to/add-a-module.md) and enters `modulesOf`
 and `hubRoutes`. A new route is a new `defineOperation` in `@conexus/contracts` plus a `serve` or `serveMember` call.
 
 To ask the documentation, download `https://dev.conexus.fun/llms-full.txt` signed in with the
@@ -201,4 +201,4 @@ AI-Conexus login and attach it to Claude, or open Claude Code in the repository.
 - The company lake on AWS: [0070](../../decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md).
 - Mastra's tables in their own database: [0010](../../decisions/agents/0010-mastra-tables-own-database.md).
 - Company scope and row policies: [0039](../../decisions/access/0039-company-scope-and-row-policy-in-the-hub.md).
-- The import law between subjects: [code C3 to C8](../../rules/code.md).
+- The import law between modules: [code C3 to C8](../../rules/code.md).

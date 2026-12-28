@@ -10,7 +10,7 @@ import type { Numbers } from './exact-json.ts'
 import { parseJson } from './exact-json.ts'
 import { responseHeaders } from './link.ts'
 import type { AppKeys, OAuth2CodeAuth } from './oauth.ts'
-import { authorizeUrl, codeRequest, readGrant } from './oauth.ts'
+import { authorizeUrl, codeRequest, keyRequest, readGrant } from './oauth.ts'
 import type { Account, Operation, OperationId, ProviderAnswer } from './operation.ts'
 import { requestOf } from './operation.ts'
 import { toRequest } from './request.ts'
@@ -97,6 +97,24 @@ export async function exchange(
   return readGrant(auth, await answerOf(await fake.handle(request), connector.numbers))
 }
 
+/** The key a sign-in keeps: the exchange's own, or the long one a `longLived` login trades it for. */
+async function keptKey(
+  auth: OAuth2CodeAuth,
+  connector: Connector,
+  fake: OAuthFake,
+  accessToken: string,
+): Promise<string> {
+  if (auth.longLived === undefined) return accessToken
+  const request = toRequest(
+    connector,
+    keyRequest(auth.longLived.exchange, fake.app, accessToken),
+    null,
+  )
+  const long = readGrant(auth, await answerOf(await fake.handle(request), connector.numbers))
+  assert.equal(long.kind, 'OK')
+  return long.kind === 'OK' ? long.accessToken : accessToken
+}
+
 /** The access token and the account every read is built with. */
 export type Session = Readonly<{ accessToken: string; account: Account }>
 
@@ -115,20 +133,21 @@ export async function signIn(connector: Connector, fake: Fake): Promise<Session 
   const granted = await exchange(auth, connector, fake, { code, verifier })
   assert.equal(granted.kind, 'OK')
   if (granted.kind !== 'OK') return null
-  if (account.kind === 'none') return { accessToken: granted.accessToken, account: { ref: null } }
+  const accessToken = await keptKey(auth, connector, fake, granted.accessToken)
+  if (account.kind === 'none') return { accessToken, account: { ref: null } }
   const who = await answerOf(
     await fake.handle(
       toRequest(
         connector,
         { method: 'GET', path: account.who.path, query: {}, body: undefined },
-        granted.accessToken,
+        accessToken,
       ),
     ),
     connector.numbers,
   )
   assert.equal(who.status, 200)
   const reported = account.who.answer.parse(who.body)
-  return { accessToken: granted.accessToken, account: { ref: reported.ref } }
+  return { accessToken, account: { ref: reported.ref } }
 }
 
 /** Each probe in order, asked of the double and answered `OK`; `visit` sees the raw answer and its value, and a later probe reads the value from `earlier`. */

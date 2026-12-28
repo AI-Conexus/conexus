@@ -30,5 +30,5 @@ export {
 } from './lake-task.ts'
 export { lakeCopiesOf } from './lake-wiring.ts'
 
-/** What the connectors ask of the copies, given at the Hub's start (subjects do not import each other). */
+/** What the connectors ask of the copies, given at the Hub's start (modules do not import each other). */
 export const copyPorts = { copiedColumns, accounts: { held: heldAccount, note: noteAccount } }

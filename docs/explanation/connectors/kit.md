@@ -106,6 +106,8 @@ n8n uses it when `shouldUsePkce` says so. Airbyte declares which refresh answers
 ours (`token.origin`: Nango's `token_url`). The app's keys come
 from one file the founder holds ([0057](../../decisions/connectors/0057-connections-by-oauth.md)).
 
+`longLived` (Meta): `oauth.ts`.
+
 ### The credential class
 
 `credential-class.ts`, `SHAREABLE` or `EXCLUSIVE`, required on every login. It says whether a second

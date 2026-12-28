@@ -5,7 +5,7 @@ import type { ReadTx } from '../../infra/database/database.ts'
 import { publishedAppsOf, tablesReadBy } from '../apps/index.ts'
 import { projectConnection } from './schema.ts'
 
-/** The company's lake tables as their copies marked them (copies, handed by `main.ts`: copies imports this subject). */
+/** The company's lake tables as their copies marked them (copies, handed by `main.ts`: copies imports this module). */
 export type MarkedTablesOf = (
   tx: ReadTx,
 ) => Promise<

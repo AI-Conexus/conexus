@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test'
 import type { FastifyInstance } from 'fastify'
 import { hubPorts } from './infra/http/test-port.ts'
 import { testMail } from './infra/mail/test-mail.ts'
-import { createHub, subjectsOf } from './main.ts'
+import { createHub, modulesOf } from './main.ts'
 import { createIdentity } from './platform/identity/index.ts'
 import { createStatus } from './platform/status/index.ts'
 import { testAppPorts } from './testing/test-app-ports.ts'
@@ -44,7 +44,7 @@ async function hub(webRoot?: string) {
     log: silent,
     sendMail,
   })
-  const subjects = subjectsOf({
+  const modules = modulesOf({
     mastraPool: shared.mastraPool,
     database: shared.database,
     config,
@@ -53,7 +53,7 @@ async function hub(webRoot?: string) {
     ...testAppPorts(config),
     log: silent,
   })
-  const app = await createHub(config, { status, identity, ...subjects, webRoot })
+  const app = await createHub(config, { status, identity, ...modules, webRoot })
   apps.push(app)
   return app
 }

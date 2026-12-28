@@ -73,7 +73,7 @@ printed (`CONNECTION_NOTICE_FAILED`) and the state stays written.
 ### The administration record
 
 [`platform/audit`](../../../apps/server/src/platform/audit/) keeps who changed people, access, [connections](../../glossary.md#connecting-systems) and
-publication. A [subject](../../glossary.md#code) calls `recordAdmin` in its own transaction, so the act and its line commit
+publication. A [module](../../glossary.md#code) calls `recordAdmin` in its own transaction, so the act and its line commit
 together. When Better Auth has already committed the act, `recordAfterLibrary` writes the line in a
 second command; if that fails, the act stands and the log says `ADMIN_ENTRY_NOT_RECORDED`.
 

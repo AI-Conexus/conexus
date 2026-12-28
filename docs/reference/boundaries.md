@@ -538,7 +538,7 @@ changes, reread the line it names.
   its `$context.adapter` being invariant there (`tsc` at `@mastra/core` 1.83 and
   `better-auth` 1.7.28).
 - **Hand-made piece.** `auth` in the object `createIdentity` returns, read only by the Mastra host,
-  never by a subject. `modules/agents/mastra/mastra-login.test.ts` builds the provider over it with one
+  never by a module. `modules/agents/mastra/mastra-login.test.ts` builds the provider over it with one
   `@ts-expect-error` at that boundary, as `auth.ts` does for `getOrgAdapter`; it breaks the day the
   library's type fits, and then goes.
 - **Why.** [Code C75](../rules/code.md): the native provider reads the session the Hub already

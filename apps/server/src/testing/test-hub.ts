@@ -12,7 +12,7 @@ import type { FailureLog } from '../infra/failure.ts'
 import { closeListeners } from '../infra/lifecycle.ts'
 import { mailServer, testMail } from '../infra/mail/test-mail.ts'
 import { fakeNeon } from '../infra/neon/test-neon.ts'
-import { createEdgeHub, createHub, subjectsOf } from '../main.ts'
+import { createEdgeHub, createHub, modulesOf } from '../main.ts'
 import type { ConnectorTuning } from '../modules/connectors/index.ts'
 import { testIdentity } from '../platform/identity/test-kit.ts'
 import { createStatus } from '../platform/status/index.ts'
@@ -51,7 +51,7 @@ type HubTuning = Pick<ConnectorTuning, 'now' | 'catalog' | 'lookup4' | 'turnsKep
   /** The database pool's timings a test shortens (`createTestDatabase`). */
   timings?: { readDeadlineMs: number }
 }
-type Outside = (config: Config, log: FailureLog) => Partial<Parameters<typeof subjectsOf>[0]>
+type Outside = (config: Config, log: FailureLog) => Partial<Parameters<typeof modulesOf>[0]>
 
 /** A connector call's deadline in tests: a silent double is given up on quickly (criterion 11), and a Testar waiting on another's refresh still sees the double's refresh land. */
 const TEST_CALL_DEADLINE_MS = 1_000
@@ -89,7 +89,7 @@ async function hubServing(
   const aws = { ...fakeAws(), ...(tuning.aws === undefined ? {} : { aws: tuning.aws }) }
   const postgres = heldCompanyPostgres(config)
   const ports = testAppPorts(config, { neon, cloudflare, postgres, aws })
-  const subjects = subjectsOf({
+  const modules = modulesOf({
     ...{ database: test.database, mastraPool: test.mastraPool, config, identity, sendMail },
     ...{ ...ports, log, ...tuning.outside?.(config, log) },
     tuning: {
@@ -100,8 +100,8 @@ async function hubServing(
     pruneBudgetMs: TEST_PRUNE_BUDGET_MS,
     appDataDeadlineMs: TEST_CALL_DEADLINE_MS,
   })
-  const { projects, apps, conversations } = subjects
-  const app = await createHub(config, { status, identity, ...subjects, webRoot: testWebRoot(t) })
+  const { projects, apps, conversations } = modules
+  const app = await createHub(config, { status, identity, ...modules, webRoot: testWebRoot(t) })
   await conversations.start()
   // Once, whichever comes first: a test that waits for the Hub's background work, or the test's end.
   let closed: Promise<void> | undefined
@@ -110,7 +110,7 @@ async function hubServing(
     return closed
   }
   closing.hub = close
-  const edge = await createEdgeHub(config, { apps, connectors: subjects.connectors })
+  const edge = await createEdgeHub(config, { apps, connectors: modules.connectors })
   t.after(() => edge.close())
   t.after(() => {
     if (closing.late) throw new Error(`the Hub did not close within ${CLOSE_DEADLINE_MS} ms`)
@@ -124,15 +124,15 @@ async function hubServing(
     ...{ neon, aws, cloudflare },
     postgres,
     projects,
-    ...{ connectors: subjects.connectors, access: subjects.access, apps },
-    ...{ lakeRuns: subjects.lakeRuns, lakeClock: subjects.lakeClock },
-    ...{ identity: identity.ports, data: subjects.data, sendMail },
-    ...{ notify: subjects.notifications.notify, treatment: subjects.treatment },
+    ...{ connectors: modules.connectors, access: modules.access, apps },
+    ...{ lakeRuns: modules.lakeRuns, lakeClock: modules.lakeClock },
+    ...{ identity: identity.ports, data: modules.data, sendMail },
+    ...{ notify: modules.notifications.notify, treatment: modules.treatment },
     mastra: conversations.mastra,
-    lab: subjects.lab,
+    lab: modules.lab,
     settle: (bound: AbortSignal) => conversations.settle(bound),
     repair: apps.repair,
-    readUnserved: subjects.modelAccounts.readUnserved,
+    readUnserved: modules.modelAccounts.readUnserved,
     close,
   }
 }

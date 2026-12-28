@@ -75,7 +75,7 @@ export const project = projects.table(
   ],
 )
 
-/** A Projeto's name, read beside another subject's row that names it. */
+/** A Projeto's name, read beside another module's row that names it. */
 export function projectNameColumn(projectId: SQLWrapper) {
   return sql<string>`(select ${project.name} from ${project} where ${project.id} = ${projectId})`
 }
