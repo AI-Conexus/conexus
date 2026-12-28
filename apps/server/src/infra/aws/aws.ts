@@ -194,8 +194,8 @@ export function createAws(deps: {
   }
 }
 
-/** The adapter's ports under the names the Hub's subjects take them by. */
-export function subjectPortsOf(aws: ReturnType<typeof createAws>) {
+/** The adapter's ports under the names the Hub's modules take them by. */
+export function modulePortsOf(aws: ReturnType<typeof createAws>) {
   return {
     lakeStacks: aws.stacks,
     copyTasks: aws.tasks,

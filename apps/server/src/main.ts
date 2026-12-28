@@ -8,7 +8,7 @@ import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
 import { dataLakeOf, dataOf } from './data-lake-of.ts'
 import { createEdgeHub } from './edge-hub.ts'
 import type { CopyQueue, CopyTasks, LakeReads, LakeStacks, LakeTables } from './infra/aws/aws.ts'
-import { createAws, subjectPortsOf } from './infra/aws/aws.ts'
+import { createAws, modulePortsOf } from './infra/aws/aws.ts'
 import type { CloudflareApps } from './infra/cloudflare/cloudflare.ts'
 import { createCloudflareApps } from './infra/cloudflare/cloudflare.ts'
 import type { CloudflareBridges } from './infra/cloudflare/cloudflare-bridges.ts'
@@ -83,7 +83,7 @@ const SHUTDOWN_LOGOUT_MS = 5_000
 /** `webRoot` is where the built screens are; without them `/` answers 404. */
 export async function createHub(
   config: Config,
-  deps: Omit<Subjects, 'data' | 'access' | 'lakeRuns' | 'lakeClock'> & {
+  deps: Omit<Modules, 'data' | 'access' | 'lakeRuns' | 'lakeClock'> & {
     status: Status
     identity: Identity
     webRoot?: string
@@ -120,11 +120,11 @@ function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]):
   }
 }
 
-type Subjects = ReturnType<typeof subjectsOf>
+type Modules = ReturnType<typeof modulesOf>
 
 export { createEdgeHub }
 
-type SubjectDeps = {
+type ModuleDeps = {
   database: Database
   config: Config
   identity: Identity
@@ -160,13 +160,13 @@ type SubjectDeps = {
 }
 
 /**
- * The subjects past identity, each reaching another only through its ports (code C4), and Neon,
+ * The modules past identity, each reaching another only through its ports (code C4), and Neon,
  * the companies' databases and Cloudflare only through the ports it is given (C56). Deleting a
- * Projeto or a client reaches its apps through the apps' removal, made before either subject. The
+ * Projeto or a client reaches its apps through the apps' removal, made before either module. The
  * Builder's model accounts reach identity the same way, with the installation's seal keys, and its
  * conversations reach Mastra's database only through the pool of Mastra's own login (0010).
  */
-export function subjectsOf(deps: SubjectDeps) {
+export function modulesOf(deps: ModuleDeps) {
   const { database, config, log, neon } = deps
   const identity = deps.identity.ports
   const { appsDomain, sealKeys } = config
@@ -264,14 +264,14 @@ async function runServer(): Promise<void> {
       appLoginKey: config.appLoginKey,
     })
     const cloudflare = createCloudflareApps({ config, log })
-    const subjects = subjectsOf({
+    const modules = modulesOf({
       ...{ database, config, identity, sendMail },
       ...{ neon, companyPostgres, cloudflare, mastraPool, log },
-      ...subjectPortsOf(aws),
+      ...modulePortsOf(aws),
     })
-    const { projects, apps, conversations, modelAccounts, connectors } = subjects
+    const { projects, apps, conversations, modelAccounts, connectors } = modules
     await conversations.prepare()
-    const app = await createHub(config, { status, identity, ...subjects })
+    const app = await createHub(config, { status, identity, ...modules })
     await conversations.start()
     const edge = await createEdgeHub(config, { apps, connectors })
     const grace = shutDownOnSignal(app, edge, {
@@ -281,7 +281,7 @@ async function runServer(): Promise<void> {
       release: () =>
         connectors
           .closeAll(SHUTDOWN_LOGOUT_MS)
-          .finally(() => subjects.lab.flush())
+          .finally(() => modules.lab.flush())
           .finally(() => Promise.all([database.close(), mastraPool.end(), stopTracing(log)]))
           .then(() => undefined),
     })
@@ -293,8 +293,8 @@ async function runServer(): Promise<void> {
       await status.recordStart()
       // The passes at start run after the Hub answers: a Cloudflare or Neon out never keeps it down.
       void apps.repair().catch((error: unknown) => logFailure(log, databaseFailure(error)))
-      void subjects.treatment.sweepAll()
-      void subjects.lab.seed()
+      void modules.treatment.sweepAll()
+      void modules.lab.seed()
       void projects
         .nameDatabases()
         .catch((error: unknown) => logFailure(log, databaseFailure(error)))

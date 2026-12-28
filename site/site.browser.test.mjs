@@ -182,7 +182,7 @@ test('every how-to sits in Develop or Operate', async () => {
   await page.goto(`${ORIGIN}/do/operate/`)
   const operate = (await cards(page)).map(({ href }) => href)
   assert.deepEqual(develop, [
-    '/docs/how-to/add-a-subject/',
+    '/docs/how-to/add-a-module/',
     '/docs/how-to/local-database/',
     '/docs/how-to/app-authoring-in-claude-code/',
     '/docs/how-to/run-conexus/',

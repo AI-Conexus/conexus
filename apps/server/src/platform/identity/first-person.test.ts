@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { Email } from '@conexus/contracts'
 import { mailServer, testMail } from '../../infra/mail/test-mail.ts'
-import { createHub, subjectsOf } from '../../main.ts'
+import { createHub, modulesOf } from '../../main.ts'
 import { testAppPorts } from '../../testing/test-app-ports.ts'
 import type { TestDatabase } from '../../testing/test-database.ts'
 import {
@@ -72,8 +72,8 @@ async function hubOn(t: TestContext, test: TestDatabase) {
   const sendMail = testMail(config)
   const identity = createIdentity({ database, config, log: silent, sendMail })
   const ports = { ...testAppPorts(config), log: silent, mastraPool: test.mastraPool }
-  const subjects = subjectsOf({ database, config, identity, sendMail, ...ports })
-  const app = await createHub(config, { status, identity, ...subjects })
+  const modules = modulesOf({ database, config, identity, sendMail, ...ports })
+  const app = await createHub(config, { status, identity, ...modules })
   t.after(() => app.close())
   return app
 }

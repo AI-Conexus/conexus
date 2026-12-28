@@ -3,7 +3,7 @@ import type { AwsAnswer, LakeId, LakeTables, Where } from '../../../infra/aws/aw
 
 type Dropping = {
   tables: LakeTables
-  /** The company's copies and clocks (modules/lakehouse/ingestion, injected: subjects do not import each other). */
+  /** The company's copies and clocks (modules/lakehouse/ingestion, injected: modules do not import each other). */
   eraseCopies: (companyId: CompanyId) => Promise<'ERASED' | 'LEFT'>
 }
 

@@ -53,7 +53,7 @@ export function createSavedQueries(deps: Deps) {
     list(door: Door<MemberReadAction>) {
       return door.read(async (tx, proof) => {
         // The shared ones go to who reads at least one lake table (founder, 2026-12-16, "2: B"); the
-        // grants are another subject's, so the row policy keeps the company and this keeps the reader.
+        // grants are another module's, so the row policy keeps the company and this keeps the reader.
         const reach = await deps.identity.mayReadLake(tx, proof)
         const readsLake = reach.kind === 'ALL' || reach.containers.length > 0
         const rows = await tx

@@ -40,7 +40,7 @@ Each word opens its entry in the glossary.
 - [Live call](glossary.md#connecting-systems)
 - [Lake](glossary.md#data)
 - [Copy](glossary.md#data)
-- [Subject](glossary.md#code)
+- [Module](glossary.md#code)
 - [Solution](glossary.md#the-product)
 
 ## The five tabs

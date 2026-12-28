@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { testMail } from './infra/mail/test-mail.ts'
-import { subjectsOf } from './main.ts'
+import { modulesOf } from './main.ts'
 import { createIdentity } from './platform/identity/index.ts'
 import { testAppPorts } from './testing/test-app-ports.ts'
 import type { TestDatabase } from './testing/test-database.ts'
@@ -24,7 +24,7 @@ test('o Builder fica registrado no Mastra do Hub, inicia no prepare e para no fe
     log: silent,
     sendMail: testMail(config),
   })
-  const { conversations } = subjectsOf({
+  const { conversations } = modulesOf({
     mastraPool: shared.mastraPool,
     database: shared.database,
     config,

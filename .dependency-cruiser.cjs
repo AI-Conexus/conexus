@@ -1,19 +1,19 @@
 // The import law of code C3 to C8, data D19, testing T5 and web W1, W4 to W7, W13. Every rule below names
 // the guide rule it enforces; scripts/rules.test.ts plants one bad file per rule.
-// A subject is one folder of platform/ or modules/ on the server, and one folder of features/ on the web. The server's
-// subjects have a door; the web's are walled by .dependency-cruiser-web-subjects.cjs (W4). Revalidate by 2027-04-13.
+// A module is one folder of platform/ or modules/ on the server, and has a door. The web's folders of features/
+// are walled by .dependency-cruiser-web-subjects.cjs (W4). Revalidate by 2027-04-13.
 const SERVER = '^apps/server/src'
 const WEB = '^apps/web/src'
-const SUBJECTS = `${SERVER}/(platform|modules)`
-// One folder per subject. Two areas hold more than one: the lakehouse's and the agents'.
-const SUBJECT = '((?:lakehouse|agents)/[^/]+|[^/]+)'
+const MODULE_ROOTS = `${SERVER}/(platform|modules)`
+// One folder per module. Two areas hold more than one: the lakehouse's and the agents'.
+const MODULE = '((?:lakehouse|agents)/[^/]+|[^/]+)'
 const INFRA = `${SERVER}/infra`
-// The door of a subject is the index.ts at its root, or a public-<name>.tsx there (Node strips no types from .tsx, so index.ts cannot re-export one); a file deeper in is the inside (C4).
+// The door of a module is the index.ts at its root, or a public-<name>.tsx there (Node strips no types from .tsx, so index.ts cannot re-export one); a file deeper in is the inside (C4).
 const PUBLIC_DOOR =
   '(^|/)(platform|modules)/((lakehouse|agents)/)?[^/]+/(index\\.ts|public-[a-z]+\\.tsx)$'
-// The door of a subject's tables: only a schema.ts (a foreign key) imports it (C8).
+// The door of a module's tables: only a schema.ts (a foreign key) imports it (C8).
 const TABLE_DOOR = '(^|/)(platform|modules)/((lakehouse|agents)/)?[^/]+/public-schema\\.ts$'
-// The Postgres schema the agents' subjects share, the one file of an area outside a subject.
+// The Postgres schema the agents' modules share, the one file of an area outside a module.
 const AGENTS_SCHEMA = `${SERVER}/modules/agents/schema\\.ts$`
 // The helpers a test shares are the files named test-*.ts, in any folder of the server (T5).
 const TEST_HELPER = `${SERVER}/.*/test-[^/]+\\.ts$`
@@ -27,7 +27,7 @@ const DRIVER_MODULES = `${SERVER}/(infra/database/(database|migrate|test-mastra-
 // apps are their packages.
 const DATA = `^(${SERVER}/modules/(connectors|lakehouse/ingestion|ontology|data)/|packages/(connectors|connector-sdk)/)`
 const AGENTS_AND_APPS = '^packages/(agents|app-sdk|app-contract)/'
-// The subjects of modules/lakehouse/ make the lake: they reach each other, and no other subject reaches them.
+// The modules of modules/lakehouse/ make the lake: they reach each other, and no other module reaches them.
 const LAKE = `${SERVER}/modules/lakehouse/`
 // C56: each SDK of a provider only in its adapter.
 const ADAPTERS = require('./.dependency-cruiser-adapters.cjs')
@@ -48,23 +48,23 @@ const APP_SDK_CONNECTORS = '^packages/app-sdk/src/connectors\\.ts$'
 module.exports = {
   forbidden: [
     {
-      name: 'no-loose-file-in-a-subject',
-      comment: 'C6: a file in platform/ or modules/ belongs to a subject folder.',
+      name: 'no-loose-file-in-a-module',
+      comment: 'C6: a file in platform/ or modules/ belongs to a module folder.',
       severity: 'error',
-      from: { path: `${SUBJECTS}/((lakehouse|agents)/)?[^/]+\\.tsx?$`, pathNot: AGENTS_SCHEMA },
+      from: { path: `${MODULE_ROOTS}/((lakehouse|agents)/)?[^/]+\\.tsx?$`, pathNot: AGENTS_SCHEMA },
       to: {},
     },
     {
-      name: 'subject-only-through-public',
+      name: 'module-only-through-public',
       comment:
-        'C4: another subject of the server is reached only through its index.ts. A server test is held by T5 below, which also lets it use the test Hub.',
+        'C4: another module of the server is reached only through its index.ts. A server test is held by T5 below, which also lets it use the test Hub.',
       severity: 'error',
       from: {
-        path: `${SUBJECTS}/${SUBJECT}/`,
+        path: `${MODULE_ROOTS}/${MODULE}/`,
         pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER],
       },
       to: {
-        path: `${SUBJECTS}/`,
+        path: `${MODULE_ROOTS}/`,
         pathNot: [`${SERVER}/$1/$2/`, PUBLIC_DOOR, TABLE_DOOR, AGENTS_SCHEMA],
       },
     },
@@ -96,9 +96,9 @@ module.exports = {
       },
     },
     {
-      name: 'subject-does-not-reach-lake',
+      name: 'module-does-not-reach-lake',
       comment:
-        "A subject outside the lake's own does not import the lake. A foreign key's table object comes by public-schema.ts (C8).",
+        "A module outside the lake's own does not import the lake. A foreign key's table object comes by public-schema.ts (C8).",
       severity: 'error',
       from: {
         path: `${SERVER}/(platform|modules)/`,
@@ -139,10 +139,10 @@ module.exports = {
     {
       name: 'server-root-only-through-public',
       comment:
-        'C4: main.ts, conversations-of.ts and first-person-arguments.ts, at the root of the server, reach a subject only through its index.ts.',
+        'C4: main.ts, conversations-of.ts and first-person-arguments.ts, at the root of the server, reach a module only through its index.ts.',
       severity: 'error',
       from: { path: `${SERVER}/[^/]+\\.tsx?$`, pathNot: `${SERVER}/.*\\.test\\.tsx?$` },
-      to: { path: `${SUBJECTS}/`, pathNot: PUBLIC_DOOR },
+      to: { path: `${MODULE_ROOTS}/`, pathNot: PUBLIC_DOOR },
     },
     {
       name: 'table-door-only-for-foreign-keys-and-schema',
@@ -153,19 +153,19 @@ module.exports = {
       to: { path: TABLE_DOOR },
     },
     {
-      name: 'subject-does-not-import-the-agents-settings',
+      name: 'module-does-not-import-the-agents-settings',
       comment:
-        'C4: no subject outside modules/agents/ imports model-accounts/ or network/; main.ts hands them over.',
+        'C4: no module outside modules/agents/ imports model-accounts/ or network/; main.ts hands them over.',
       severity: 'error',
       from: { path: `${SERVER}/(platform|modules)/(?!agents/)` },
       to: { path: `${SERVER}/modules/agents/((model-accounts|network)/|schema\\.ts$)` },
     },
     {
-      name: 'infra-does-not-import-subject',
-      comment: 'C7: infra/ holds no subject and imports none.',
+      name: 'infra-does-not-import-module',
+      comment: 'C7: infra/ holds no module and imports none.',
       severity: 'error',
       from: { path: `${INFRA}/` },
-      to: { path: `${SUBJECTS}/` },
+      to: { path: `${MODULE_ROOTS}/` },
     },
     {
       name: 'platform-does-not-import-module',

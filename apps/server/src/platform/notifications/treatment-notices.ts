@@ -26,7 +26,7 @@ type Deps = {
 type Written = Readonly<{ change: TreatmentNews; personId: PersonId }>
 
 /** The hour of a run reads in the zone of the copies' schedule (`COPY_TIMEZONE`). The Hub's walls
- * keep this subject off the lake's, so the value is written here and a test holds the two equal. */
+ * keep this module off the lake's, so the value is written here and a test holds the two equal. */
 const HOUR = new Intl.DateTimeFormat('pt-BR', {
   hour: '2-digit',
   minute: '2-digit',

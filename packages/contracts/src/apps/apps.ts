@@ -208,7 +208,7 @@ export const AppVersion = z.object({
 export type AppVersion = z.infer<typeof AppVersion>
 
 export const OfProject = z.object({ companyId: CompanyId, projectId: ProjectId })
-/** A Projeto of a company, as the Hub's subjects name one. */
+/** A Projeto of a company, as the Hub's modules name one. */
 export type OfProject = z.infer<typeof OfProject>
 
 /**

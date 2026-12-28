@@ -35,7 +35,7 @@ type TreatedTable = Readonly<{
 
 /**
  * What the lake's reads need of the copies, the treatment and AWS, given by the Hub's start: data
- * imports neither subject (C4, C6).
+ * imports neither module (C4, C6).
  */
 type LakeDeps = Readonly<{
   lakeOf(

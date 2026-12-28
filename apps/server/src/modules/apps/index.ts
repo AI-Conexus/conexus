@@ -64,7 +64,7 @@ export function appAccessOf(database: Database) {
 
 /**
  * How deleting a Projeto, or a client, removes its apps: Workers, schemas and logins before rows
- * (code C8). It needs no other subject, so `main.ts` makes it first and hands it to both.
+ * (code C8). It needs no other module, so `main.ts` makes it first and hands it to both.
  */
 export function createAppRemoval(deps: RemovalDeps) {
   return Object.freeze({

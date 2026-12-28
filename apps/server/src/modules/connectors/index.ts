@@ -76,7 +76,7 @@ export type ConnectorTuning = {
 export type Connectors = ReturnType<typeof createConnectors>
 
 /**
- * The company's connections to outside systems (decision 0056): the only subject that imports the
+ * The company's connections to outside systems (decision 0056): the only module that imports the
  * kit and opens a connection's seal. A double's origin the configuration names for a connector the
  * kit does not have refuses the Hub (criterion 16), and so does an app's keys for a connector the
  * kit does not have or that is not OAuth (19.1, criterion 10). Tests shorten the deadline.

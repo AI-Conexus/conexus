@@ -14,7 +14,7 @@ export type ConnectorApp = Readonly<{
 /**
  * The installation's apps, by connector id, from one file (S31): JSON
  * `{ "<connector id>": { "clientId": "...", "clientSecret": "..." } }`, strict, no empty value;
- * `{}` is none. Whether the kit has each connector, and an OAuth one, the connectors subject decides.
+ * `{}` is none. Whether the kit has each connector, and an OAuth one, the connectors module decides.
  */
 export const ConnectorApps = {
   parse(text: string): ReadonlyMap<string, ConnectorApp> {

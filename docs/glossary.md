@@ -217,7 +217,7 @@ question.
 ## Code
 
 **Module**: A server folder that owns one product theme, with its routes, tables, tests and
-`index.ts`. Code and documents still say "subject".
+`index.ts`.
 _Avoid_: subject, domain, feature (that is the web app's folder).
 
 **Public interface**: What a module's `index.ts` exports. Code and documents still say "door".

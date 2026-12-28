@@ -3,7 +3,7 @@ import type { CommandTx, ReadTx, Scope } from '../../infra/database/database.ts'
 
 /**
  * What deleting a Projeto asks of its app (code C4): Projects names the port, and `main.ts` hands
- * it the apps' own, made before either subject exists.
+ * it the apps' own, made before either module exists.
  */
 export type AppRemoval = {
   claimForDeletion(

@@ -13,7 +13,7 @@ import {
 } from '@conexus/contracts'
 import { hashPassword } from 'better-auth/crypto'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { createAws, subjectPortsOf } from '../../apps/server/src/infra/aws/aws.ts'
+import { createAws, modulePortsOf } from '../../apps/server/src/infra/aws/aws.ts'
 import { testAws } from '../../apps/server/src/infra/aws/test-aws.ts'
 import { awsServer } from '../../apps/server/src/infra/aws/test-aws-server.ts'
 import { createCloudflareApps } from '../../apps/server/src/infra/cloudflare/cloudflare.ts'
@@ -23,7 +23,7 @@ import { closeListeners } from '../../apps/server/src/infra/lifecycle.ts'
 import { createMail } from '../../apps/server/src/infra/mail/mail.ts'
 import { createNeonProjects } from '../../apps/server/src/infra/neon/neon.ts'
 import { neonServer } from '../../apps/server/src/infra/neon/test-neon.ts'
-import { createEdgeHub, createHub, subjectsOf } from '../../apps/server/src/main.ts'
+import { createEdgeHub, createHub, modulesOf } from '../../apps/server/src/main.ts'
 import { createCompanyPostgres } from '../../apps/server/src/modules/apps/postgres/company-postgres.ts'
 import { pgTransport } from '../../apps/server/src/modules/apps/postgres/test-company-postgres.ts'
 import { createIdentity } from '../../apps/server/src/platform/identity/index.ts'
@@ -130,12 +130,12 @@ export async function liveHub(
     ...{ database: database.database, config, sendMail },
     ...{ log: silent },
   })
-  const subjects = subjectsOf({
+  const modules = modulesOf({
     database: database.database,
     mastraPool: database.mastraPool,
     ...{ config, identity, sendMail },
     neon: createNeonProjects({ config, log: silent }),
-    ...subjectPortsOf(createAws({ config, log: silent })),
+    ...modulePortsOf(createAws({ config, log: silent })),
     companyPostgres: createCompanyPostgres({
       transport: pgTransport,
       appLoginKey: config.appLoginKey,
@@ -143,8 +143,8 @@ export async function liveHub(
     cloudflare: createCloudflareApps({ config, log: silent }),
     log: silent,
   })
-  const { apps, conversations, connectors } = subjects
-  const app = await createHub(config, { status, identity, ...subjects, webRoot: WEB_ROOT })
+  const { apps, conversations, connectors } = modules
+  const app = await createHub(config, { status, identity, ...modules, webRoot: WEB_ROOT })
   closing.hub = () => closeListeners([app], () => conversations.close())
   const edge = await createEdgeHub(config, { apps, connectors })
   t.after(() => edge.close())
