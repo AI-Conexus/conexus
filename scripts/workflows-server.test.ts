@@ -41,7 +41,7 @@ function workflow(name: string): Workflow {
   return parse(text(name))
 }
 
-const NOT_CODE = ['releases/note.md', 'docs/**', 'knowledge/**', '.agents/**', '*.md']
+const NOT_CODE = ['releases/note.md', 'docs/**', '.agents/**', '*.md']
 const PUSHES: Record<string, unknown> = {
   'publish.yml': { branches: ['main'], paths: ['releases/note.md'] },
   'publish-teste.yml': { branches: ['main'], 'paths-ignore': NOT_CODE },

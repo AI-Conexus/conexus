@@ -3,7 +3,7 @@ import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../lib/fixtures.ts'
-import { ACTIVE_CLIENT, centralHub, hubServer } from '../../../lib/test-hub.tsx'
+import { ACTIVE_COMPANY, centralHub, hubServer } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
 import type { View } from '../test-hub.tsx'
 import { accountOf, choose, modelHub, pickFromMenu } from '../test-hub.tsx'
@@ -127,8 +127,8 @@ test('Ligar conta na página da pessoa liga uma conta dela', async () => {
 
 test('Tipos de conta: "Chave de API" sempre ligada, e cada assinatura manda a lista final', async () => {
   const shown = view()
-  server.use(...centralHub([ACTIVE_CLIENT]))
-  const { sent } = open(shown, `/operations/clients/${ACTIVE_CLIENT.companyId}`)
+  server.use(...centralHub([ACTIVE_COMPANY]))
+  const { sent } = open(shown, `/operations/clients/${ACTIVE_COMPANY.companyId}`)
   expect(await screen.findByRole('heading', { name: 'Tipos de conta' })).toBeTruthy()
   expect(screen.getByText('Chave de API · sempre ligada')).toBeTruthy()
   expect(screen.getAllByRole('checkbox')).toHaveLength(2)

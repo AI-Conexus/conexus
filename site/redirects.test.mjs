@@ -18,7 +18,7 @@ test('o endereço antigo do Construtor leva a Apps', () => {
   for (const from of ['/agents/builder/', '/knowledge/agents/builder/']) {
     assert.deepEqual(
       rules.find((rule) => rule[0] === from),
-      [from, '/knowledge/apps/builder/', '301'],
+      [from, '/docs/explanation/apps/builder/', '301'],
     )
   }
 })
@@ -26,7 +26,8 @@ test('o endereço antigo do Construtor leva a Apps', () => {
 for (const [from, to, status] of rules) {
   test(`${from} goes to ${to} with 301`, () => {
     assert.equal(status, '301')
-    assert.ok(existsSync(`${BUILD}${to.replace(/^\/|\/$/g, '')}/index.html`), `${to} has no page`)
+    const served = to.endsWith('.md') ? to.slice(1) : `${to.replace(/^\/|\/$/g, '')}/index.html`
+    assert.ok(existsSync(`${BUILD}${served}`), `${to} has no page`)
     const old = from.replace(/^\/|\/$/g, '')
     assert.ok(!existsSync(`${BUILD}${old}/index.html`), `${from} still has a page`)
     assert.ok(!existsSync(`${BUILD}${old}.html`), `${from} still has a page`)

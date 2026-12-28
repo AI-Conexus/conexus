@@ -43,14 +43,14 @@ test('o job site roda o build só quando muda o que o site lê', () => {
     }
     for (const path of [
       'site/sidebars.mjs',
-      'knowledge/data/connectors.md',
+      'docs/explanation/data/connectors.md',
       'packages/connectors/README.md',
       'VISION.md',
       'docs/architecture.md',
       'docs/start.md',
       'docs/glossary.md',
       'docs/tutorials/first-change.md',
-      'docs/guides/delivery.md',
+      'docs/rules/delivery.md',
       'docs/decisions/access/0001-x.md',
       'docs/how-to/hub-mail.md',
       'docs/reference/stack.md',

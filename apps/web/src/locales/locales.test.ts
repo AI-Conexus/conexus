@@ -31,6 +31,15 @@ test('os dois idiomas têm os mesmos namespaces', () => {
   assert.deepEqual(namespacesOf('en'), namespacesOf('pt-BR'))
 })
 
+// The Lab has no screen yet; when it has one, its own words for an experiment are excepted here.
+test('nenhum texto de tela diz rodada, que se chama execução', () => {
+  for (const file of namespacesOf('pt-BR')) {
+    for (const [key, text] of Object.entries(catalog('pt-BR', file))) {
+      assert.doesNotMatch(text, /\brodadas?\b/i, `${file} ${key}`)
+    }
+  }
+})
+
 for (const file of namespacesOf('en')) {
   test(`${file}: as mesmas chaves e os mesmos valores a preencher, nenhum texto vazio`, () => {
     const english = catalog('en', file)
@@ -44,3 +53,13 @@ for (const file of namespacesOf('en')) {
     }
   })
 }
+
+test('nenhum texto de tela diz Hub, que se chama Conexus', () => {
+  for (const language of ['en', 'pt-BR']) {
+    for (const file of namespacesOf(language)) {
+      for (const [key, text] of Object.entries(catalog(language, file))) {
+        assert.doesNotMatch(text, /\bhub\b/i, `${language} ${file} ${key}`)
+      }
+    }
+  }
+})

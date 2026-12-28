@@ -21,7 +21,7 @@ verificado**. A claim without an origin reaches no verdict, option or founder's 
   data platform may inform it and is never its main basis.
 
 Each reference names the situation it solves and carries one match label: **mesma situação** (both
-questions of [code C75](../../../../docs/guides/code.md) answered yes, with `file:line` or a quoted
+questions of [code C75](../../../../docs/rules/code.md) answered yes, with `file:line` or a quoted
 sentence), **situação diferente: <a diferença>** (shows a shape, never grounds a verdict) or **não
 faz** (with where it was searched).
 
@@ -50,8 +50,8 @@ cell claims? A row that fails is fixed or dropped with what rested on it.
 
 ## The reference table
 
-It lives in the card ([delivery L21](../../../../docs/guides/delivery.md)); the verdicts are
-[code C75](../../../../docs/guides/code.md)'s. Count lines in `main` before and after: the goal is
+It lives in the card ([delivery L21](../../../../docs/rules/delivery.md)); the verdicts are
+[code C75](../../../../docs/rules/code.md)'s. Count lines in `main` before and after: the goal is
 the fewest that stay correct.
 
 | Peça | Unidade | Hoje no main | Referência | Como a referência faz | Veredito | Prova, se não for nativo | Linhas, hoje e depois | Decidido antes, e se resiste | Decisão | Arquivo novo |
@@ -79,7 +79,7 @@ descriptions, skills), each rule gets a row naming its owner today and after.
    rewritten in that unit.
 5. A matrix cell that says "sem detalhe" or "não abre" for something the person sees carries the
    founder's word; without it the cell opens on what the tool keeps.
-6. Piece before screen ([design V62](../../../../docs/guides/design.md)): the card lists the
+6. Piece before screen ([design V62](../../../../docs/rules/design.md)): the card lists the
    `components/` pieces each screen uses and the new ones, each with its reference row, showcase entry
    and `DESIGN.md` line in the unit of the screen that uses it.
 7. Replace, never beside. A unit that rebuilds a screen deletes the old one, with the pieces, texts,

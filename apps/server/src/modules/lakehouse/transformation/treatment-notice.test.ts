@@ -94,7 +94,7 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
     assert.match(
       sent.text,
       new RegExp(
-        `A tabela ${label} não trocou na rodada das \\d{2}:\\d{2}: um teste que trava falhou, ou uma tabela que ela confere não trocou\\. A versão anterior segue no ar\\.`,
+        `A tabela ${label} não trocou na execução das \\d{2}:\\d{2}: um teste que trava falhou, ou uma tabela que ela confere não trocou\\. A versão anterior segue no ar\\.`,
       ),
     )
     assert.ok(sent.text.includes('Abrir a tabela'))
@@ -130,7 +130,7 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
   const back = mail.sent[2]
   assert.match(
     back?.text ?? '',
-    new RegExp(`A tabela ${label} voltou a trocar na rodada das \\d{2}:\\d{2}\\.`),
+    new RegExp(`A tabela ${label} voltou a trocar na execução das \\d{2}:\\d{2}\\.`),
   )
 
   await ended(on, [built(NOTAS), built(PARCEIROS)])
@@ -150,7 +150,7 @@ test('a hora do e-mail é a do fuso das cópias', async (t) => {
     hourCycle: 'h23',
     timeZone: COPY_TIMEZONE,
   }).format(row.created_at)
-  assert.ok(mail.sent[0]?.text.includes(`na rodada das ${hour}:`), mail.sent[0]?.text)
+  assert.ok(mail.sent[0]?.text.includes(`na execução das ${hour}:`), mail.sent[0]?.text)
 })
 
 test('uma por mudança: HELD, SKIPPED, HELD e HELD, FAILED, HELD avisam uma vez; HELD, SKIPPED, BUILT e HELD, FAILED, BUILT dão "voltou"', async (t) => {

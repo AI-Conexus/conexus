@@ -31,9 +31,9 @@ async function awaiting(t: Parameters<typeof hubWithMail>[0]) {
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA)
   const response = await post(hub, ana, '/api/clients', BODY)
-  const { client } = Object(response.json())
-  const invitations = `/api/companies/${client.companyId}/invitations`
-  return { hub, ana, client, invitations, first: String(client.state.ownerInvitation.id) }
+  const { client: company } = Object(response.json())
+  const invitations = `/api/companies/${company.companyId}/invitations`
+  return { hub, ana, client: company, invitations, first: String(company.state.ownerInvitation.id) }
 }
 
 test('o operador reenvia, cancela e convida de novo pelo convite de 4.1; um segundo vivo, 409 OWNER_INVITATION_OPEN; outro papel ou um operador, recusados', async (t) => {
@@ -173,7 +173,7 @@ async function passwordFrom(hub: Hub, invitationId: string): Promise<string> {
 }
 
 test('primeiro dono: convite e e-mail dizem Conexus, Dono e "primeiro dono"; aceito, o dono vê a empresa e o operador não; a mesma pessoa em dois cadastros é dona dos dois (A16)', async (t) => {
-  const { hub, ana, client, first } = await awaiting(t)
+  const { hub, ana, client: company, first } = await awaiting(t)
   const [mail] = hub.mail.sent
   assert.equal(mail?.subject, 'Conexus convidou você para ser o primeiro dono de Empresa Teste')
   assert.ok(mail?.text.includes('Conexus convidou você para ser o primeiro dono de Empresa Teste'))
@@ -202,7 +202,7 @@ test('primeiro dono: convite e e-mail dizem Conexus, Dono e "primeiro dono"; ace
       .map((one: { company: { id: string }; role: string }) => [one.company.id, one.role])
       .sort(),
     [
-      [client.companyId, 'owner'],
+      [company.companyId, 'owner'],
       [second.companyId, 'owner'],
     ].sort(),
   )
@@ -218,7 +218,7 @@ test('primeiro dono: convite e e-mail dizem Conexus, Dono e "primeiro dono"; ace
   assert.deepEqual(Object((await companiesOf(hub, ana.cookie)).json()).companies, [])
   const read = await hub.app.inject({
     method: 'GET',
-    url: `/api/companies/${client.companyId}`,
+    url: `/api/companies/${company.companyId}`,
     headers: { cookie: ana.cookie },
   })
   assert.equal(read.statusCode, 404)
@@ -229,13 +229,13 @@ test('o endereço do administrador recusado pelo provedor: 201 com o cliente e m
   const ana = await personOn(hub, ANA)
   hub.mail.state.mode = 'BOUNCE'
   const response = await post(hub, ana, '/api/clients', BODY)
-  const { client, mailBounced } = Object(response.json())
+  const { client: company, mailBounced } = Object(response.json())
   assert.deepEqual(
-    [response.statusCode, mailBounced, client.state.kind],
+    [response.statusCode, mailBounced, company.state.kind],
     [201, true, 'AWAITING_OWNER'],
   )
-  const invitations = `/api/companies/${client.companyId}/invitations`
-  const first = String(client.state.ownerInvitation.id)
+  const invitations = `/api/companies/${company.companyId}/invitations`
+  const first = String(company.state.ownerInvitation.id)
   assert.deepEqual(
     await hub.test.asOwner('select mailed_at is not null as mailed from auth.invitation'),
     [{ mailed: true }],

@@ -19,7 +19,7 @@ import { PROJECT_STATES } from './sweep-project-states.ts'
 import { QUERIES_STATES } from './sweep-queries-states.ts'
 import { RECOVERY_STATES } from './sweep-recovery-states.ts'
 import {
-  CLIENT_ID,
+  COMPANY_ID,
   central,
   companies,
   INVITATION,
@@ -93,7 +93,7 @@ export const STATES: State[] = [
   },
   {
     name: 'cliente aguardando, convidar outro e-mail',
-    path: `/operations/clients/${CLIENT_ID}`,
+    path: `/operations/clients/${COMPANY_ID}`,
     replies: central('AWAITING'),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Convidar outro e-mail' }).click()
@@ -102,7 +102,7 @@ export const STATES: State[] = [
   },
   {
     name: 'cliente aguardando, corrigir dados',
-    path: `/operations/clients/${CLIENT_ID}`,
+    path: `/operations/clients/${COMPANY_ID}`,
     replies: central('AWAITING'),
     settle: async (page) => {
       await page.getByRole('button', { name: 'Corrigir dados' }).click()
@@ -111,7 +111,7 @@ export const STATES: State[] = [
   },
   {
     name: 'cliente ativo',
-    path: `/operations/clients/${CLIENT_ID}`,
+    path: `/operations/clients/${COMPANY_ID}`,
     replies: central('ACTIVE'),
     settle: (p) => waitFor(p, 'Convidar pessoa'),
   },

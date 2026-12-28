@@ -20,12 +20,12 @@ export const ConnectionName = z.string().trim().min(1).max(60)
 const Person = z.object({ id: PersonId, name: z.string() })
 
 /** How the Hub reaches a company's database (decision 0092), fixed at Ligar. */
-export const DATABASE_REACH_KINDS = ['CLOUDFLARE', 'DIRECT'] as const
-export type DatabaseReachKind = (typeof DATABASE_REACH_KINDS)[number]
+export const DATABASE_CONNECTIVITY_KINDS = ['CLOUDFLARE', 'DIRECT'] as const
+export type DatabaseConnectivityKind = (typeof DATABASE_CONNECTIVITY_KINDS)[number]
 
 /** The state of a database connection's table discovery: its reach, and its last round. */
 export const DatabaseStatus = z.object({
-  reach: z.enum(DATABASE_REACH_KINDS),
+  reach: z.enum(DATABASE_CONNECTIVITY_KINDS),
   /** `IDLE`: no round yet, or the last one ended well. */
   discovery: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('IDLE') }),

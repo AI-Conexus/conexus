@@ -7,7 +7,7 @@ change below and write in the pull request what a running copy or call sees. A r
 [sources](sources.md#3-when-to-stop-and-how-to-ask) says, before the change.
 
 How the copy reads a table, keeps its point and removes rows is
-[What a pass keeps](../../../../knowledge/lakehouse/passes.md). Two facts decide most rows: the
+[What a pass keeps](../../../../docs/explanation/lakehouse/passes.md). Two facts decide most rows: the
 Hub and the task find a marked table's declaration by its source, the source table or the
 operation id (`apps/extraction/tap/src/tap.ts#chosen`,
 `connectors/copy-source.ts#declarationsIn`); and the lake name is the one saved
@@ -15,10 +15,10 @@ when the table was marked, in `copies.lake_table` (the copies' tables file on th
 
 | Change | What a running copy or call sees | Proof |
 | --- | --- | --- |
-| An operation id | Never: apps, the agent's tools and a notebook keep the ids. A table whose `source` names the old id fails its round: it is no read of the connector | [live](../../../../knowledge/connectors/live.md), "Where the operation ids are kept"; `connector-sdk/src/tables-operation.ts#operationPage` |
-| The answer `{ linhas, temMais }` | Never: apps read it | [live](../../../../knowledge/connectors/live.md) |
+| An operation id | Never: apps, the agent's tools and a notebook keep the ids. A table whose `source` names the old id fails its round: it is no read of the connector | [live](../../../../docs/explanation/connectors/live.md), "Where the operation ids are kept"; `connector-sdk/src/tables-operation.ts#operationPage` |
+| The answer `{ linhas, temMais }` | Never: apps read it | [live](../../../../docs/explanation/connectors/live.md) |
 | An operation's `output`, a field the answer drops or adds | A live call answers the new rows. A `DECLARED` column whose `path` is gone arrives empty, and a value of the wrong type makes the read `UNREADABLE` | `connector-sdk/src/tables-operation.ts#cellOf`. Stop and ask when an app reads the field |
-| A table's `source` | The asked source is missing from the discovered catalog, and every round of its copy fails with `COPY_SOURCE_UNREADABLE` | `conexus_extraction/entry.py#_chosen`; [A table the source does not have](../../../../knowledge/lakehouse/missing-tables.md), "The task stays strict". Stop and ask |
+| A table's `source` | The asked source is missing from the discovered catalog, and every round of its copy fails with `COPY_SOURCE_UNREADABLE` | `conexus_extraction/entry.py#_chosen`; [A table the source does not have](../../../../docs/explanation/lakehouse/missing-tables.md), "The task stays strict". Stop and ask |
 | A table's `key` | The next round merges into `bronze` by the new key; what that does to the rows already there is not proved | `update.py#_merges`. Stop and ask |
 | A table's `mode`, to `FULL` | The next pass reads the table whole and ignores the saved point; the first whole pass removes what the source no longer has | `apps/extraction/tap/src/pass.ts#planOf` |
 | A table's `mode`, from `FULL` | A `FULL` table saves no point, so the first pass by date reads the table whole | `apps/extraction/tap/src/point.ts#doneOf` |
@@ -27,7 +27,7 @@ when the table was marked, in `copies.lake_table` (the copies' tables file on th
 | A new column | It enters by itself, in `raw` and in `bronze`; rows already there hold it empty until a pass brings them again | `union_by_name` in the extraction's `target.py` and `update.py` |
 | A column that leaves | It stays in `raw` and `bronze`; the rows the copy brings from then on hold it empty | the same `union_by_name`, which never drops a column |
 | A table's `name` | A marked table keeps its lake name; only a table marked after the change takes the new suggestion | `copy-source.ts#declarationsIn`, `connector-sdk/src/tables.ts#suggestedLakeName` |
-| A table taken out of `declared` | A copy that marked it asks for it every round, and the source is missing from the discovered catalog, so the round fails | `conexus_extraction/entry.py#_chosen`; [A table the source does not have](../../../../knowledge/lakehouse/missing-tables.md). Stop and ask |
+| A table taken out of `declared` | A copy that marked it asks for it every round, and the source is missing from the discovered catalog, so the round fails | `conexus_extraction/entry.py#_chosen`; [A table the source does not have](../../../../docs/explanation/lakehouse/missing-tables.md). Stop and ask |
 | `credentialClass` | `EXCLUSIVE` shows the lake as unavailable for the connector (`copy-source.ts#unavailableFor`); what a copy already marked does next is not proved | Stop and ask |
 | `treated` | The treatment reads the current declaration, so its `silver` table follows the new `SELECT` | `copy-source.ts#treatedLookupIn`. Stop and ask when an app reads that table |
 | A table's `deletes` set to `LISTED` (a new removal list) | The Hub marks it with its table at the next start, and its keys leave `bronze` from then on | `lake-lists.ts`, `update.py#_removes` |

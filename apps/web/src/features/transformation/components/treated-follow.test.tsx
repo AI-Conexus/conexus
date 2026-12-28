@@ -32,7 +32,7 @@ test('com a rodada aberta, a lista é lida de novo a cada 5 s, e a tabela mostra
   })
   await vi.advanceTimersByTimeAsync(5_100)
 
-  expect(await main.findByText(/Última rodada/)).toBeTruthy()
+  expect(await main.findByText(/Última execução/)).toBeTruthy()
   expect(main.queryByRole('button', { name: 'Parar' })).toBeNull()
 })
 

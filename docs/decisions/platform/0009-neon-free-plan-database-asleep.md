@@ -28,4 +28,4 @@ A cause that keeps the database awake cannot leave; the founder then chooses wha
 
 ## State
 
-Brought. Founder, 2026-10-13: "2. B ... Neon pago apenas quando tiver as empresa elas nem sabem que vou epdir, então sistema tem que estar funcional primeiro". Accepted 2026-10-14, when the founder used step 2: "Deu certo". The first decision was the free plan until the first company. On Mastra's scheduler keeping the database awake ([data D27](../../guides/data.md)), founder, 2026-11-01: "3. Okay, mas vou depois por agora no gratuito". Paid since 2026-11-12 (0068).
+Brought. Founder, 2026-10-13: "2. B ... Neon pago apenas quando tiver as empresa elas nem sabem que vou epdir, então sistema tem que estar funcional primeiro". Accepted 2026-10-14, when the founder used step 2: "Deu certo". The first decision was the free plan until the first company. On Mastra's scheduler keeping the database awake ([data D27](../../rules/data.md)), founder, 2026-11-01: "3. Okay, mas vou depois por agora no gratuito". Paid since 2026-11-12 (0068).

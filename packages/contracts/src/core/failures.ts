@@ -11,10 +11,11 @@ import { CONVERSATION_FAILURES } from '../conversations/conversation-failures.ts
 import { CAPACITY } from '../identity/capacity.ts'
 import { IDENTITY_FAILURES } from '../identity/identity-failures.ts'
 import { PEOPLE_FAILURES } from '../identity/people-failures.ts'
+import { LAB_FAILURES } from '../lab/lab-failures.ts'
 import { LAKE_COPY_FAILURES } from '../lakehouse/lake-copy-failures.ts'
 import { ProblemPosition, TREATMENT_FAILURES } from '../lakehouse/treatment-failures.ts'
 import { MODEL_ACCOUNT_FAILURES } from '../model-accounts/model-account-failures.ts'
-import { CLIENT_FAILURES } from '../operations/client-failures.ts'
+import { COMPANY_FAILURES } from '../operations/company-failures.ts'
 import { PROJECT_FAILURES } from '../projects/project-failures.ts'
 import type { FailureRow } from './failure-row.ts'
 
@@ -200,7 +201,7 @@ export const FAILURES = {
     actionKind: 'NONE',
   },
   // The registration's own refusals: the two on a field show no action, as the card says.
-  ...CLIENT_FAILURES,
+  ...COMPANY_FAILURES,
   ...PEOPLE_FAILURES,
   // Etapa C, U3: a grant whose person or group, or whose connection or table, left meanwhile.
   DATA_GRANT_TARGET_GONE: {
@@ -255,6 +256,7 @@ export const FAILURES = {
   ...APP_FAILURES,
   ...APP_VERSION_FAILURES,
   ...APP_DATA_FAILURES,
+  ...LAB_FAILURES,
   ...MODEL_ACCOUNT_FAILURES,
   ...CONNECTOR_FAILURES,
   ...LAKE_COPY_FAILURES,

@@ -18,7 +18,7 @@ import { withoutFences } from './check-docs-method.ts'
 
 /** Dated records and planned code: what they name was true then, or is yet to be written. */
 const RECORDS: readonly [RegExp, string][] = [
-  [/^\.agents\/references\/metodo\.md$/, 'the founder-word log names what stood on each date'],
+  [/^\.agents\/references\/method\.md$/, 'the founder-word log names what stood on each date'],
   [/^docs\/decisions\//, 'a decision is a dated record of its reason'],
 ]
 
@@ -55,7 +55,7 @@ const EXTENSION = /\.(?:ts|tsx|md|json|cjs|mjs|js|sql|ya?ml|grit|svg|css|html|to
 const NOT_A_PATH = /[\s<>*{}$…|()=,;'"[\]]|:\/\//
 const SPAN = /`([^`\n]+)`/g
 const LINE_RANGE = /:\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/
-const TOP_FOLDER = /^(?:apps|packages|scripts|docs|infra|knowledge|tests|site|\.agents|\.github)\//
+const TOP_FOLDER = /^(?:apps|packages|scripts|docs|infra|tests|site|\.agents|\.github)\//
 const WEB_ADDRESS = /^[\w-]+\.[\w.-]+\//
 const PACKAGE_OF = /^((?:apps|packages)\/[^/]+)\//
 /** `{a,b}` in a path: a type in braces, `{ a, b }`, holds spaces and is left alone. */

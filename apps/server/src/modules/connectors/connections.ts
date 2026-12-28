@@ -6,7 +6,7 @@ import type {
   Connection,
   ConnectionDetail,
   ConnectionList,
-  DatabaseReachKind,
+  DatabaseConnectivityKind,
 } from '@conexus/contracts'
 import { ConnectionId, ConnectionName } from '@conexus/contracts'
 import { and, asc, eq, sql } from 'drizzle-orm'
@@ -64,7 +64,7 @@ export type Link = Viewer & {
   name: string
   credential: Record<string, string>
   attemptKey: string
-  reach?: DatabaseReachKind | undefined
+  reach?: DatabaseConnectivityKind | undefined
 }
 
 /** The connector and its pasted-fields login; an OAuth connector links through its sign-in (sign-ins.ts). */
@@ -171,7 +171,7 @@ export async function reconnect(
   deps: Deps,
   input: OfConnection & {
     credential: Record<string, string>
-    reach?: DatabaseReachKind | undefined
+    reach?: DatabaseConnectivityKind | undefined
     /** The person's answer to "É a mesma conta?", asked only when the Hub cannot tell. */
     sameAccount?: boolean | undefined
   },

@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     # The deploy's check below excludes the same paths.
-    paths-ignore: [releases/note.md, 'docs/**', 'knowledge/**', '.agents/**', '*.md']
+    paths-ignore: [releases/note.md, 'docs/**', '.agents/**', '*.md']
 
 permissions:
   contents: read
@@ -103,7 +103,7 @@ jobs:
       - name: No newer commit of code is on main
         run: |
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-          newer="$(git log --format=%H "$GITHUB_SHA..origin/main" -- . ':(exclude)releases/note.md' ':(exclude)docs/**' ':(exclude)knowledge/**' ':(exclude).agents/**' ':(exclude,glob)*.md')"
+          newer="$(git log --format=%H "$GITHUB_SHA..origin/main" -- . ':(exclude)releases/note.md' ':(exclude)docs/**' ':(exclude).agents/**' ':(exclude,glob)*.md')"
           if [ -n "$newer" ]; then
             echo "main has newer code than $GITHUB_SHA; its own run publishes it"
             exit 1

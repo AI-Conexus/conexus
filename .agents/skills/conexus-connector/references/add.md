@@ -2,7 +2,7 @@
 
 The steps below build a connector in the pattern. Start from the template (step 1). For what it
 lacks, copy the example [sources](sources.md) names for each need. A connector outside the step in
-construction needs a card first (AGENTS.md; [delivery L1](../../../references/delivery.md)).
+construction needs a card first (AGENTS.md; [delivery L1](../../../../docs/rules/delivery.md)).
 A change to a connector in use first reads [changes](changes.md). The whole path is
 [the factory](factory.md); these are its build steps.
 
@@ -47,7 +47,7 @@ recording after it.
    that still holds an invented value, marked with a `.invalid` address: replace the value and put the
    provider's page in place of the marker. The template logs in by OAuth; for pasted fields, swap the
    login and the double as `sankhya/` does. Do step 9 now; with a Hub
-   you already run ([run](../../../../knowledge/start/run.md)), restart it and open Dados, Fontes.
+   you already run ([run](../../../../docs/how-to/run-conexus.md)), restart it and open Dados, Fontes.
    Without one, go on.
 2. **Declare the login.** `clientCredentials` for pasted fields, with its token request, token
    answer and logout; or `oauth2Code` with `app: { from: 'installation' }`, PKCE `S256`, the token
@@ -59,7 +59,7 @@ recording after it.
    `<id>Operations`, `<id>Reads` and `<id>Subjects`, as `mercado-livre/operations/index.ts` does.
    Operation ids match `^[a-z][a-zA-Z0-9]{1,39}$`, subject ids `^[a-z]+$`.
    `defineRoute` in `mercado-livre/operations/route.ts` keeps each read short. Each operation has:
-   - an id in Portuguese, permanent once shipped ([live](../../../../knowledge/connectors/live.md));
+   - an id in Portuguese, permanent once shipped ([live](../../../../docs/explanation/connectors/live.md));
    - a `summary` and a `label` in `pt-BR` and `en` (from card #2049 on; Portuguese only before),
      read by the agent in Portuguese and by **Testar** in the screen's language;
    - a Zod `input` that refuses what the provider would refuse, and `output`;
@@ -72,8 +72,8 @@ recording after it.
    - `probe` and `from`, so the conformance can call it against the double;
    - `list` when it pages, which makes `callLimit` required on the connector.
 4. **Record the shapes.** Every body the double sends ends up recorded from the real service, with
-   values invented ([testing T29](../../../../docs/guides/testing.md),
-   [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records
+   values invented ([testing T29](../../../../docs/rules/testing.md),
+   [security S40](../../../../docs/rules/security.md)). `pnpm run record-connector` records
    Mercado Livre only today: widen the `connector` it takes in `scripts/record-connector.ts`
    and add the system's cases beside its own. An OAuth system needs its own
    recording session, added to `scripts/record-connector.ts`. Keep
@@ -138,4 +138,4 @@ long. `pnpm run connector-check <id> --base origin/main` has no red and no open 
 ([factory](factory.md#what-connector-check-says-steps-7-to-10)). The pull request says which gate it closes, and for a connector in use, its row of
 [changes](changes.md) and what a running copy sees. Commit, then run `pnpm run check:local <the connector's test files> packages/connectors/src/catalog.test.ts`.
 When the skill's frontmatter changed, update the request snapshots. Then open the pull request
-([delivery](../../../references/delivery.md)).
+([delivery](../../../../docs/rules/delivery.md)).

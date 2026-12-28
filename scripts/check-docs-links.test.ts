@@ -17,16 +17,16 @@ test('um link dentro de código não é conferido', () => {
 
 test('um fragmento que nomeia um título passa, também com repetição, acento e link no título', () => {
   const run = check({
-    'docs/guides/code.md': described(
+    'docs/rules/code.md': described(
       '- **C1.** A rule.\n\n## Os `contratos` do fundador\n\n## Ação\n\n## Ação\n\n## Ver [o guia](code.md)\n',
     ),
     'AGENTS.md': [
       '# Title',
       '',
-      '[a](#title) [b](docs/guides/code.md#os-contratos-do-fundador) [c](docs/guides/code.md#ação)',
-      '[d](docs/guides/code.md#ação-1) [e](docs/guides/code.md#ver-o-guia) [f](docs/guides/code.md)',
+      '[a](#title) [b](docs/rules/code.md#os-contratos-do-fundador) [c](docs/rules/code.md#ação)',
+      '[d](docs/rules/code.md#ação-1) [e](docs/rules/code.md#ver-o-guia) [f](docs/rules/code.md)',
       '',
-      '[ref]: docs/guides/code.md#ação',
+      '[ref]: docs/rules/code.md#ação',
       '',
     ].join('\n'),
   })
@@ -47,8 +47,8 @@ const HEADING_FORMS: [string, string, string][] = [
 for (const [form, heading, id] of HEADING_FORMS) {
   test(`um fragmento acha o título ${form}`, () => {
     const run = check({
-      'docs/guides/code.md': described(`- **C1.** A rule.\n\n${heading}\n`),
-      'AGENTS.md': `[x](docs/guides/code.md#${id})\n`,
+      'docs/rules/code.md': described(`- **C1.** A rule.\n\n${heading}\n`),
+      'AGENTS.md': `[x](docs/rules/code.md#${id})\n`,
     })
     assert.equal(run.status, 0, run.stderr)
   })
@@ -56,10 +56,10 @@ for (const [form, heading, id] of HEADING_FORMS) {
 
 test('um --- que separa ou abre o arquivo não é título Setext', () => {
   const run = check({
-    'docs/guides/code.md':
+    'docs/rules/code.md':
       '---\nname: x\ndescription: y\n---\n- **C1.** A rule.\n\nText\n\n---\n\n```\ncode\n```\n---\n',
     'AGENTS.md':
-      '[a](docs/guides/code.md#name-x) [b](docs/guides/code.md#text) [c](docs/guides/code.md#code)\n',
+      '[a](docs/rules/code.md#name-x) [b](docs/rules/code.md#text) [c](docs/rules/code.md#code)\n',
   })
   assert.equal(run.status, 1)
   assert.equal(run.stderr.match(/^broken-fragment: /gm)?.length, 3)
@@ -67,19 +67,19 @@ test('um --- que separa ou abre o arquivo não é título Setext', () => {
 
 test('um fragmento em arquivo que não é Markdown ou em pasta não é conferido', () => {
   const run = check({
-    'AGENTS.md': 'See [guides](docs/guides/#x) and [s](scripts/x.ts#anchor).\n',
+    'AGENTS.md': 'See [guides](docs/rules/#x) and [s](scripts/x.ts#anchor).\n',
     'scripts/x.ts': 'x\n',
   })
   assert.equal(run.status, 0, run.stderr)
 })
 
 test('um fragmento com % mal formado é broken-fragment, sem travar, e o título com % se acha sem ele', () => {
-  const heading = { 'docs/guides/code.md': described('- **C1.** A rule.\n\n## 50% off\n') }
-  const bad = check({ ...heading, 'AGENTS.md': '[x](docs/guides/code.md#50%)\n' })
+  const heading = { 'docs/rules/code.md': described('- **C1.** A rule.\n\n## 50% off\n') }
+  const bad = check({ ...heading, 'AGENTS.md': '[x](docs/rules/code.md#50%)\n' })
   assert.equal(bad.status, 1)
-  assert.match(bad.stderr, /^broken-fragment: AGENTS\.md: docs\/guides\/code\.md#50%$/m)
+  assert.match(bad.stderr, /^broken-fragment: AGENTS\.md: docs\/rules\/code\.md#50%$/m)
   assert.doesNotMatch(bad.stderr, /URIError/)
-  const good = check({ ...heading, 'AGENTS.md': '[x](docs/guides/code.md#50-off)\n' })
+  const good = check({ ...heading, 'AGENTS.md': '[x](docs/rules/code.md#50-off)\n' })
   assert.equal(good.status, 0, good.stderr)
 })
 
@@ -88,9 +88,9 @@ for (const title of ['"t"', "'t'", '(t)']) {
     const broken = check({ 'AGENTS.md': `[a](gone.md ${title})\n` })
     assert.equal(broken.status, 1)
     assert.match(broken.stderr, /^broken-link: AGENTS\.md: gone\.md$/m)
-    const fragment = check({ 'AGENTS.md': `[a](docs/guides/code.md#nope ${title})\n` })
+    const fragment = check({ 'AGENTS.md': `[a](docs/rules/code.md#nope ${title})\n` })
     assert.match(fragment.stderr, /^broken-fragment: /m)
-    const fine = check({ 'AGENTS.md': `[a](docs/guides/code.md ${title})\n` })
+    const fine = check({ 'AGENTS.md': `[a](docs/rules/code.md ${title})\n` })
     assert.equal(fine.status, 0, fine.stderr)
   })
 }

@@ -260,7 +260,7 @@ const LOGGED = {
   lines: [{ at: '2026-11-02T13:01:00.000Z', code: 'RESULT_WRITTEN', fields: { outcome: 'ERROR' } }],
 }
 
-// A rodada que o Hub encerra sem tarefa não tem registro da tarefa: o motivo vem da rodada.
+// A execução que o Hub encerra sem tarefa não tem registro da tarefa: o motivo vem da execução.
 test.each([
   {
     of: 'a cópia',
@@ -276,25 +276,25 @@ test.each([
       },
     }),
     log: LOGGED,
-    line: "10:02:14Parou em sankhya__unidades. Não deu para gravar no lake (TABLE_NOT_FOUND). A próxima rodada tenta de novo. O lake respondeu: “Table 'bronze.sankhya__unidades' does not exist”. Referência: 26e2f087",
+    line: "10:02:14Parou em sankhya__unidades. Não deu para gravar no lake (TABLE_NOT_FOUND). A próxima execução tenta de novo. O lake respondeu: “Table 'bronze.sankhya__unidades' does not exist”. Referência: 26e2f087",
   },
   {
     of: 'a cópia sem tarefa',
     run: ran({ ...FELL, code: 'COPY_LAKE_UNAVAILABLE' }),
     log: UNAVAILABLE,
-    line: /^10:02:14.*A próxima rodada tenta de novo\.$/,
+    line: /^10:02:14.*A próxima execução tenta de novo\.$/,
   },
   {
     of: 'o tratamento, pela tabela',
     run: treated({ result: 'FAILED' }),
     log: UNAVAILABLE,
-    line: '10:05:00gold.venda: A última rodada falhou: o motor de tratamento falhou',
+    line: '10:05:00gold.venda: A última execução falhou: o motor de tratamento falhou',
   },
   {
     of: 'o tratamento que não chegou a tabela',
     run: treated({ state: 'FAILED' }),
     log: LOGGED,
-    line: '10:05:00A última rodada não terminou: a rodada não conseguiu começar',
+    line: '10:05:00A última execução não terminou: a execução não conseguiu começar',
   },
 ])('registro: $of que caiu fecha com o motivo, destacado', async ({ run, log, line }) => {
   server.use(

@@ -24,6 +24,10 @@ export const LabEstimate = z.object({
 })
 export type LabEstimate = z.infer<typeof LabEstimate>
 
+/** The Lab's dataset of questions, as Mastra names it. */
+export const LabDatasetId = z.string().min(1).max(200).brand<'LabDatasetId'>()
+export type LabDatasetId = z.infer<typeof LabDatasetId>
+
 export const LabComparisonId = z.uuid().brand<'LabComparisonId'>()
 export type LabComparisonId = z.infer<typeof LabComparisonId>
 

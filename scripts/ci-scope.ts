@@ -14,7 +14,7 @@ import { relative } from 'node:path'
 
 // The documents no suite reads: a change only to them selects no project. The `check` job, which
 // always runs, holds them, and the `site` job asks for its own.
-const DOCUMENTS = ['docs/**', 'knowledge/**', '.agents/**', '{AGENTS,CLAUDE,README,PRODUCT}.md']
+const DOCUMENTS = ['docs/**', '.agents/**', '{AGENTS,CLAUDE,README,PRODUCT}.md']
 
 // A rename counts its old path too: the package a file left has changed.
 const GIT = {

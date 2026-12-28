@@ -13,11 +13,11 @@ export const LAKE_COPY_FAILURES = {
   },
   COPY_RUN_OPEN: {
     ...USER_409,
-    phrase: 'A ligação está copiando agora. Desmarque quando a rodada terminar.',
+    phrase: 'A ligação está copiando agora. Desmarque quando a execução terminar.',
   },
   COPY_MARK_AGAIN_RUN_OPEN: {
     ...USER_409,
-    phrase: 'A ligação está copiando agora. Marque de novo quando a rodada terminar.',
+    phrase: 'A ligação está copiando agora. Marque de novo quando a execução terminar.',
   },
   COPY_NAME_TAKEN: {
     ...USER_409,

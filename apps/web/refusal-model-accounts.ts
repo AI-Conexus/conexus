@@ -8,7 +8,7 @@ import type { Write } from './refusal-kit.ts'
 import { atBottomEdge, many, reach } from './refusal-kit.ts'
 import { COMPANY } from './src/lib/fixtures.ts'
 import { modelAccountsPage } from './sweep-model-accounts.ts'
-import { CLIENT_ID, central } from './sweep-replies.ts'
+import { COMPANY_ID, central } from './sweep-replies.ts'
 import { withTreatments } from './sweep-treatment-states.ts'
 
 const API = `/api/companies/${COMPANY.id}`
@@ -122,9 +122,9 @@ export const MODEL_ACCOUNT_WRITES: Write[] = [
   },
   {
     title: 'os tipos de conta de um cliente',
-    path: `/operations/clients/${CLIENT_ID}`,
+    path: `/operations/clients/${COMPANY_ID}`,
     replies: (): Replies => central('ACTIVE'),
-    refused: `PUT /api/clients/${CLIENT_ID}/account-kinds`,
+    refused: `PUT /api/clients/${COMPANY_ID}/account-kinds`,
     async control(page: Page) {
       return atBottomEdge(page.getByRole('checkbox', { name: 'Assinatura ChatGPT' }))
     },

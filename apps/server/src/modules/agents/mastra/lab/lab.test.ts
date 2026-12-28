@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { mastraCost } from '@conexus/evals'
@@ -54,7 +55,36 @@ function openRoutes(datasetId: string, itemId: string): string[] {
     `/datasets/${datasetId}`,
     `/datasets/${datasetId}/items`,
     `/datasets/${datasetId}/items/${itemId}`,
+    '/experiments',
+    `/datasets/${datasetId}/experiments/none/results`,
+    '/observability/traces/none',
   ]
+}
+
+/** The Lab's own operations, with the body each takes. */
+function operations(datasetId: string) {
+  const draft = { instructions: 'Answer in one word.' }
+  const id = '0b6c1a52-7c1f-4a7e-9a55-000000000001'
+  return [
+    ['POST', '/api/lab/estimates', { datasetId, draft }],
+    ['POST', '/api/lab/comparisons', { datasetId, draft, maximumUsd: 15 }],
+    ['GET', `/api/lab/comparisons/${id}`, undefined],
+  ] as const
+}
+
+type Call = readonly [method: 'GET' | 'POST', url: string, body: object | undefined]
+
+function send(hub: Hub, [method, url, body]: Call, person?: Person) {
+  return hub.app.inject({
+    method,
+    url,
+    headers: {
+      ...(person ? { cookie: person.cookie } : {}),
+      origin: TEST_ORIGIN,
+      ...(method === 'POST' ? { 'idempotency-key': randomUUID() } : {}),
+    },
+    ...(body === undefined ? {} : { payload: body }),
+  })
 }
 
 test('the operator reads the set list, one set, its questions, a search and one question', async (t) => {
@@ -219,4 +249,36 @@ test("after one turn the Lab's store answers its trace and a price", async (t) =
   const store = await mastra.getStorage()?.getStore('observability')
   const trace = await store?.getTrace({ traceId })
   assert.ok((trace?.spans.length ?? 0) > 0)
+})
+
+test("nobody but the operator calls the Lab's operations", async (t) => {
+  const { hub, operator, set } = await seeded(t)
+  const owner = await personOn(hub, { name: 'Davi Souza', email: 'davi@example.test' })
+  await plantCompany(hub.test, owner.id)
+  // A comparison that exists, so the read's 404 is the guard's and not the id's.
+  const planted = '0b6c1a52-7c1f-4a7e-9a55-000000000001'
+  const dataset = await createLabMastra(hub.test.mastraPool, silent).datasets.get({ id: set.id })
+  await dataset.createExperiment({ id: `${planted}.current`, grouping: { comparisonId: planted } })
+  for (const operation of operations(set.id)) {
+    const nobody = await send(hub, operation)
+    assert.deepEqual([nobody.statusCode, problem(nobody).code], [401, 'SESSION_REQUIRED'])
+    const refused = await send(hub, operation, owner)
+    assert.deepEqual([refused.statusCode, problem(refused).code], [404, 'NOT_FOUND'])
+  }
+  const [, , reading] = operations(set.id)
+  const answered = await send(hub, reading, operator)
+  assert.equal(answered.statusCode, 200, answered.body)
+  assert.equal(Object(answered.json()).why, 'interrupted')
+})
+
+test('with no company configured the operator is told so, and no input can name one', async (t) => {
+  const { hub, operator, set } = await seeded(t)
+  const [estimate, start] = operations(set.id)
+  for (const operation of [estimate, start] as const) {
+    const response = await send(hub, operation, operator)
+    assert.deepEqual([response.statusCode, problem(response).code], [409, 'LAB_NOT_CONFIGURED'])
+  }
+  const [method, url, body] = estimate
+  const named = await send(hub, [method, url, { ...body, companyId: 'x' }], operator)
+  assert.deepEqual([named.statusCode, problem(named).code], [400, 'REQUEST_MALFORMED'])
 })

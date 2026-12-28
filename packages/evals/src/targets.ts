@@ -3,8 +3,8 @@ import { z } from 'zod'
 import type { EvalItem } from './dataset.ts'
 import type { GuardedLake } from './lake-tools.ts'
 
-export const ArmId = z.string().min(1).brand<'ArmId'>()
-export type ArmId = z.infer<typeof ArmId>
+export const VariantId = z.string().min(1).brand<'VariantId'>()
+export type VariantId = z.infer<typeof VariantId>
 
 /** A question asked again after a provider error, at most this many times; the judge's call follows the same rule. */
 export const REPEATS_AFTER_PROVIDER_ERROR = 2
@@ -21,11 +21,11 @@ export type AskContext = { attempt: number; resourceId: string; threadId: string
 
 /** The agent under test, behind the one call the driver needs. A new conversation and a new person per call. */
 export type Target = {
-  id: ArmId
-  /** What one question to this arm is expected to cost; `RoundArgs.perQuestionUsd` without it. */
+  id: VariantId
+  /** What one question to this variant is expected to cost; `ComparisonArgs.perQuestionUsd` without it. */
   perQuestionUsd?: number
   ask(item: EvalItem, context: AskContext): Promise<TurnResult>
-  /** Whether the lake the arm reads is ready; the round does not start when it is not. */
+  /** Whether the lake the variant reads is ready; the comparison does not start when it is not. */
   ready?(): Promise<{ ready: true } | { ready: false; code: 'LAKE_NOT_READY' }>
 }
 
@@ -52,13 +52,13 @@ export function providerErrorCode(error: unknown, depth = 0): ProviderErrorCode 
 }
 
 /**
- * An agent of the laboratory with the lake's two tools: a bare `Agent`, not the Hub's AgentController, so a round
+ * An agent of the laboratory with the lake's two tools: a bare `Agent`, not the Hub's AgentController, so a comparison
  * through it measures the idea and not the product's agent (skill `conexus-eval`, step 3).
  *
  * Mastra retries a failing model call by itself (twice, unless the agent says otherwise); the error that reaches
  * here has already been retried, and the driver repeats the question on top of that.
  */
-export function labAgentTarget(id: ArmId, agent: Agent, lake: GuardedLake): Target {
+export function labAgentTarget(id: VariantId, agent: Agent, lake: GuardedLake): Target {
   return {
     id,
     async ask(item, context) {

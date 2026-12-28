@@ -18,7 +18,7 @@ export function llmsPlugin(_context, { root, published }) {
           return (await readFile(join(root, path), 'utf8')).replace(FRONT_MATTER, '').trim()
         }),
       )
-      await cp(join(root, 'knowledge/llms.txt'), join(outDir, 'llms.txt'))
+      await cp(join(root, 'docs/llms.txt'), join(outDir, 'llms.txt'))
       await writeFile(join(outDir, 'llms-full.txt'), `${bodies.join('\n\n')}\n`)
     },
   }

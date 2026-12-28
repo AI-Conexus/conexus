@@ -65,7 +65,7 @@ test('uma tabela da Prata que caiu diz o motivo e a linha do SQL na faixa', asyn
   const page = await main()
   const banner = within(await page.findByRole('alert'))
   expect(
-    banner.getByText('A última rodada falhou: o motor de tratamento falhou, na linha 3'),
+    banner.getByText('A última execução falhou: o motor de tratamento falhou, na linha 3'),
   ).toBeTruthy()
   // The state line's dot takes the fall's colour.
   expect(document.querySelector('[data-slot="state-dot"]')?.getAttribute('data-tone')).toBe(
@@ -107,7 +107,7 @@ test('Execuções da Prata: cada rodada diz como ela terminou, não o frescor de
     view: { list: listOf({ tables: [notas({ lastRun: built(), rows: 3 })] }) },
   })
   const page = await main()
-  const held = await page.findByText('Retida na última rodada')
+  const held = await page.findByText('Retida na última execução')
   expect(page.getByText(/^128\.402 linhas · tratada às /)).toBeTruthy()
   // Only the runs: the header above them says today's freshness.
   const runs = held.closest<HTMLElement>('ul, ol, table')
@@ -201,6 +201,6 @@ test('Qualidade de uma tabela da Prata que não rodou hoje diz isso, não que nu
     view: { list: listOf({ tables: [notas({ lastRun: built(), rows: 3 })] }) },
   })
   const page = await main()
-  expect(await page.findByText('Nenhuma rodada hoje.')).toBeTruthy()
+  expect(await page.findByText('Nenhuma execução hoje.')).toBeTruthy()
   expect(page.queryByText('Esta tabela ainda não rodou.')).toBeNull()
 })

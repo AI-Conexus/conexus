@@ -78,7 +78,7 @@ function open(tables: object[]) {
   })
 }
 
-/** The connection's page with the tab "Rodadas" open on the Hub that holds `held`. */
+/** The connection's page with the tab "Execuções" open on the Hub that holds `held`. */
 async function openRuns(held: { rounds: LakeCopyRun[] }) {
   const view = viewOf({ connections: [MATRIZ], lake: copiedLake(['TGFCAB']) })
   server.use(
@@ -108,7 +108,7 @@ function roundButton(day: number) {
 
 function tablesOf(day: number) {
   fireEvent.click(roundButton(day))
-  return screen.getByRole('table', { name: `Tabelas da rodada de 0${day}/12 14:00` })
+  return screen.getByRole('table', { name: `Tabelas da execução de 0${day}/12 14:00` })
 }
 
 test('a aba lista as rodadas, a mais nova primeiro, com a aberta já aberta e relida a cada 5 s', async () => {
@@ -126,7 +126,7 @@ test('a aba lista as rodadas, a mais nova primeiro, com a aberta já aberta e re
     ],
   }
   await openRuns(held)
-  const list = await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  const list = await screen.findByRole('table', { name: 'Execuções da cópia' })
   expect(within(list).getAllByRole('button')[1]?.textContent).toBe('05/12 14:00')
   const [round] = cellsOf(list)
   expect(round?.slice(1)).toEqual([expect.stringMatching(/^6 min 1\d s$/), '78.210', 'Rodando…'])
@@ -159,12 +159,12 @@ test('a rodada fechada abre com as tabelas: a que falhou com a frase, parou no m
       ),
     ],
   })
-  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  await screen.findByRole('table', { name: 'Execuções da cópia' })
   expect(screen.queryByText('Parceiros')).toBeNull()
   const [parceiros, notas, itens, financeiro] = cellsOf(tablesOf(6))
   expect(parceiros?.at(-1)).toBe('Copiada')
   expect(notas).toEqual([
-    'Notas e pedidosSankhya não respondeu. A próxima rodada tenta de novo.',
+    'Notas e pedidosSankhya não respondeu. A próxima execução tenta de novo.',
     '14:03',
     '—',
     '—',
@@ -184,14 +184,14 @@ test('a rodada sem horas diz —, a fechada sem resultado diz que não há placa
       ended('c3', 2, {}, []),
     ],
   })
-  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  await screen.findByRole('table', { name: 'Execuções da cópia' })
   fireEvent.click(roundButton(4))
-  expect(screen.getByText('A rodada fechou sem o placar das tabelas.')).toBeTruthy()
+  expect(screen.getByText('A execução fechou sem o placar das tabelas.')).toBeTruthy()
   expect(screen.getByText(/^A cópia parou antes de terminar/)).toBeTruthy()
   expect(cellsOf(tablesOf(3))).toEqual([['Parceiros', '—', '—', '—', '3', '—']])
   fireEvent.click(roundButton(2))
-  expect(screen.getByText('Nenhuma tabela que você lê estava nesta rodada.')).toBeTruthy()
-  const unread = cellsOf(screen.getByRole('table', { name: 'Rodadas da cópia' })).find((cells) =>
+  expect(screen.getByText('Nenhuma tabela que você lê estava nesta execução.')).toBeTruthy()
+  const unread = cellsOf(screen.getByRole('table', { name: 'Execuções da cópia' })).find((cells) =>
     cells[0]?.startsWith('02/12'),
   )
   expect(unread?.[2]).toBe('—')
@@ -208,14 +208,14 @@ test('a rodada que parou numa tabela que a pessoa não lê diz acima das tabelas
       ),
     ],
   })
-  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  await screen.findByRole('table', { name: 'Execuções da cópia' })
   expect(cellsOf(tablesOf(6))[0]?.[0]).toBe('Notas e pedidos')
   expect(screen.getByText('Parou em outra tabela. Sankhya recusou a leitura.')).toBeTruthy()
 })
 
 test('na rodada aberta, o tempo da tabela que falhou não continua contando', async () => {
   await openRuns({ rounds: [open(lines(['Parceiros', 'FAILED', 5, at(14, 1)]))] })
-  const list = await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  const list = await screen.findByRole('table', { name: 'Execuções da cópia' })
   expect(cellsOf(within(list).getByRole('table'))).toEqual([
     ['Parceiros', '14:01', '—', '—', '5', 'Com erro'],
   ])
@@ -250,7 +250,7 @@ test('no celular, cada linha diz o tempo e as linhas que tem, no singular quando
       ),
     ],
   })
-  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  await screen.findByRole('table', { name: 'Execuções da cópia' })
   expect(cellsOf(tablesOf(6))).toEqual([
     ['Parceiros2 min · 1 linha', 'Copiada'],
     ['Itens das notas', 'Não chegou'],
@@ -262,7 +262,7 @@ test('a rodada que é nova tentativa diz qual, sob a hora dela; a primeira não 
   await openRuns({
     rounds: [ended('e2', 8, { attempt: 2 }, []), ended('e1', 7, {}, [])],
   })
-  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  await screen.findByRole('table', { name: 'Execuções da cópia' })
   expect(screen.getAllByText(/tentativa/).map((line) => line.textContent)).toEqual([
     'tentativa\u00a02\u00a0de\u00a03',
   ])
@@ -289,7 +289,7 @@ test('os totais da leitura inteira: entre as duas contagens é neutro, fora dela
     tables.map((table, at) => ({ ...table, totals: totals[at] })),
   )
   await openRuns({ rounds: [round] })
-  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  await screen.findByRole('table', { name: 'Execuções da cópia' })
   const [equal, moving, outside, none] = cellsOf(tablesOf(5)).map((cells) => cells[0])
   expect(equal).toBe('Notas e pedidosNo Sankhya 185.203, no lake 185.203')
   expect(moving).toBe('ItensNo Sankhya, de 402.110 a 402.118 durante a leitura; no lake, 402.115')
@@ -311,7 +311,7 @@ test.each([
     await openRuns({
       rounds: [ended('c1', 6, { outcome: 'ERROR', code: 'COPY_SOURCE_NOT_SERVED' }, [])],
     })
-    await screen.findByRole('table', { name: 'Rodadas da cópia' })
+    await screen.findByRole('table', { name: 'Execuções da cópia' })
     await i18n.changeLanguage(language)
     fireEvent.click(roundButton(6))
     expect(await screen.findByText(sentence)).toBeTruthy()

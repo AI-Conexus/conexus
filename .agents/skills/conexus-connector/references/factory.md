@@ -113,7 +113,7 @@ A green check means "like the documentation", never "works": only gate 2 proves 
 A fix raises the last number; a new read, column or table, the middle one; what
 [changes](changes.md) says to stop and ask raises the first, with the founder's word. The check is red
 when the version did not go up and something an app, the agent or a copy meets changed
-([the list](../../../../knowledge/connectors/factory.md), with what it cannot compare). The number
+([the list](../../../../docs/explanation/connectors/factory.md), with what it cannot compare). The number
 informs; a company always runs the current definition.
 
 `pnpm run connector-source <id> --check` reads each source again, names what changed and which reads
