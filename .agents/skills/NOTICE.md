@@ -1,11 +1,15 @@
 # Sources of the method skills
 
-`conexus-align` (with its decision map) and `conexus-retro` adapt ideas and structure from the
-sources below, rewritten for Conexus.
+`grilling`, `domain-modeling`, `codebase-design`, `wayfinder` and `prototype` (with their linked
+files) are copied byte for
+byte from mattpocock/skills at `a4351dd`; `conexus-spec` says where Conexus differs, so they are
+never edited here. `conexus-spec` and `conexus-retro` adapt ideas and
+structure from the sources below, rewritten for Conexus.
 
 | Source | Used | Licence |
 | --- | --- | --- |
-| [mattpocock/skills](https://github.com/mattpocock/skills) at `688f28b` | `grilling`, `domain-modeling`, `prototype`, `wayfinder`, `improve-codebase-architecture`, `retro` | MIT, below |
+| [mattpocock/skills](https://github.com/mattpocock/skills) at `a4351dd` | copied: `grilling`, `domain-modeling`, `codebase-design`, `wayfinder`, `prototype` | MIT, below |
+| [mattpocock/skills](https://github.com/mattpocock/skills) at `688f28b` | adapted: `improve-codebase-architecture`, `retro` | MIT, below |
 | [pstack](https://github.com/cursor/plugins/tree/main/pstack), installed as a plugin | `correct`, and the skills our skills name | MIT, (c) 2026 Lauren Tan; port (c) 2026 Michael Denyer |
 
 ## mattpocock/skills

@@ -192,8 +192,11 @@ export async function columnsHeld<Columns>(
 ) {
   const database = await databaseColumns(deps, at)
   if (database !== null) return { read: database, kit: null }
+  // Asked before the rows are read: a reading that ends in between then answers as running, and the
+  // screen reads again. Asked after, it answers "never read, not reading", and the screen stops.
+  const reading = readings.isReading(at.connectionId)
   const { read, readAt } = await dictionary(deps, at)
-  return { read, kit: { readAt, reading: readings.isReading(at.connectionId) } }
+  return { read, kit: { readAt, reading } }
 }
 
 /** The readings asked from a screen, one a connection at a time, in this process. */

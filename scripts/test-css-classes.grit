@@ -1,5 +1,5 @@
 // Defect: a screen test that reads a CSS class passes while the person sees something else, and
-// fails when only the styling changes (testing T7, rubric R9.c). A web test file refuses reading
+// fails when only the styling changes (testing T7). A web test file refuses reading
 // `.className` or `.classList` and `toHaveClass`; assert the role, the visible text or a layout in a
 // browser test. biome.json wires it to every web test file but the ones in its list of today's class
 // assertions; scripts/test-css-classes.test.ts keeps that list only shrinking.

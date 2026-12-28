@@ -19,6 +19,9 @@ judges.
 3. Apply the **deletion test** to each suspect: if the module were deleted, would its complexity
    vanish, or come back in every caller? Deepen what comes back, delete what vanishes.
 4. A candidate that contradicts a decision says which, and why the friction justifies reopening it.
+5. Record each candidate you reject, with its reason, so it is not proposed again.
+6. Before delivering, a fresh-context agent walks the chosen candidate through the code and says
+   where it fails.
 
 ## 2. Mistakes that repeated
 
@@ -38,7 +41,7 @@ One short page in Portuguese: at most five architecture candidates, each with th
 friction, the change in plain words and how strong the case is; then each repeated mistake with its
 fix and level; then the one you would do first. Each accepted item becomes an issue on the board; a
 method change follows [delivery L20](../../references/delivery.md). A candidate the person picks is
-designed by [conexus-align](../conexus-align/SKILL.md).
+designed by [conexus-spec](../conexus-spec/SKILL.md).
 
 Sources ([licences](../NOTICE.md)): `improve-codebase-architecture` and `retro` from Matt Pocock's
 skills; `correct` from pstack.

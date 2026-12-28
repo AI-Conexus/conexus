@@ -3,7 +3,7 @@
 Read only when the pull request already has a verdict and its head changed (Gerrit: a vote falls
 when the code changes). The reviewer who gave the verdict checks the fixes; only when that session is
 gone, another reviewer who built none of it. Same verdict template
-([compare](compare.md#the-verdict-template)), three phases, after the rules of step 1.
+([verdict](verdict.md#the-template)), three phases, after step 1.
 
 ## What it receives
 
@@ -24,11 +24,11 @@ Put it in one class, with the `file:line` or output that shows it; none may be s
 
 ## 2. Read what the push brought
 
-Read `git diff <reviewed>..<new>`. Each fix gets steps 3 to 10 and the sweep of its class: a fix that creates a new finding is a finding of this round.
+Read `git diff <reviewed>..<new>`. Each fix gets steps 3 to 9 and the sweep of its class: a fix that creates a new finding is a finding of this round.
 
 ## 3. A fresh pass over the whole pull request
 
-Run steps 3 to 12 on the new head over the whole diff, because the previous pass could have missed
+Run steps 3 to 9 on the new head over the whole diff, because the previous pass could have missed
 things, and its design (step 2) is not redone. Every finding of this pass is new, labelled and
 carries its fix line.
 

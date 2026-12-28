@@ -40,7 +40,7 @@ Where a vendor keeps data **must not** be raised as a requirement, risk or quest
   only a case that is neither is a founder question. Founder, 2026-12-24: "Sim confirma". Passes: a
   lake table shows "Gerada por" to whoever has access to the table
   (`table.generatedByLabel`, `apps/web/src/locales/pt-BR/copies.json`). Failure: the day's list of
-  runs tells any member who asked for each one (`apps/server/src/{hub/copies,modules/lakehouse/ingestion}/lake-day-runs.ts`).
+  runs tells any member who asked for each one (`apps/server/src/modules/lakehouse/ingestion/lake-day-runs.ts`).
   [review]
 - **S7.** Every read and write **must** go through admission, and a write **must** require the proof
   value it returns. [TypeScript]

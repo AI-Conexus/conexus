@@ -157,8 +157,8 @@ the public one for every other.
 
 ## What exists today
 
-123 operations on 97 paths. [`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts)
-also checks a real Hub's answers against the document for a success and the [platform](../../docs/glossary.md#platform)'s refusals.
+`pnpm run openapi` emits every operation.
+[`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts) also checks a real Hub's answers against the document for a success and the [platform](../../docs/glossary.md#platform)'s refusals.
 
 ## How to change it
 
