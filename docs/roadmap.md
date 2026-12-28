@@ -1,5 +1,5 @@
 ---
-description: The direction of Conexus, its 16 milestones in order, what is not done now, and where each old step went.
+description: The direction of Conexus, its 16 ordered milestones and its domain verticals, what is not done now, and where each old step went.
 ---
 
 # Roteiro do Conexus
@@ -76,6 +76,12 @@ Em 2026-12-12 o Lab e evals passou do M9 ao M3; os M4 a M9 de hoje eram os M3 a 
 antes do M5 e o P2 vinha depois do M4. Texto anterior usa essa numeração
 ([tabela](https://github.com/AI-Conexus/conexus-notes/blob/main/marcos/README.md)). Em 2026-12-14 o
 M5 virou o Conexus Agent e Agentic Foundation.
+
+## Verticais de domínio
+
+A família G reúne verticais de domínio: guarda-chuvas para módulos especializados que usam as fundações compartilhadas do Conexus. Elas não são degraus adicionais da sequência M nem projetos de infraestrutura paralelos. Cada vertical começa por descoberta, conhecimento e definição de escopo; cards de execução só entram no quadro depois de MoSCoW e critérios aprovados.
+
+- **G1 Fiscal Intelligence & Tax Operations** — proposta em descoberta. Conecta legislação tributária, dados operacionais, auditoria, conformidade, Reforma Tributária e inteligência para decisões de negócio. O [marco G1 e seu estudo completo](https://github.com/AI-Conexus/conexus-notes/blob/main/marcos/G1-fiscal-intelligence.md) ficam no repositório privado de conhecimento. Nenhuma implementação ou card de execução foi aprovado nesta etapa.
 
 ## O que não se faz agora
 
