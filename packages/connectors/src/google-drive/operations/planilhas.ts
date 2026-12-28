@@ -1,7 +1,7 @@
 import type { Rows } from '@conexus/connector-sdk'
 import { defineOperation, get } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { read } from '../answer.ts'
+import { googleRead as read } from '../../google.ts'
 import { SPREADSHEET_TYPE, SpreadsheetId } from '../sheet.ts'
 
 /** developers.google.com/workspace/drive/api/reference/rest/v3/files/list: the largest page. */

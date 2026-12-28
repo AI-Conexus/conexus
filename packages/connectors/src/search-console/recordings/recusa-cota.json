@@ -1,0 +1,19 @@
+{
+  "service": "https://www.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 403,
+  "body": {
+    "error": {
+      "code": 403,
+      "message": "Quota exceeded.",
+      "errors": [
+        {
+          "message": "Quota exceeded.",
+          "domain": "global",
+          "reason": "quotaExceeded"
+        }
+      ]
+    }
+  }
+}

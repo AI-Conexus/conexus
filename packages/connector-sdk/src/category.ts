@@ -11,6 +11,7 @@ export const CONNECTOR_CATEGORIES = {
   'online-sales': { 'pt-BR': 'Vendas online', en: 'Online sales' },
   productivity: { 'pt-BR': 'Produtividade', en: 'Productivity' },
   files: { 'pt-BR': 'Arquivos', en: 'Files' },
+  marketing: { 'pt-BR': 'Marketing', en: 'Marketing' },
   database: { 'pt-BR': 'Banco de dados', en: 'Database' },
 } as const satisfies Record<string, LocalizedText>
 export type ConnectorCategory = keyof typeof CONNECTOR_CATEGORIES

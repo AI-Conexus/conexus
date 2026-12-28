@@ -1,0 +1,19 @@
+{
+  "service": "https://www.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 403,
+  "body": {
+    "error": {
+      "code": 403,
+      "message": "User does not have sufficient permission for site 'https://outro.exemplo.test/'.",
+      "errors": [
+        {
+          "message": "User does not have sufficient permission for site 'https://outro.exemplo.test/'.",
+          "domain": "global",
+          "reason": "forbidden"
+        }
+      ]
+    }
+  }
+}

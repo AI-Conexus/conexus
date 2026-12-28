@@ -1,0 +1,22 @@
+{
+  "service": "https://www.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "siteEntry": [
+      {
+        "siteUrl": "https://www.exemplo.test/",
+        "permissionLevel": "siteOwner"
+      },
+      {
+        "siteUrl": "sc-domain:loja.exemplo.test",
+        "permissionLevel": "siteFullUser"
+      },
+      {
+        "siteUrl": "https://antigo.exemplo.test/",
+        "permissionLevel": "siteUnverifiedUser"
+      }
+    ]
+  }
+}

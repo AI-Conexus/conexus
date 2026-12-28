@@ -16,6 +16,7 @@ export {
   salesDatabase,
   soldBy,
 } from './sankhya/fake-sales.ts'
+export { searchConsoleFake } from './search-console/fake.ts'
 export {
   DISCOVERED_TYPES,
   type ExpectedTable,
