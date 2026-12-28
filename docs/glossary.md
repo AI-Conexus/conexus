@@ -10,7 +10,7 @@ the founder has not settled. A word in `code` is an identifier that keeps its ol
 
 ## The product
 
-**Conexus**: The whole product: the web app, the server, the edge and the sync tasks. Screens, code
+**Conexus**: The whole product: the web app, the server, the edge and the data tasks. Screens, code
 and documents still say "Hub" for parts of it.
 _Avoid_: Hub.
 
@@ -105,8 +105,8 @@ _Avoid_: data lake, data warehouse.
 **Sync**: The scheduled or manual loading of a connection's selected tables into the lakehouse.
 _Avoid_: copy, extraction, replication. `copies` stays as the database schema.
 
-**Run**: One execution of a sync or of a transformation, with a state the server records. The screens
-and some code say "round".
+**Run**: One execution of a sync or of a transformation, with a state the server records. On screen
+"rodada", as an experiment is in the Lab; some code says "round".
 _Avoid_: round, job.
 
 **Transformation**: A versioned, approved step that builds Silver or Gold tables. `treatment` in the
@@ -119,7 +119,8 @@ _Avoid_: raw, staging.
 **Selected table**: A source table a person chose to sync. The screens and code say "marked".
 _Avoid_: marked table.
 
-**Folder**: The start of a lakehouse table's name, used to group tables.
+**Folder**: The start of a lakehouse table's name, used to group tables, or one a person made, still
+empty.
 _Avoid_: schema, directory.
 
 **Data catalog**: The list of a company's tables and what each holds.
@@ -183,7 +184,7 @@ _Avoid_: release (that is Conexus's own), deploy.
 _Avoid_: test app, staging.
 
 **Publish**: To put a version in front of the app's users. A person does it, never Conexus; the
-Builder's `publish` tool reaches only the preview.
+App Builder's `publish` tool reaches only the preview.
 _Avoid_: deploy.
 
 **Dispatcher**: The Cloudflare Worker that routes a browser request to the right app version.
@@ -207,6 +208,9 @@ _Avoid_: round.
 
 **Variant**: One agent configuration measured in an experiment. `arm` in the evals code.
 _Avoid_: arm.
+
+**Trace** (on screen "rastro"): What the agent read, the tools it called and its answer, for one
+question.
 
 **Scorer**: What gives one answer its score ("nota"); a judge is a scorer that uses a model.
 
