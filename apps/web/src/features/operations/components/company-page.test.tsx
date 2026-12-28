@@ -3,33 +3,33 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import {
-  ACTIVE_CLIENT,
+  ACTIVE_COMPANY,
   centralHub,
-  DELETING_CLIENT,
+  DELETING_COMPANY,
   hubServer,
   refusal,
 } from '../../../lib/test-hub.tsx'
 import { Conexus, createConexus } from '../../../main.tsx'
 
 const server = hubServer()
-const DETAIL = `/operations/clients/${DELETING_CLIENT.companyId}`
+const DETAIL = `/operations/clients/${DELETING_COMPANY.companyId}`
 
-/** The Central with one client; the delete is answered by `answer`, and a 204 takes the client out. */
-function hub(answer: () => Response, client = DELETING_CLIENT) {
-  const clients = [client]
+/** The Central with one company; the delete is answered by `answer`, and a 204 takes the company out. */
+function hub(answer: () => Response, company = DELETING_COMPANY) {
+  const companies = [company]
   const sent: unknown[] = []
   server.use(
     http.delete('*/api/clients/:companyId', async ({ request }) => {
       sent.push(await request.json())
       const response = answer()
-      if (response.status === 204) clients.pop()
+      if (response.status === 204) companies.pop()
       return response
     }),
     http.get('*/api/clients/:companyId', () => {
-      const [one] = clients
+      const [one] = companies
       return one ? HttpResponse.json({ client: one }) : refusal('NOT_FOUND')
     }),
-    ...centralHub(clients),
+    ...centralHub(companies),
   )
   return sent
 }
@@ -57,7 +57,7 @@ test('Tentar concluir exclusão manda o mesmo nome e revisão, sem pedir o nome,
   fireEvent.click(await screen.findByRole('button', { name: 'Tentar concluir exclusão' }))
   expect(await screen.findByText('Cliente apagado.')).toBeTruthy()
   await waitFor(() => expect(router.state.status).toBe('idle'))
-  expect(sent).toEqual([{ name: DELETING_CLIENT.name, revision: DELETING_CLIENT.revision }])
+  expect(sent).toEqual([{ name: DELETING_COMPANY.name, revision: DELETING_COMPANY.revision }])
 })
 
 test('na espera: "Concluindo…", desligado', async () => {
@@ -101,23 +101,23 @@ test('404: vai à lista com "Este cliente não existe mais."', async () => {
 })
 
 test('Apagar cliente com o banco fora: o diálogo fecha e a página lê de novo, agora com a exclusão em andamento', async () => {
-  const clients = [ACTIVE_CLIENT]
+  const companies = [ACTIVE_COMPANY]
   server.use(
     http.delete('*/api/clients/:companyId', () => {
-      clients[0] = DELETING_CLIENT
+      companies[0] = DELETING_COMPANY
       return refusal('CLIENT_DELETION_PENDING')
     }),
-    http.get('*/api/clients/:companyId', () => HttpResponse.json({ client: clients[0] })),
-    ...centralHub(clients),
+    http.get('*/api/clients/:companyId', () => HttpResponse.json({ client: companies[0] })),
+    ...centralHub(companies),
   )
   const conexus = createConexus(
-    createMemoryHistory({ initialEntries: [`/operations/clients/${ACTIVE_CLIENT.companyId}`] }),
+    createMemoryHistory({ initialEntries: [`/operations/clients/${ACTIVE_COMPANY.companyId}`] }),
   )
   render(<Conexus conexus={conexus} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar cliente' }))
   await screen.findByRole('alertdialog')
   fireEvent.change(screen.getByLabelText('Digite o nome do cliente'), {
-    target: { value: ACTIVE_CLIENT.name },
+    target: { value: ACTIVE_COMPANY.name },
   })
   fireEvent.click(screen.getByRole('button', { name: 'Apagar cliente' }))
   expect(await screen.findByText('Exclusão em andamento.')).toBeTruthy()

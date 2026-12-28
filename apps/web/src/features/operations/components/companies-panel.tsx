@@ -1,4 +1,4 @@
-import type { ClientSummary } from '@conexus/contracts'
+import type { CompanyRecordSummary } from '@conexus/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ListIcon, PlusIcon } from 'lucide-react'
@@ -13,11 +13,11 @@ import {
   SidebarMenuSkeleton,
 } from '../../../components/ui/sidebar.tsx'
 import { sentenceOf } from '../../../lib/hub.ts'
-import { clientsQuery } from '../api/queries.ts'
-import { stateText } from './clients.tsx'
+import { operatedCompaniesQuery } from '../api/queries.ts'
+import { stateText } from './companies.tsx'
 
-/** The clients' first page, while it is read: rows of skeleton (web W17). */
-function ClientsLoading() {
+/** The companies' first page, while it is read: rows of skeleton (web W17). */
+function CompaniesLoading() {
   const { t } = useTranslation('common')
   return (
     <div role="status">
@@ -33,12 +33,12 @@ const stateTone = {
   ACTIVE: 'success',
   AWAITING_OWNER: 'warning',
   DELETING: 'danger',
-} as const satisfies Record<ClientSummary['state']['kind'], 'success' | 'warning' | 'danger'>
+} as const satisfies Record<CompanyRecordSummary['state']['kind'], 'success' | 'warning' | 'danger'>
 
-/** The Central lists the first client page, each client with the dot of its state. */
-export function ClientsPanel() {
+/** The Central lists the first company page, each company with the dot of its state. */
+export function CompaniesPanel() {
   const { t } = useTranslation('operations')
-  const first = useQuery(clientsQuery(undefined))
+  const first = useQuery(operatedCompaniesQuery(undefined))
   return (
     <>
       <SidebarGroup>
@@ -51,7 +51,7 @@ export function ClientsPanel() {
         {first.isSuccess && first.data.total > 0 && (
           <SidebarGroupLabel>{t('list.count', { count: first.data.total })}</SidebarGroupLabel>
         )}
-        {first.isPending && <ClientsLoading />}
+        {first.isPending && <CompaniesLoading />}
         {first.isError && (
           <div className="px-sm">
             <ReadFailure text={sentenceOf(first.error)} onRetry={() => void first.refetch()} />
@@ -64,14 +64,14 @@ export function ClientsPanel() {
         )}
         {first.isSuccess && first.data.clients.length > 0 && (
           <SidebarMenu>
-            {first.data.clients.map((client) => (
+            {first.data.clients.map((company) => (
               <NavLink
-                key={client.companyId}
+                key={company.companyId}
                 to="/operations/clients/$companyId"
-                params={{ companyId: client.companyId }}
-                label={client.name}
-                detail={stateText(client.state)}
-                tone={stateTone[client.state.kind]}
+                params={{ companyId: company.companyId }}
+                label={company.name}
+                detail={stateText(company.state)}
+                tone={stateTone[company.state.kind]}
               />
             ))}
           </SidebarMenu>

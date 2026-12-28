@@ -5,10 +5,10 @@ import { CompanyId, CompanyName } from '../identity/companies.ts'
 const At = z.iso.datetime({ offset: true })
 
 /**
- * A client's data lake as the Central shows it: the Hub's row, settled against the stack when it
+ * A company's data lake as the Central shows it: the Hub's row, settled against the stack when it
  * was moving (decision A of the company lake lifecycle card).
  */
-export const ClientLake = z.discriminatedUnion('state', [
+export const CompanyLake = z.discriminatedUnion('state', [
   z.object({ state: z.literal('NONE') }),
   z.object({ state: z.literal('CREATING'), since: At }),
   z.object({
@@ -23,10 +23,10 @@ export const ClientLake = z.discriminatedUnion('state', [
   z.object({ state: z.literal('DELETING'), since: At }),
   z.object({ state: z.literal('DELETE_FAILED'), at: At }),
 ])
-export type ClientLake = z.infer<typeof ClientLake>
+export type CompanyLake = z.infer<typeof CompanyLake>
 
-const OfClient = z.object({ companyId: CompanyId })
-const Answer = z.object({ lake: ClientLake })
+const OfCompany = z.object({ companyId: CompanyId })
+const Answer = z.object({ lake: CompanyLake })
 
 export const getClientLake = defineOperation({
   id: 'getClientLake',
@@ -34,7 +34,7 @@ export const getClientLake = defineOperation({
   method: 'GET',
   path: '/api/clients/{companyId}/lake',
   bodyLimit: 1024,
-  input: { params: OfClient },
+  input: { params: OfCompany },
   success: { status: 200, body: Answer },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
@@ -47,7 +47,7 @@ export const createClientLake = defineOperation({
   path: '/api/clients/{companyId}/lake',
   write: { kind: 'command', outside: 'The lake is written as creating before AWS is asked.' },
   bodyLimit: 1024,
-  input: { params: OfClient },
+  input: { params: OfCompany },
   success: { status: 202, body: Answer },
   failures: ['NOT_FOUND', 'LAKE_BUSY', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
@@ -59,7 +59,7 @@ export const deleteClientLake = defineOperation({
   path: '/api/clients/{companyId}/lake',
   write: { kind: 'command', outside: 'The lake is written as deleting before AWS is asked.' },
   bodyLimit: 1024,
-  input: { params: OfClient, body: z.object({ name: CompanyName }) },
+  input: { params: OfCompany, body: z.object({ name: CompanyName }) },
   success: { status: 202, body: Answer },
   failures: [
     'NOT_FOUND',

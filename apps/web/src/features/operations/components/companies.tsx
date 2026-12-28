@@ -1,4 +1,4 @@
-import type { ClientSummary } from '@conexus/contracts'
+import type { CompanyRecordSummary } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
@@ -12,12 +12,12 @@ import { Notice } from '../../../components/ui/notice.tsx'
 import { cn } from '../../../lib/cn.ts'
 import { dayOf } from '../../../lib/dates.ts'
 import { i18n } from '../../../lib/i18n.ts'
-import { clientsQuery } from '../api/queries.ts'
+import { operatedCompaniesQuery } from '../api/queries.ts'
 import { maskedCnpj } from '../utils/cnpj.ts'
 
 const route = getRouteApi('/_app/operations/clients/')
 
-// What the list says after a deletion: the dialog's, or of a client already gone (step 5).
+// What the list says after a deletion: the dialog's, or of a company already gone (step 5).
 const NOTICES = {
   deleted: i18n.t('operations:list.deleted'),
   gone: i18n.t('operations:list.gone'),
@@ -31,8 +31,8 @@ const INVITATION_STATE = {
   CANCELED: i18n.t('operations:state.canceled'),
 } as const
 
-/** What a client's row says of its state: who it awaits, or that it is active. */
-export function stateText(state: ClientSummary['state']): string {
+/** What a company's row says of its state: who it awaits, or that it is active. */
+export function stateText(state: CompanyRecordSummary['state']): string {
   switch (state.kind) {
     case 'AWAITING_OWNER': {
       const { ownerInvitation } = state
@@ -47,36 +47,36 @@ export function stateText(state: ClientSummary['state']): string {
   }
 }
 
-function ClientRow({ client }: { client: ClientSummary }) {
+function CompanyRow({ company }: { company: CompanyRecordSummary }) {
   const { t } = useTranslation('operations')
   return (
     <Row>
       <Link
         to="/operations/clients/$companyId"
-        params={{ companyId: client.companyId }}
+        params={{ companyId: company.companyId }}
         // Below sm the date goes under the text, which wraps: the CNPJ and the e-mail stay whole.
         className={cn(rowBody({ kind: 'link' }), 'max-sm:flex-col max-sm:items-stretch')}
       >
         <span className="flex min-w-0 flex-col wrap-anywhere">
-          <span>{client.name}</span>
+          <span>{company.name}</span>
           <span className="text-label text-text-2">
             {i18n.t('operations:list.nameAndCnpj', {
-              legalName: client.legalName,
-              cnpj: maskedCnpj(client.cnpj),
+              legalName: company.legalName,
+              cnpj: maskedCnpj(company.cnpj),
             })}
           </span>
-          <span className="text-label text-text-2">{stateText(client.state)}</span>
+          <span className="text-label text-text-2">{stateText(company.state)}</span>
         </span>
         <span className="shrink-0 text-label text-text-2">
-          {t('list.registeredOn', { registeredAt: dayOf(client.registeredAt) })}
+          {t('list.registeredOn', { registeredAt: dayOf(company.registeredAt) })}
         </span>
       </Link>
     </Row>
   )
 }
 
-/** The Operations Central's list of clients, 50 a page, the page in the address (web W18). */
-export function Clients() {
+/** The Operations Central's list of companies, 50 a page, the page in the address (web W18). */
+export function Companies() {
   const { t } = useTranslation('operations')
   const { page, notice: arrived } = route.useSearch()
   const navigate = route.useNavigate()
@@ -85,7 +85,7 @@ export function Clients() {
   useEffect(() => {
     if (arrived) void navigate({ search: { page }, replace: true })
   }, [arrived, navigate, page])
-  const { data } = useSuspenseQuery(clientsQuery(page))
+  const { data } = useSuspenseQuery(operatedCompaniesQuery(page))
   return (
     <div className="flex flex-col gap-xl">
       <PageHeader
@@ -101,8 +101,8 @@ export function Clients() {
         <Empty>{t('list.none')}</Empty>
       ) : (
         <List>
-          {data.clients.map((client) => (
-            <ClientRow key={client.companyId} client={client} />
+          {data.clients.map((company) => (
+            <CompanyRow key={company.companyId} company={company} />
           ))}
         </List>
       )}

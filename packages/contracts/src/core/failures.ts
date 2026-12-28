@@ -15,7 +15,7 @@ import { LAB_FAILURES } from '../lab/lab-failures.ts'
 import { LAKE_COPY_FAILURES } from '../lakehouse/lake-copy-failures.ts'
 import { ProblemPosition, TREATMENT_FAILURES } from '../lakehouse/treatment-failures.ts'
 import { MODEL_ACCOUNT_FAILURES } from '../model-accounts/model-account-failures.ts'
-import { CLIENT_FAILURES } from '../operations/client-failures.ts'
+import { COMPANY_FAILURES } from '../operations/company-failures.ts'
 import { PROJECT_FAILURES } from '../projects/project-failures.ts'
 import type { FailureRow } from './failure-row.ts'
 
@@ -201,7 +201,7 @@ export const FAILURES = {
     actionKind: 'NONE',
   },
   // The registration's own refusals: the two on a field show no action, as the card says.
-  ...CLIENT_FAILURES,
+  ...COMPANY_FAILURES,
   ...PEOPLE_FAILURES,
   // Etapa C, U3: a grant whose person or group, or whose connection or table, left meanwhile.
   DATA_GRANT_TARGET_GONE: {

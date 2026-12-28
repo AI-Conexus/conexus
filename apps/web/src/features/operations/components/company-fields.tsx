@@ -12,7 +12,7 @@ const FIELD_OF: Partial<Record<FailureCode, 'cnpj' | 'ownerEmail'>> = {
 }
 
 /**
- * A deletion confirmed by the client's exact name: its form, and whether the name is typed yet, so
+ * A deletion confirmed by the company's exact name: its form, and whether the name is typed yet, so
  * the confirm button stays off until it is and Enter cannot confirm without it.
  */
 export function useNameConfirmation(name: string) {
@@ -30,7 +30,7 @@ export function undecided(error: unknown): boolean {
 }
 
 /** The company's data, the same in the registration and the correction. */
-export function ClientFields() {
+export function CompanyFields() {
   const { t } = useTranslation('operations')
   return (
     <>

@@ -1,12 +1,12 @@
-import { Client } from '@conexus/contracts'
+import { CompanyRecord } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import {
-  awaitingClient,
+  awaitingCompany,
   centralHub,
-  DELETING_CLIENT,
+  DELETING_COMPANY,
   hubServer,
   pageMain,
   refusal,
@@ -14,41 +14,41 @@ import {
 import { Conexus, createConexus } from '../../../main.tsx'
 
 const server = hubServer()
-const CLIENT = awaitingClient()
+const COMPANY = awaitingCompany()
 const UNCONFIRMED = 'Não confirmamos a exclusão. Veja a lista antes de tentar de novo.'
 
-/** The Central with one client, the delete answered by `answer`; `clients` empties on a 204. */
+/** The Central with one company, the delete answered by `answer`; `companies` empties on a 204. */
 function hub(answer: () => Response) {
-  const clients = [CLIENT]
+  const companies = [COMPANY]
   const sent: unknown[] = []
-  const reads = { client: 0 }
+  const reads = { company: 0 }
   server.use(
     http.delete('*/api/clients/:companyId', async ({ request }) => {
       sent.push(await request.json())
       const response = answer()
-      if (response.status === 204) clients.pop()
+      if (response.status === 204) companies.pop()
       return response
     }),
     http.get('*/api/clients/:companyId', () => {
-      reads.client += 1
-      const [client] = clients
-      return client ? HttpResponse.json({ client }) : refusal('NOT_FOUND')
+      reads.company += 1
+      const [company] = companies
+      return company ? HttpResponse.json({ client: company }) : refusal('NOT_FOUND')
     }),
-    ...centralHub(clients),
+    ...centralHub(companies),
   )
   return { sent, reads }
 }
 
 async function open() {
   const conexus = createConexus(
-    createMemoryHistory({ initialEntries: [`/operations/clients/${CLIENT.companyId}`] }),
+    createMemoryHistory({ initialEntries: [`/operations/clients/${COMPANY.companyId}`] }),
   )
   render(<Conexus conexus={conexus} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar cliente' }))
   return { dialog: await screen.findByRole('alertdialog'), router: conexus.router }
 }
 
-function confirm(name = CLIENT.name) {
+function confirm(name = COMPANY.name) {
   fireEvent.change(screen.getByLabelText('Digite o nome do cliente'), { target: { value: name } })
   fireEvent.click(screen.getByRole('button', { name: 'Apagar cliente' }))
 }
@@ -120,7 +120,7 @@ for (const [name, answer] of [
     confirm()
     expect((await screen.findByRole('alert')).textContent).toBe(UNCONFIRMED)
     expect(screen.getByRole('alertdialog')).toBeTruthy()
-    expect(screen.getByLabelText('Digite o nome do cliente')).toHaveProperty('value', CLIENT.name)
+    expect(screen.getByLabelText('Digite o nome do cliente')).toHaveProperty('value', COMPANY.name)
   })
 }
 
@@ -136,16 +136,16 @@ test('404: fecha e vai à lista com "Este cliente não existe mais."', async () 
 test('412: "Este cliente mudou." e o cliente é lido de novo, com a revisão nova', async () => {
   const { reads, sent } = hub(() => refusal('CLIENT_STALE'))
   await open()
-  const before = reads.client
+  const before = reads.company
   server.use(
     http.get('*/api/clients/:companyId', () => {
-      reads.client += 1
-      return HttpResponse.json({ client: Client.parse({ ...CLIENT, revision: 1 }) })
+      reads.company += 1
+      return HttpResponse.json({ client: CompanyRecord.parse({ ...COMPANY, revision: 1 }) })
     }),
   )
   confirm()
   expect((await screen.findByRole('alert')).textContent).toBe('Este cliente mudou.')
-  await waitFor(() => expect(reads.client).toBeGreaterThan(before))
+  await waitFor(() => expect(reads.company).toBeGreaterThan(before))
   confirm()
   await waitFor(() => expect(sent).toHaveLength(2))
   expect(sent[1]).toEqual({ name: 'Empresa Teste', revision: 1 })
@@ -164,13 +164,13 @@ test('422: "O nome não confere." no campo', async () => {
 })
 
 test('503 exclusão em andamento: a página do cliente e a lista da Central leem de novo', async () => {
-  const clients = [CLIENT]
+  const companies = [COMPANY]
   server.use(
     http.delete('*/api/clients/:companyId', () => {
-      clients[0] = DELETING_CLIENT
+      companies[0] = DELETING_COMPANY
       return refusal('CLIENT_DELETION_PENDING')
     }),
-    ...centralHub(clients),
+    ...centralHub(companies),
   )
   const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/clients'] }))
   render(<Conexus conexus={conexus} />)
@@ -183,12 +183,12 @@ test('503 exclusão em andamento: a página do cliente e a lista da Central leem
 })
 
 test("apagado: a lista da Central não mostra o cliente ao lado de 'Cliente apagado.' (web W12)", async () => {
-  const clients = [CLIENT]
+  const companies = [COMPANY]
   let deleted = false
   server.use(
     http.delete('*/api/clients/:companyId', () => {
       deleted = true
-      clients.pop()
+      companies.pop()
       return new HttpResponse(null, { status: 204 })
     }),
     // Only the read after the delete is held, so the list on screen is not the fresh one yet.
@@ -196,7 +196,7 @@ test("apagado: a lista da Central não mostra o cliente ao lado de 'Cliente apag
       if (deleted) await delay(300)
       return undefined
     }),
-    ...centralHub(clients),
+    ...centralHub(companies),
   )
   const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/clients'] }))
   render(<Conexus conexus={conexus} />)

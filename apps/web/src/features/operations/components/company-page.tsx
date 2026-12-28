@@ -1,4 +1,4 @@
-import type { Client as ClientRecord } from '@conexus/contracts'
+import type { CompanyRecord as ClientRecord } from '@conexus/contracts'
 import { OPERATOR_INVITES_AS } from '@conexus/contracts'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
@@ -12,12 +12,12 @@ import { dayOf } from '../../../lib/dates.ts'
 import { failurePhrase } from '../../../lib/failure-sentence.ts'
 import { i18n } from '../../../lib/i18n.ts'
 import { CompanyPeople } from '../../identity/components/people.tsx'
-import { clientQuery } from '../api/queries.ts'
+import { operatedCompanyQuery } from '../api/queries.ts'
 import { maskedCnpj } from '../utils/cnpj.ts'
-import { CorrectClientForm } from './correct-client-form.tsx'
-import { DeleteClientDialog } from './delete-client-dialog.tsx'
+import { CorrectCompanyForm } from './correct-company-form.tsx'
+import { DeleteCompanyDialog } from './delete-company-dialog.tsx'
 import { FinishDeletion } from './finish-deletion.tsx'
-import { ClientLakeBlock } from './lake.tsx'
+import { CompanyLakeBlock } from './lake.tsx'
 import { OwnerInvitationSection } from './owner-invitation.tsx'
 
 const route = getRouteApi('/_app/operations/clients/$companyId')
@@ -28,14 +28,14 @@ const STATE_TEXT = {
   DELETING: i18n.t('operations:state.deleting'),
 } as const
 
-function Data({ client }: { client: ClientRecord }) {
+function Data({ company }: { company: ClientRecord }) {
   const { t } = useTranslation('operations')
   const rows: (readonly [string, string])[] = [
-    ['CNPJ', maskedCnpj(client.cnpj)],
-    [t('fields.legalName'), client.legalName],
-    [t('registeredOn'), dayOf(client.registeredAt)],
-    ...(client.state.kind === 'ACTIVE'
-      ? [[t('activeSince'), dayOf(client.state.activeSince)] as const]
+    ['CNPJ', maskedCnpj(company.cnpj)],
+    [t('fields.legalName'), company.legalName],
+    [t('registeredOn'), dayOf(company.registeredAt)],
+    ...(company.state.kind === 'ACTIVE'
+      ? [[t('activeSince'), dayOf(company.state.activeSince)] as const]
       : []),
   ]
   return (
@@ -50,23 +50,23 @@ function Data({ client }: { client: ClientRecord }) {
 }
 
 /**
- * A client of the Operations Central: its data, and either its administrator's invitation and the
+ * A company of the Operations Central: its data, and either its administrator's invitation and the
  * correction while it awaits, or its people once active, whom the Central takes out and invites owners to (step 6); and its deletion (step 5).
  * Once active it also shows `kinds`, the account kinds the Central opens for the company (step 11),
  * and, until its deletion starts, the company's data lake.
  */
-export function Client({ kinds }: { kinds?: ReactNode }) {
+export function CompanyPage({ kinds }: { kinds?: ReactNode }) {
   const { t } = useTranslation('operations')
   const { companyId } = route.useParams()
   const { convite, ...pages } = route.useSearch()
-  const { data } = useSuspenseQuery(clientQuery(companyId))
-  const { client } = data
+  const { data } = useSuspenseQuery(operatedCompanyQuery(companyId))
+  const { client: company } = data
   const [correcting, setCorrecting] = useState(false)
-  const { state } = client
+  const { state } = company
   return (
     <div className="flex flex-col gap-xl">
       <PageHeader
-        title={client.name}
+        title={company.name}
         description={<p className="text-label text-text-2">{STATE_TEXT[state.kind]}</p>}
       />
       {state.kind === 'AWAITING_OWNER' &&
@@ -77,9 +77,9 @@ export function Client({ kinds }: { kinds?: ReactNode }) {
           </p>
         )}
       {correcting ? (
-        <CorrectClientForm client={client} onDone={() => setCorrecting(false)} />
+        <CorrectCompanyForm company={company} onDone={() => setCorrecting(false)} />
       ) : (
-        <Data client={client} />
+        <Data company={company} />
       )}
       {state.kind === 'AWAITING_OWNER' && !correcting && (
         <>
@@ -91,17 +91,17 @@ export function Client({ kinds }: { kinds?: ReactNode }) {
       )}
       {state.kind === 'ACTIVE' && !correcting && (
         <CompanyPeople
-          company={{ id: companyId, name: client.name }}
+          company={{ id: companyId, name: company.name }}
           pages={pages}
           mayInviteAs={OPERATOR_INVITES_AS}
         />
       )}
       {state.kind === 'ACTIVE' && !correcting && kinds}
-      {state.kind !== 'DELETING' && !correcting && <ClientLakeBlock client={client} />}
-      {state.kind === 'DELETING' && <FinishDeletion client={client} />}
+      {state.kind !== 'DELETING' && !correcting && <CompanyLakeBlock company={company} />}
+      {state.kind === 'DELETING' && <FinishDeletion company={company} />}
       {!correcting && state.kind !== 'DELETING' && (
         <div>
-          <DeleteClientDialog client={client} />
+          <DeleteCompanyDialog company={company} />
         </div>
       )}
     </div>

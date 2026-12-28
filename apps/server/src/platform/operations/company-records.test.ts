@@ -52,14 +52,14 @@ test('sem membro: o cadastro cria a empresa sem membro, um convite owner pendent
   const ana = await personOn(hub, ANA)
   const response = await register(hub, ana)
   assert.equal(response.statusCode, 201)
-  const { client } = Object(response.json())
-  const invitation = client.state.ownerInvitation
-  assert.deepEqual(client, {
-    companyId: client.companyId,
+  const { client: company } = Object(response.json())
+  const invitation = company.state.ownerInvitation
+  assert.deepEqual(company, {
+    companyId: company.companyId,
     cnpj: '12ABC34501DE35',
     legalName: 'Empresa Teste Ltda',
     name: 'Empresa Teste',
-    registeredAt: client.registeredAt,
+    registeredAt: company.registeredAt,
     revision: 0,
     state: {
       kind: 'AWAITING_OWNER',
@@ -72,14 +72,14 @@ test('sem membro: o cadastro cria a empresa sem membro, um convite owner pendent
       },
     },
   })
-  assert.match(client.companyId, /^[A-Za-z0-9]{32}$/)
+  assert.match(company.companyId, /^[A-Za-z0-9]{32}$/)
   assert.deepEqual(
     await hub.test.asOwner(
       `select company_id, email, role, status, inviter_id from auth.invitation`,
     ),
     [
       {
-        company_id: client.companyId,
+        company_id: company.companyId,
         email: OWNER,
         role: 'owner',
         status: 'pending',
@@ -186,8 +186,8 @@ test('fora: o membro, quem não é operador, recebe 404 nas quatro rotas /api/cl
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA)
   const bruno = await personOn(hub, BRUNO)
-  const { client } = Object((await register(hub, ana)).json())
-  const url = `/api/clients/${client.companyId}`
+  const { client: company } = Object((await register(hub, ana)).json())
+  const url = `/api/clients/${company.companyId}`
   const correction = { ...BODY, revision: 0 }
   const refused = [
     await call(hub, bruno, 'GET', '/api/clients'),
@@ -228,14 +228,14 @@ test('log: CLIENT_REGISTERED e CLIENT_CORRECTED levam o trace e os ids, nunca o 
       body: JSON.stringify(BODY),
     })
     assert.equal(created.status, 201)
-    const { client } = Object(await created.json())
-    const corrected = await fetch(`${base}/api/clients/${client.companyId}`, {
+    const { client: company } = Object(await created.json())
+    const corrected = await fetch(`${base}/api/clients/${company.companyId}`, {
       method: 'PUT',
       headers,
       body: JSON.stringify({ ...BODY, legalName: 'Razão Corrigida', revision: 0 }),
     })
     assert.equal(corrected.status, 200)
-    companyId = client.companyId
+    companyId = company.companyId
   } finally {
     await stop()
   }

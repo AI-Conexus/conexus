@@ -1,4 +1,4 @@
-import type { ClientLake, CompanyId } from '@conexus/contracts'
+import type { CompanyId, CompanyLake } from '@conexus/contracts'
 import {
   correctClient,
   createClientLake,
@@ -14,10 +14,10 @@ import {
 import { queryOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../../lib/hub.ts'
 
-export function clientsQuery(page: string | undefined) {
+export function operatedCompaniesQuery(page: string | undefined) {
   return hubQuery(listClients, { query: { page } })
 }
-export function clientQuery(companyId: CompanyId) {
+export function operatedCompanyQuery(companyId: CompanyId) {
   return hubQuery(getClient, { params: { companyId } })
 }
 
@@ -33,12 +33,12 @@ export const renewOwnerInvitation = hubMutation(renewInvitation)
 const WHILE_MOVING = 5_000
 
 /** A lake CloudFormation is still making or taking away. */
-function isMoving(lake: ClientLake | undefined): boolean {
+function isMoving(lake: CompanyLake | undefined): boolean {
   return lake?.state === 'CREATING' || lake?.state === 'DELETING'
 }
 
-/** Poll the client's lake every 5 s only while it is being created or deleted. */
-export function clientLakeQuery(companyId: CompanyId) {
+/** Poll the company's lake every 5 s only while it is being created or deleted. */
+export function companyLakeQuery(companyId: CompanyId) {
   return queryOptions({
     ...hubQuery(getClientLake, { params: { companyId } }),
     refetchInterval: (query) => (isMoving(query.state.data?.lake) ? WHILE_MOVING : false),

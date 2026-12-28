@@ -42,27 +42,27 @@ function correct(hub: Hub, ana: Person, companyId: string, changes: object) {
 test('corrigir: aguardando dá 200 com a revisão +1 e o nome novo no convite; revisão velha, 412 CLIENT_STALE; CNPJ de outro, 409 CLIENT_EXISTS; ativo, 409 CLIENT_ACTIVE', async (t) => {
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA)
-  const client = await registered(hub, ana)
-  const invitationId = client.state.ownerInvitation.id
+  const company = await registered(hub, ana)
+  const invitationId = company.state.ownerInvitation.id
   const changes = { cnpj: '11222333000181', legalName: 'Razão Corrigida', name: 'Nome Corrigido' }
-  const corrected = await correct(hub, ana, client.companyId, changes)
+  const corrected = await correct(hub, ana, company.companyId, changes)
   assert.equal(corrected.statusCode, 200)
-  assert.deepEqual(Object(corrected.json()).client, { ...client, ...changes, revision: 1 })
+  assert.deepEqual(Object(corrected.json()).client, { ...company, ...changes, revision: 1 })
   const view = await hub.app.inject({ method: 'GET', url: `/api/invitations/${invitationId}` })
   assert.equal(Object(view.json()).invitation.company.name, 'Nome Corrigido')
-  const stale = await correct(hub, ana, client.companyId, { legalName: 'Outra' })
+  const stale = await correct(hub, ana, company.companyId, { legalName: 'Outra' })
   assert.deepEqual([stale.statusCode, codeOf(stale)], [412, 'CLIENT_STALE'])
   const other = await post(hub, ana, '/api/clients', { ...BODY, ownerEmail: 'edu@example.test' })
   const taken = await correct(hub, ana, Object(other.json()).client.companyId, changes)
   assert.deepEqual([taken.statusCode, codeOf(taken)], [409, 'CLIENT_EXISTS'])
   const davi = await personOn(hub, OWNER)
   assert.equal((await acceptInvitation(hub, davi, invitationId)).statusCode, 200)
-  const active = await correct(hub, ana, client.companyId, { revision: 1 })
+  const active = await correct(hub, ana, company.companyId, { revision: 1 })
   assert.deepEqual([active.statusCode, codeOf(active)], [409, 'CLIENT_ACTIVE'])
   assert.deepEqual(
     await hub.test.asOwner(
       'select legal_name, revision from operations.client where company_id = $1',
-      [client.companyId],
+      [company.companyId],
     ),
     [{ legal_name: 'Razão Corrigida', revision: 1 }],
   )
@@ -171,11 +171,11 @@ test('corrigir: contra o aceite que chega antes, 409 CLIENT_ACTIVE e o nome não
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA)
   const davi = await personOn(hub, OWNER)
-  const client = await registered(hub, ana)
-  const release = await holdCompany(hub, client.companyId)
-  const accepted = acceptInvitation(hub, davi, client.state.ownerInvitation.id)
+  const company = await registered(hub, ana)
+  const release = await holdCompany(hub, company.companyId)
+  const accepted = acceptInvitation(hub, davi, company.state.ownerInvitation.id)
   await queued(hub.test, 1)
-  const corrected = correct(hub, ana, client.companyId, { name: 'Nome Corrigido' })
+  const corrected = correct(hub, ana, company.companyId, { name: 'Nome Corrigido' })
   await queued(hub.test, 2)
   await release()
   assert.equal((await accepted).statusCode, 200)
@@ -189,12 +189,12 @@ test('corrigir: contra o aceite que chega antes, 409 CLIENT_ACTIVE e o nome não
 test('corrigir: convite aceito sem membro ainda já é empresa ativa, 409 CLIENT_ACTIVE e o nome não muda', async (t) => {
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA)
-  const client = await registered(hub, ana)
+  const company = await registered(hub, ana)
   await hub.test.asOwner(`update auth.invitation set status = 'accepted' where id = $1`, [
-    client.state.ownerInvitation.id,
+    company.state.ownerInvitation.id,
   ])
   assert.deepEqual(await hub.test.asOwner('select count(*)::int as n from auth.member'), [{ n: 0 }])
-  const refused = await correct(hub, ana, client.companyId, { name: 'Nome Corrigido' })
+  const refused = await correct(hub, ana, company.companyId, { name: 'Nome Corrigido' })
   assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'CLIENT_ACTIVE'])
   assert.deepEqual(await hub.test.asOwner('select name from auth.company'), [
     { name: 'Empresa Teste' },
@@ -206,10 +206,10 @@ test('corrigir: convite aceito sem membro ainda já é empresa ativa, 409 CLIENT
 test('corrigir: contra a renovação do convite de dono, os dois passam em fila, nunca 40P01', async (t) => {
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA)
-  const client = await registered(hub, ana)
-  const { companyId } = client
+  const company = await registered(hub, ana)
+  const { companyId } = company
   const release = await holdCompany(hub, companyId)
-  const invitation = `/api/companies/${companyId}/invitations/${client.state.ownerInvitation.id}`
+  const invitation = `/api/companies/${companyId}/invitations/${company.state.ownerInvitation.id}`
   const renewal = call(hub, ana, 'PUT', invitation, { revision: 0 })
   await queued(hub.test, 1)
   const correction = correct(hub, ana, companyId, { name: 'Nome Corrigido' })

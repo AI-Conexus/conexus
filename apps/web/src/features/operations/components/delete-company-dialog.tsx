@@ -1,4 +1,4 @@
-import type { Client } from '@conexus/contracts'
+import type { CompanyRecord } from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,8 +13,8 @@ import { failurePhrase } from '../../../lib/failure-sentence.ts'
 import { HubFailure, unconfirmedText } from '../../../lib/hub.ts'
 import { i18n } from '../../../lib/i18n.ts'
 import { sendDeletion } from '../api/queries.ts'
-import { useLeaveClient } from '../utils/leave-client.ts'
-import { undecided, useNameConfirmation } from './client-fields.tsx'
+import { useLeaveCompany } from '../utils/leave-company.ts'
+import { undecided, useNameConfirmation } from './company-fields.tsx'
 
 const UNCONFIRMED = unconfirmedText(
   i18n.t('operations:unconfirmed.deletion'),
@@ -22,7 +22,7 @@ const UNCONFIRMED = unconfirmedText(
 )
 const LOST = i18n.t('operations:delete.warning')
 
-/** The confirm button: off until the typed name is the client's, so Enter cannot confirm without it. */
+/** The confirm button: off until the typed name is the company's, so Enter cannot confirm without it. */
 function Confirm({ ready, pending }: { ready: boolean; pending: boolean }) {
   const { t } = useTranslation('operations')
   return (
@@ -32,16 +32,16 @@ function Confirm({ ready, pending }: { ready: boolean; pending: boolean }) {
   )
 }
 
-function DeleteForm({ client, onCancel }: { client: Client; onCancel: () => void }) {
+function DeleteForm({ company, onCancel }: { company: CompanyRecord; onCancel: () => void }) {
   const { t } = useTranslation('operations')
-  const leave = useLeaveClient(client.companyId)
+  const leave = useLeaveCompany(company.companyId)
   const send = useMutation(sendDeletion)
-  const { form, ready } = useNameConfirmation(client.name)
+  const { form, ready } = useNameConfirmation(company.name)
 
   async function submit({ name }: { name: string }) {
-    const body = { name, revision: client.revision }
+    const body = { name, revision: company.revision }
     try {
-      await send.mutateAsync({ params: { companyId: client.companyId }, body })
+      await send.mutateAsync({ params: { companyId: company.companyId }, body })
       await leave('deleted')
     } catch (error) {
       if (error instanceof HubFailure && error.code === 'CLIENT_DELETION_PENDING') {
@@ -77,10 +77,10 @@ function DeleteForm({ client, onCancel }: { client: Client; onCancel: () => void
 }
 
 /**
- * "Apagar cliente": the operator types the client's name to confirm, and the Hub deletes it at the
+ * "Apagar cliente": the operator types the company's name to confirm, and the Hub deletes it at the
  * revision this page read (code C38). Closing while it deletes does not undo it.
  */
-export function DeleteClientDialog({ client }: { client: Client }) {
+export function DeleteCompanyDialog({ company }: { company: CompanyRecord }) {
   const { t } = useTranslation('operations')
   const [open, setOpen] = useState(false)
   return (
@@ -88,8 +88,8 @@ export function DeleteClientDialog({ client }: { client: Client }) {
       <AlertDialogTrigger render={<Button variant="danger" />}>
         {t('delete.client')}
       </AlertDialogTrigger>
-      <AlertDialogContent title={t('delete.title', { name: client.name })} description={LOST}>
-        <DeleteForm client={client} onCancel={() => setOpen(false)} />
+      <AlertDialogContent title={t('delete.title', { name: company.name })} description={LOST}>
+        <DeleteForm company={company} onCancel={() => setOpen(false)} />
       </AlertDialogContent>
     </AlertDialog>
   )

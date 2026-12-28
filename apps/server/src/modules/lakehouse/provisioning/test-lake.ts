@@ -17,8 +17,8 @@ export const TEST_STACK = StackId.parse(
 
 export type LakeHub = Awaited<ReturnType<typeof hubWithLog>>
 
-/** A client of the Central, owned by `owner`, and the address of its lake. */
-export async function clientOn(hub: Hub, owner: Person, name: string) {
+/** A company of the Central, owned by `owner`, and the address of its lake. */
+export async function lakeCompanyOn(hub: Hub, owner: Person, name: string) {
   const companyId = CompanyId.parse(await plantCompany(hub.test, owner.id, name))
   serial += 1
   await hub.test.asOwner(
@@ -38,23 +38,23 @@ export async function lakeWorld(
   const hub = await hubWithLog(t, change, tuning)
   const ana = await personOn(hub, ANA)
   const davi = await personOn(hub, DAVI)
-  const a = await clientOn(hub, davi, 'Empresa Teste A')
-  const b = await clientOn(hub, await personOn(hub, BEATRIZ), 'Empresa Teste B')
+  const a = await lakeCompanyOn(hub, davi, 'Empresa Teste A')
+  const b = await lakeCompanyOn(hub, await personOn(hub, BEATRIZ), 'Empresa Teste B')
   return { hub, ana, davi, a, b }
 }
 
-type Client = Awaited<ReturnType<typeof clientOn>>
+type LakeCompany = Awaited<ReturnType<typeof lakeCompanyOn>>
 
-export function createLake(hub: Hub, person: Person, client: Client) {
-  return post(hub, person, client.url, {})
+export function createLake(hub: Hub, person: Person, company: LakeCompany) {
+  return post(hub, person, company.url, {})
 }
 
-export function readLake(hub: Hub, person: Person, client: Client) {
-  return call(hub, person, 'GET', client.url)
+export function readLake(hub: Hub, person: Person, company: LakeCompany) {
+  return call(hub, person, 'GET', company.url)
 }
 
-export function deleteLake(hub: Hub, person: Person, client: Client, name = client.name) {
-  return call(hub, person, 'DELETE', client.url, { name })
+export function deleteLake(hub: Hub, person: Person, company: LakeCompany, name = company.name) {
+  return call(hub, person, 'DELETE', company.url, { name })
 }
 
 /** The lake the answer carries. */
@@ -63,31 +63,31 @@ export function lakeIn(response: { statusCode: number; json(): unknown }) {
 }
 
 /** The company's row as the database holds it, or nothing. */
-export async function rowOf(hub: Hub, client: Client) {
+export async function rowOf(hub: Hub, company: LakeCompany) {
   const [row] = await hub.test.asOwner(
     'select lake_id, state, stack_id, failure from lake.company_lake where company_id = $1',
-    [client.companyId],
+    [company.companyId],
   )
   return row
 }
 
 /** The company's latest stack in the AWS of memory. */
-export function stackOf(hub: LakeHub, client: Client): StackId {
-  const stack = hub.aws.stacks().findLast((one) => one.company === client.companyId)
+export function stackOf(hub: LakeHub, company: LakeCompany): StackId {
+  const stack = hub.aws.stacks().findLast((one) => one.company === company.companyId)
   assert.ok(stack !== undefined, 'no stack')
   return StackId.parse(stack.id)
 }
 
 /** The bucket the company's failed creation left behind (decision E). */
-export async function plantLeftover(hub: LakeHub, client: Client) {
-  hub.aws.plantLeftover(LakeId.parse((await rowOf(hub, client))?.lake_id), client.companyId)
+export async function plantLeftover(hub: LakeHub, company: LakeCompany) {
+  hub.aws.plantLeftover(LakeId.parse((await rowOf(hub, company))?.lake_id), company.companyId)
 }
 
 /** A lake that CloudFormation finished making, read once so the row is ready. */
-export async function readyLake(hub: LakeHub, ana: Person, client: Client) {
-  assert.equal((await createLake(hub, ana, client)).statusCode, 202)
-  hub.aws.finish(stackOf(hub, client), 'CREATE_COMPLETE')
-  const read = await readLake(hub, ana, client)
+export async function readyLake(hub: LakeHub, ana: Person, company: LakeCompany) {
+  assert.equal((await createLake(hub, ana, company)).statusCode, 202)
+  hub.aws.finish(stackOf(hub, company), 'CREATE_COMPLETE')
+  const read = await readLake(hub, ana, company)
   assert.equal(lakeIn(read).state, 'READY')
   return lakeIn(read)
 }

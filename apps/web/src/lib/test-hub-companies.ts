@@ -1,10 +1,12 @@
-import { Client } from '@conexus/contracts'
+import { CompanyRecord } from '@conexus/contracts'
 
 const COMPANY_ID = 'b'.repeat(32)
 
-/** A client of the Central awaiting its administrator, its owner invitation in `state`. */
-export function awaitingClient(state: 'PENDING' | 'EXPIRED' | 'DECLINED' | 'CANCELED' = 'PENDING') {
-  return Client.parse({
+/** A company of the Central awaiting its administrator, its owner invitation in `state`. */
+export function awaitingCompany(
+  state: 'PENDING' | 'EXPIRED' | 'DECLINED' | 'CANCELED' = 'PENDING',
+) {
+  return CompanyRecord.parse({
     companyId: COMPANY_ID,
     cnpj: '12ABC34501DE35',
     legalName: 'Empresa Teste Ltda',
@@ -24,8 +26,8 @@ export function awaitingClient(state: 'PENDING' | 'EXPIRED' | 'DECLINED' | 'CANC
   })
 }
 
-export const ACTIVE_CLIENT = Client.parse({
-  ...awaitingClient(),
+export const ACTIVE_COMPANY = CompanyRecord.parse({
+  ...awaitingCompany(),
   state: {
     kind: 'ACTIVE',
     activeSince: '2026-10-17T12:00:00.000Z',
@@ -33,5 +35,8 @@ export const ACTIVE_CLIENT = Client.parse({
   },
 })
 
-/** A client the Central started to delete, its company's database still in Neon. */
-export const DELETING_CLIENT = Client.parse({ ...awaitingClient(), state: { kind: 'DELETING' } })
+/** A company the Central started to delete, its database still in Neon. */
+export const DELETING_COMPANY = CompanyRecord.parse({
+  ...awaitingCompany(),
+  state: { kind: 'DELETING' },
+})

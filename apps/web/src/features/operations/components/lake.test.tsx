@@ -1,13 +1,13 @@
-import type { Client, ClientLake } from '@conexus/contracts'
+import type { CompanyLake, CompanyRecord } from '@conexus/contracts'
 import { FAILURES } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
-  ACTIVE_CLIENT,
+  ACTIVE_COMPANY,
   centralHub,
-  DELETING_CLIENT,
+  DELETING_COMPANY,
   hubServer,
   refusal,
 } from '../../../lib/test-hub.tsx'
@@ -35,11 +35,11 @@ async function tick() {
 
 type Answer = () => Response | Promise<Response>
 
-/** The Central with one client whose lake is `held.lake`; creating and deleting answer as told. */
+/** The Central with one company whose lake is `held.lake`; creating and deleting answer as told. */
 function world(
-  lake: ClientLake,
+  lake: CompanyLake,
   answers: { create?: Answer; remove?: Answer; read?: Answer } = {},
-  client: Client = ACTIVE_CLIENT,
+  company: CompanyRecord = ACTIVE_COMPANY,
 ) {
   const deleted: unknown[] = []
   const held = { lake, created: 0, deleted }
@@ -59,10 +59,10 @@ function world(
         ? answers.remove()
         : HttpResponse.json({ lake: held.lake }, { status: 202 })
     }),
-    ...centralHub([client]),
+    ...centralHub([company]),
   )
   const conexus = createConexus(
-    createMemoryHistory({ initialEntries: [`/operations/clients/${client.companyId}`] }),
+    createMemoryHistory({ initialEntries: [`/operations/clients/${company.companyId}`] }),
   )
   render(<Conexus conexus={conexus} />)
   return held
@@ -123,14 +123,14 @@ test('lago: apagar pede o nome exato; o nome recusado fica no campo; confirmado,
   })
   fireEvent.click(await (await block()).findByRole('button', { name: 'Apagar o lake' }))
   const dialog = within(
-    await screen.findByRole('alertdialog', { name: `Apagar o lake de ${ACTIVE_CLIENT.name}?` }),
+    await screen.findByRole('alertdialog', { name: `Apagar o lake de ${ACTIVE_COMPANY.name}?` }),
   )
   const confirm = dialog.getByRole('button', { name: 'Apagar o lake' })
-  const field = dialog.getByLabelText(`Digite ${ACTIVE_CLIENT.name} para confirmar`)
+  const field = dialog.getByLabelText(`Digite ${ACTIVE_COMPANY.name} para confirmar`)
   expect(confirm).toHaveProperty('disabled', true)
-  fireEvent.change(field, { target: { value: `${ACTIVE_CLIENT.name} ` } })
+  fireEvent.change(field, { target: { value: `${ACTIVE_COMPANY.name} ` } })
   expect(confirm).toHaveProperty('disabled', true)
-  fireEvent.change(field, { target: { value: ACTIVE_CLIENT.name } })
+  fireEvent.change(field, { target: { value: ACTIVE_COMPANY.name } })
   expect(confirm).toHaveProperty('disabled', false)
   fireEvent.click(confirm)
   expect(await dialog.findByText(FAILURES.CLIENT_NAME_MISMATCH.phrase)).toBeTruthy()
@@ -140,7 +140,7 @@ test('lago: apagar pede o nome exato; o nome recusado fica no campo; confirmado,
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   const lake = await block()
   expect((await lake.findByRole('status')).textContent).toBe('Apagando o lake…')
-  expect(held.deleted).toEqual([{ name: ACTIVE_CLIENT.name }, { name: ACTIVE_CLIENT.name }])
+  expect(held.deleted).toEqual([{ name: ACTIVE_COMPANY.name }, { name: ACTIVE_COMPANY.name }])
   held.lake = { state: 'NONE' }
   await tick()
   await waitFor(() => expect(lake.getByText('Esta empresa ainda não tem lake.')).toBeTruthy())
@@ -154,7 +154,7 @@ test('lago: o apagar que falhou oferece tentar de novo; o lago ocupado mostra a 
   held.lake = { state: 'DELETING', since: AT }
   fireEvent.click(lake.getByRole('button', { name: 'Tentar apagar de novo' }))
   expect((await lake.findByRole('alert')).textContent).toBe(FAILURES.LAKE_BUSY.phrase)
-  expect(held.deleted).toEqual([{ name: ACTIVE_CLIENT.name }])
+  expect(held.deleted).toEqual([{ name: ACTIVE_COMPANY.name }])
   expect(lake.getByText('Não deu para apagar o lake.')).toBeTruthy()
 })
 
@@ -169,7 +169,7 @@ test('lago: o erro de leitura fica no bloco, e o resto da página fica', async (
   )
   const lake = await block()
   expect(await lake.findByText('Não deu para ler o lake agora.')).toBeTruthy()
-  expect(screen.getByRole('heading', { name: ACTIVE_CLIENT.name })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: ACTIVE_COMPANY.name })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Apagar cliente' })).toBeTruthy()
   down = false
   fireEvent.click(lake.getByRole('button', { name: 'Tentar de novo' }))
@@ -178,7 +178,7 @@ test('lago: o erro de leitura fica no bloco, e o resto da página fica', async (
 
 test('lago: a página desenha sem esperar o lago; o bloco mostra o esqueleto', async () => {
   world({ state: 'NONE' }, { read: () => delay('infinite').then(() => HttpResponse.json({})) })
-  expect(await screen.findByRole('heading', { name: ACTIVE_CLIENT.name })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: ACTIVE_COMPANY.name })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Apagar cliente' })).toBeTruthy()
   const lake = await block()
   expect(lake.queryByText('Esta empresa ainda não tem lake.')).toBeNull()
@@ -204,7 +204,7 @@ test('lago: o pedido de criar recusado mostra a frase do Hub, e o estado de ante
 })
 
 test('lago: o cliente em exclusão não mostra o lago', async () => {
-  world({ state: 'NONE' }, {}, DELETING_CLIENT)
+  world({ state: 'NONE' }, {}, DELETING_COMPANY)
   expect(await screen.findByText('Exclusão em andamento.')).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Lakehouse' })).toBeNull()
 })
@@ -234,15 +234,15 @@ test('lago: depois de criar e de apagar, o foco volta ao bloco; Esc o devolve ao
   remove.focus()
   fireEvent.click(remove)
   const dialog = within(await screen.findByRole('alertdialog'))
-  fireEvent.keyDown(dialog.getByLabelText(`Digite ${ACTIVE_CLIENT.name} para confirmar`), {
+  fireEvent.keyDown(dialog.getByLabelText(`Digite ${ACTIVE_COMPANY.name} para confirmar`), {
     key: 'Escape',
   })
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   await waitFor(() => expect(document.activeElement).toBe(remove))
   fireEvent.click(remove)
   const again = within(await screen.findByRole('alertdialog'))
-  fireEvent.change(again.getByLabelText(`Digite ${ACTIVE_CLIENT.name} para confirmar`), {
-    target: { value: ACTIVE_CLIENT.name },
+  fireEvent.change(again.getByLabelText(`Digite ${ACTIVE_COMPANY.name} para confirmar`), {
+    target: { value: ACTIVE_COMPANY.name },
   })
   held.lake = { state: 'DELETING', since: AT }
   fireEvent.click(again.getByRole('button', { name: 'Apagar o lake' }))

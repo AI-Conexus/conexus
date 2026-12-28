@@ -1,4 +1,4 @@
-import type { Client, FailureCode, Member as MemberRow } from '@conexus/contracts'
+import type { CompanyRecord, FailureCode, Member as MemberRow } from '@conexus/contracts'
 import {
   FAILURES,
   getCompany,
@@ -138,22 +138,22 @@ export function homeHub(
   ]
 }
 
-export { ACTIVE_CLIENT, awaitingClient, DELETING_CLIENT } from './test-hub-clients.ts'
+export { ACTIVE_COMPANY, awaitingCompany, DELETING_COMPANY } from './test-hub-companies.ts'
 
-/** The Hub as the operator sees it: the Central's list and each client of it. */
-export function centralHub(clients: Client[]) {
+/** The Hub as the operator sees it: the Central's list and each company of it. */
+export function centralHub(companies: CompanyRecord[]) {
   return [
     ...homeHub({ signedIn: true }, { ...NO_COMPANIES, mayOperate: true }),
     http.get('*/api/clients', () =>
-      HttpResponse.json({ clients, total: clients.length, next: { kind: 'END' } }),
+      HttpResponse.json({ clients: companies, total: companies.length, next: { kind: 'END' } }),
     ),
     http.get('*/api/clients/:companyId', ({ params }) => {
-      const client = clients.find((one) => one.companyId === params.companyId)
-      return client ? HttpResponse.json({ client }) : refusal('NOT_FOUND')
+      const company = companies.find((one) => one.companyId === params.companyId)
+      return company ? HttpResponse.json({ client: company }) : refusal('NOT_FOUND')
     }),
-    // The client page reads the account kinds the Central opens; none are open here.
+    // The company page reads the account kinds the Central opens; none are open here.
     http.get('*/api/clients/:companyId/account-kinds', () => HttpResponse.json({ kinds: [] })),
-    // The client page reads its data lake; none exists here.
+    // The company page reads its data lake; none exists here.
     http.get('*/api/clients/:companyId/lake', () => HttpResponse.json({ lake: { state: 'NONE' } })),
     http.get(`*/api/companies/:companyId/members`, () =>
       HttpResponse.json(

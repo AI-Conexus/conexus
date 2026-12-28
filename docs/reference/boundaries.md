@@ -123,7 +123,7 @@ changes, reread the line it names.
   the same rows without those checks (`adapter.mjs:142`, `:358`, `:736`, `:802`), on
   `getCurrentAdapter`, so inside `runWithTransaction` on the Hub's transaction.
 - **Hand-made piece.** `organizationAdapter` in `apps/server/src/platform/identity/auth.ts`, on the
-  operator's path: `registerCompanyOn` and `renameCompanyOn` in `clients.ts`, and an owner's
+  operator's path: `registerCompanyOn` and `renameCompanyOn` in `operated-companies.ts`, and an owner's
   invitation, its cancel and its renewal when the admission is the operator's
   (`CompanyOperatorProof`) in `invitations.ts` and `invitation-management.ts`. The Hub's admission
   decides who writes (`admitOperator`, `admitCompany`), the role is only owner
@@ -149,7 +149,7 @@ changes, reread the line it names.
   member's renewal skips the endpoint. A member's cancel has no such test: the admission already
   requires `invitation: ["create"]`, every default role that holds it also holds `cancel`, and the
   endpoint writes the same status, so no test can tell the endpoint from the adapter there. The test
-  "sem membro" in `platform/operations/clients.test.ts` fails when the company is created by the
+  "sem membro" in `platform/operations/company-records.test.ts` fails when the company is created by the
   endpoint; "recusas" guards that the adapter writes inside the Hub's transaction, which it joins
   through `runWithTransaction`. When
   the library changes, reread `getOrgAdapter`'s signature and these four methods.
@@ -197,14 +197,14 @@ changes, reread the line it names.
   the endpoint answers `ORGANIZATION_DELETION_DISABLED` before it reads the session. The adapter's
   `deleteOrganization` (`adapter.mjs:377`) deletes the members, the invitations and the company
   and returns the id whether or not a row was there.
-- **Hand-made piece.** `deleteCompanyOn` in `identity/clients.ts`, called by `remove` in
-  `operations/clients.ts` after the client's row is deleted. No check follows: the adapter returns
+- **Hand-made piece.** `deleteCompanyOn` in `identity/operated-companies.ts`, called by `remove` in
+  `operations/company-records.ts` after the client's row is deleted. No check follows: the adapter returns
   no row count, and a read afterwards passes the same row policy as the DELETE. A correction and a
   deletion lock the company, then the operator's row, then the client, the order the invitations and
   the accept keep (`lockCompany` first).
 - **Why.** Only the operator deletes, by the client's revision and name (code C38). The test
   "apagar só pela Central" in `sign-up.test.ts` fails when the endpoint opens; "apagar:
-  concorrência" in `client-deletion.test.ts` deadlocks when the operator's row is locked before the
+  concorrência" in `company-record-deletion.test.ts` deadlocks when the operator's row is locked before the
   company's.
 
 ### Taking a person out: native for members; changing a role: the Hub's, through the plugin's adapter
@@ -703,7 +703,7 @@ changes, reread the line it names.
   subquery. The builder has no row value, so the pair `(name, id)` cannot be built from columns.
 - **Hand-made piece.** `after` in `apps/server/src/infra/http/pages.ts` and its four callers,
   `readMemberships` and `readMembers` in `platform/identity/companies.ts`, `readInvitations` in
-  `invitation-reads.ts` and the client list in `platform/operations/clients.ts`. The pair
+  `invitation-reads.ts` and the client list in `platform/operations/company-records.ts`. The pair
   is a `sql` template over the tables' own columns; the anchor row is a Drizzle select, scoped as
   its list is. Only the pair is hand-written.
 - **Why.** [Code C44](../guides/code.md): a page that does not shift when a row arrives is a keyset
@@ -871,7 +871,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `useAttemptKey` in `apps/web/src/lib/attempt-key.ts`. It keeps the
   attempt key until the Hub's answer settles the outcome.
 - **Why.** [Code C37](../guides/code.md) and [web W24](../guides/web.md). The two-click and
-  uncertain-reply tests in `register-client-form.test.tsx` and `invite-form.test.tsx` cover it.
+  uncertain-reply tests in `register-company-form.test.tsx` and `invite-form.test.tsx` cover it.
 
 ## Node 24.21.0
 
