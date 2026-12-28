@@ -10,7 +10,7 @@ import { Site, sites, UNVERIFIED } from './sites.ts'
  * extra row alone says another page follows (developers.google.com/webmaster-tools/v1/searchanalytics/query
  * takes 25,000). The answer cannot see what was asked, so `limit` never shrinks the page.
  */
-export const PAGE_ROWS = 1000
+const PAGE_ROWS = 1000
 
 /** The row of the API: `keys` in the order of the dimensions asked. */
 const Row = z.object({

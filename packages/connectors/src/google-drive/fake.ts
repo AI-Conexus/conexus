@@ -1,15 +1,7 @@
-import type { Held, OAuthFake } from '@conexus/connector-sdk/testing'
-import {
-  consentPage,
-  nextKey,
-  recordedToken,
-  serveOnLoopback,
-} from '@conexus/connector-sdk/testing'
+import type { OAuthFake } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
+import { googleDouble } from '../google-fake.ts'
 import { recording } from './recordings.ts'
-
-const APP = { clientId: 'google-app-inventado', clientSecret: 'google-segredo-inventado' }
-const REDIRECT_URI = 'https://hub.exemplo.test/integrations/return'
 
 type Switches = {
   /** Spreadsheets the person took back: out of the list, and 404 when asked. */
@@ -63,19 +55,6 @@ function switchedOff(): Switches {
   return { gone: new Set(), apiOff: false, pageFiles: null, retitled: new Map() }
 }
 
-function worldOf(redirectUri: string) {
-  return {
-    app: APP,
-    redirectUri,
-    switches: switchedOff(),
-    codes: new Map<string, Held<object>>(),
-    count: { issued: 0 },
-    access: new Set<string>(),
-    refresh: new Set<string>(),
-  }
-}
-type World = ReturnType<typeof worldOf>
-
 function recorded(name: Parameters<typeof recording>[0]): Response {
   const { body, status } = recording(name)
   return Response.json(body, { status })
@@ -124,30 +103,8 @@ function answered(url: URL, body: unknown): Response {
   return Response.json(fields === null ? body : only(body, maskOf(fields)))
 }
 
-/** A new access key in the recorded token answer, with the renewal key only where Google sends one. */
-function issued(world: World, name: 'troca' | 'renovacao'): Response {
-  const { body } = recording(name)
-  const access = nextKey(world, 'ak')
-  world.access.add(access)
-  if (!('refresh_token' in body)) return Response.json({ ...body, access_token: access })
-  const refresh = nextKey(world, 'rk')
-  world.refresh.add(refresh)
-  return Response.json({ ...body, access_token: access, refresh_token: refresh })
-}
-
-function token(world: World, request: Request): Promise<Response> {
-  return recordedToken(world, request, {
-    appRefused: () => recorded('recusa-app'),
-    codeRefused: () => recorded('recusa-codigo'),
-    exchanged: () => issued(world, 'troca'),
-    // Google keeps the renewal key: its answer to a renewal carries no new one.
-    renewed: (key) =>
-      world.refresh.has(key) ? issued(world, 'renovacao') : recorded('recusa-codigo'),
-  })
-}
-
 /** One page of the recorded list of files. */
-function listed({ switches }: World, url: URL): Response {
+function listed(switches: Switches, url: URL): Response {
   const files = Files.parse(recording('planilhas').body).files.filter(
     ({ id }) => !switches.gone.has(id),
   )
@@ -190,7 +147,7 @@ function headed(
   }
 }
 
-async function ranged(world: World, grids: Book['grids'], request: Request, url: URL) {
+async function ranged(switches: Switches, grids: Book['grids'], request: Request, url: URL) {
   const ranges = Asked.parse(await request.json()).dataFilters.map(({ a1Range }) => {
     const [, quoted = '', from, to] = /^'(.*)'!(\d+):(\d+)$/.exec(a1Range) ?? []
     return { tab: quoted.replaceAll("''", "'"), from: Number(from), to: Number(to) }
@@ -204,49 +161,37 @@ async function ranged(world: World, grids: Book['grids'], request: Request, url:
     if (found === null || from !== 1) return found ?? []
     const [header, ...rows] = found.rowData
     if (header === undefined) return found
-    return { ...found, rowData: [headed(header, world.switches.retitled), ...rows] }
+    return { ...found, rowData: [headed(header, switches.retitled), ...rows] }
   })
   return answered(url, { sheets: [{ properties: sheet.properties, data }] })
 }
 
-async function api(world: World, request: Request, url: URL): Promise<Response> {
-  if (world.switches.apiOff) return recorded('recusa-api-desligada')
+async function api(switches: Switches, request: Request, url: URL): Promise<Response> {
+  if (switches.apiOff) return recorded('recusa-api-desligada')
   if (url.pathname === '/drive/v3/about')
     // Drive answers `about` to no request that names no field.
     return url.searchParams.has('fields')
       ? answered(url, recording('conta').body)
       : new Response(null, { status: 400 })
-  if (url.pathname === '/drive/v3/files') return listed(world, url)
+  if (url.pathname === '/drive/v3/files') return listed(switches, url)
   const [, id = '', action] =
     /^\/v4\/spreadsheets\/([^/:]+)(:getByDataFilter)?$/.exec(url.pathname) ?? []
   const book = BOOKS.get(id)
-  if (book === undefined || world.switches.gone.has(id)) return recorded('recusa-arquivo')
+  if (book === undefined || switches.gone.has(id)) return recorded('recusa-arquivo')
   return action === undefined
     ? answered(url, recording(book.tabs).body)
-    : ranged(world, book.grids, request, url)
-}
-
-async function handle(world: World, request: Request): Promise<Response> {
-  const url = new URL(request.url)
-  // The login page is the person's browser, which a test may send to any origin.
-  if (url.pathname === '/o/oauth2/v2/auth') return consentPage(world, url)
-  // On this machine every route comes to one origin, 127.0.0.1.
-  if (url.hostname !== '127.0.0.1' && url.hostname !== hostOf(url.pathname))
-    return new Response(null, { status: 400 })
-  if (url.pathname === '/token') return token(world, request)
-  const key = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
-  return world.access.has(key) ? api(world, request, url) : recorded('recusa-chave-errada')
+    : ranged(switches, book.grids, request, url)
 }
 
 /** Google Drive and Sheets on this machine: the login, the tokens and the reads, with the recorded bodies. */
-export function googleDriveFake({ redirectUri = REDIRECT_URI } = {}): GoogleDriveFake {
-  const world = worldOf(redirectUri)
-  return {
-    app: APP,
+export function googleDriveFake({ redirectUri }: { redirectUri?: string } = {}): GoogleDriveFake {
+  const switches = switchedOff()
+  const double = googleDouble({
     redirectUri,
-    switches: world.switches,
-    handle: (request) => handle(world, request),
-    serve: () => serveOnLoopback((request) => handle(world, request)),
+    recording,
     recordings: new URL('./recordings/', import.meta.url),
-  }
+    hostOf,
+    api: (request, url) => api(switches, request, url),
+  })
+  return { ...double, switches }
 }
