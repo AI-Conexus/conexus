@@ -49,6 +49,7 @@ test('o job site roda o build só quando muda o que o site lê', () => {
       'docs/architecture.md',
       'docs/start.md',
       'docs/glossary.md',
+      'docs/llms.txt',
       'docs/tutorials/first-change.md',
       'docs/rules/delivery.md',
       'docs/decisions/access/0001-x.md',
