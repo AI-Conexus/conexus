@@ -3,12 +3,11 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { CompanyId, ModelId, PersonId } from '@conexus/contracts'
 import { MastraLanguageModelV2Mock } from '@mastra/core/test-utils/llm-mock'
-import { Failure } from '../../../../infra/failure.ts'
 import { plantCompany } from '../../../../platform/identity/test-library.ts'
 import { plantAnthropic } from '../../../../testing/test-anthropic.ts'
 import { ANA_OWNER, hubWithLog, personOn, post } from '../../../../testing/test-hub.ts'
 import type { QueueDeps } from '../../model-accounts/index.ts'
-import { labDataAgent, labModels } from './agent.ts'
+import { labDataAgent, labModels } from '../index.ts'
 
 const MODEL = ModelId.parse('anthropic/claude-sonnet-4-6')
 
@@ -36,7 +35,7 @@ async function setup(t: TestContext) {
 }
 
 function noAccount(error: unknown) {
-  return error instanceof Failure && error.code === 'LAB_NO_MODEL_ACCOUNT'
+  return Object(error).code === 'LAB_NO_MODEL_ACCOUNT'
 }
 
 test("the model is served by the company's account only, never the person's own", async (t) => {

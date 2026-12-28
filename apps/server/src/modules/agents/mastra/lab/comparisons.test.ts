@@ -3,13 +3,14 @@ import type { TestContext } from 'node:test'
 import { after, mock, test } from 'node:test'
 import type { CompanyData, ModelId, ReadAnswer } from '@conexus/contracts'
 import { CompanyId, LabComparisonId, LabDraft, PersonId } from '@conexus/contracts'
-import { Failure } from '../../../../infra/failure.ts'
 import { createTestDatabase, silent } from '../../../../testing/test-database.ts'
-import { createLabMastra } from '../index.ts'
-import type { Comparisons } from './comparisons.ts'
-import { createComparisons } from './comparisons.ts'
-import { labQuestions, seedQuestions } from './questions.ts'
-import { readComparison } from './read.ts'
+import {
+  createComparisons,
+  createLabMastra,
+  labQuestions,
+  readComparison,
+  seedQuestions,
+} from '../index.ts'
 import type { Behaviour } from './test-comparisons.ts'
 import { figures, judgeRecord, lakeData, standInModels } from './test-comparisons.ts'
 
@@ -44,7 +45,7 @@ async function labOn(t: TestContext, behaviour: Behaviour = {}, extra: object = 
 
 async function ended(
   on: { mastra: Parameters<typeof readComparison>[0] },
-  comparisons: Comparisons,
+  comparisons: ReturnType<typeof createComparisons>,
   id: Parameters<typeof readComparison>[2],
 ) {
   for (let tries = 0; tries < 600; tries += 1) {
@@ -60,7 +61,7 @@ const KEY = '0b6c1a52-7c1f-4a7e-9a55-000000000001'
 const OTHER = '0b6c1a52-7c1f-4a7e-9a55-000000000002'
 
 function refusedWith(code: string) {
-  return (error: unknown) => error instanceof Failure && error.code === code
+  return (error: unknown) => Object(error).code === code
 }
 
 test('an estimate calls no model and says its price is not measured yet', async (t) => {
@@ -189,7 +190,7 @@ test('a model no account serves refuses before any call', async (t) => {
     {},
     {
       models: async () => {
-        throw new Failure('LAB_NO_MODEL_ACCOUNT')
+        throw Object.assign(new Error('no account'), { code: 'LAB_NO_MODEL_ACCOUNT' })
       },
     },
   )

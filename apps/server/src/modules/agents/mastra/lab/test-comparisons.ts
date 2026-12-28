@@ -4,7 +4,7 @@ import { judgeFingerprint, parseDatasetFile } from '@conexus/evals'
 import type { ModelWithRetries } from '@mastra/core/agent'
 import { MastraLanguageModelV2Mock, simulateReadableStream } from '@mastra/core/test-utils/llm-mock'
 import { z } from 'zod'
-import { labQuestions } from './questions.ts'
+import { labQuestions } from '../index.ts'
 
 /** Stand-ins for the Lab's job: the company's lake and its model accounts. No call leaves the machine. */
 

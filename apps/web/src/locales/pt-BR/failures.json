@@ -267,5 +267,11 @@
   "TOOL_IN_USE.phrase": "Esta ferramenta está em uso.",
   "TOOL_UNAVAILABLE.phrase": "Não foi possível apagar esta ferramenta agora.",
   "TOOL_UNAVAILABLE.action": "Tente de novo em alguns minutos.",
-  "TREATMENT_TEST_INVALID.numbered": "Confira o teste {{number}}: o que ele diz não é aceito."
+  "TREATMENT_TEST_INVALID.numbered": "Confira o teste {{number}}: o que ele diz não é aceito.",
+  "LAB_NOT_CONFIGURED.phrase": "O Lab não tem empresa de teste configurada.",
+  "LAB_NO_MODEL_ACCOUNT.phrase": "Nenhuma conta de modelo conectada.",
+  "LAB_JUDGE_NOT_CALIBRATED.phrase": "O juiz ainda não foi conferido.",
+  "LAB_DATA_NOT_READY.phrase": "Os dados de teste não estão prontos.",
+  "LAB_ALREADY_RUNNING.phrase": "Já há uma comparação rodando.",
+  "LAB_MAXIMUM_TOO_LOW.phrase": "O custo previsto passa do máximo."
 }

@@ -39,7 +39,7 @@ export function metadataOf(experiment: { metadata?: unknown }): LabMetadata {
   return Metadata.parse(experiment.metadata ?? {})
 }
 
-export async function datasetOf(mastra: Mastra, id: LabDatasetId) {
+async function datasetOf(mastra: Mastra, id: LabDatasetId) {
   return mastra.datasets.get({ id })
 }
 

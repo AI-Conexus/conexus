@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PersonId } from '@conexus/contracts'
 import { lakeReadingOn } from '../../../data/test-lake-world.ts'
-import { labLakePort } from './lake-port.ts'
+import { labLakePort } from '../index.ts'
 
 test("the Lab reads only the configured company's lake, as the configured person, and each read is recorded", async (t) => {
   const on = await lakeReadingOn(t)
