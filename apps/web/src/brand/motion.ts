@@ -1,8 +1,11 @@
+import type { TargetAndTransition, Transition } from 'motion/react'
 import { useReducedMotion } from 'motion/react'
 
 // The movements any screen may use, each written once under its name in DESIGN.md "Motion"
 // (design V26). Under reduced motion a piece is where it ends, at once. The CSS times are in
 // motion.css.
+
+type Moving = { animate: TargetAndTransition; transition?: Transition }
 
 const EASE_ENTER = [0.22, 1, 0.36, 1] as const
 
@@ -50,13 +53,13 @@ export function useSlide(x: number, delay = 0) {
 }
 
 /** `run`: the item in progress pulses while its work runs. */
-export function useRunPulse(running: boolean) {
+export function useRunPulse(running: boolean): Moving {
   const still = useReducedMotion()
-  if (!running || still) return { animate: { scale: 1 } } as const
+  if (!running || still) return { animate: { scale: 1 } }
   return {
     animate: { scale: [1, 1.08, 1] },
     transition: { duration: 0.8, repeat: Number.POSITIVE_INFINITY },
-  } as const
+  }
 }
 
 /** `run`: a light crossing the item in progress. Undefined when nothing may move. */
@@ -71,13 +74,13 @@ export function useRunLight() {
 }
 
 /** `run`: a ring leaving a dot while its work runs. Undefined when nothing may move. */
-export function useRunRing() {
+export function useRunRing(): Moving | undefined {
   const still = useReducedMotion()
   if (still) return undefined
   return {
     animate: { scale: [1, 2.2], opacity: [0.5, 0] },
     transition: { duration: 1.4, repeat: Number.POSITIVE_INFINITY },
-  } as const
+  }
 }
 
 /** `run`: an arc advancing to its share. */

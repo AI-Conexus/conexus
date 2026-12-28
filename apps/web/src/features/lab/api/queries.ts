@@ -40,7 +40,7 @@ const Items = z.object({
   items: z.array(z.object({ externalId: ItemIdSchema, input: z.string() })),
 })
 
-export type Question = { itemId: string; asked: string }
+export type Question = { itemId: z.infer<typeof ItemIdSchema>; asked: string }
 
 /** The set of questions the Lab holds, in its own order. None before the first seed. */
 export const questionSetQuery = queryOptions({
