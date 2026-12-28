@@ -29,8 +29,8 @@ features/         one folder per subject; inside it api/, components/, hooks/, u
 components/       pieces with no subject, composed from components/ui/; layouts/ holds the frames
   ui/             the shadcn primitives on Base UI, where `shadcn add` writes (aliases.ui)
 locales/          the i18n catalogs: pt-BR/ and en/, one namespace per subject
-lib/              jitless.ts, hub.ts (the only fetch), cache, attempt key, failure reader,
-                  auth-client.ts (Better Auth), theme, dates
+lib/              jitless.ts, hub.ts (the only fetch), mastra.ts (Mastra's client),
+                  cache, attempt key, failure reader, auth-client.ts (Better Auth), theme, dates
 config/           the Hub's places, read by the sidebar, the drawer and the palette; imports no
                   subject and no route
 brand/            tokens, fonts, mark
@@ -53,8 +53,8 @@ brand/            tokens, fonts, mark
 - **W9.** A screen **must** call the Hub only through `lib/hub.ts`, which builds the address
   from the operation in `packages/contracts`, sends cookies same-origin and parses the reply with the
   operation's schema. `lib/hub.ts` exports that one `fetch`: a library client that calls the
-  Hub, such as Better Auth's, **must** receive it as its fetch, and **must not** keep its own cache
-  of a fact TanStack Query holds, so Better Auth's `useSession` is not used. [Biome, review]
+  Hub, such as Better Auth's or Mastra's, **must** receive it as its fetch, and **must not** keep its own
+  cache of a fact TanStack Query holds, so Better Auth's `useSession` is not used. [Biome, review]
 - **W10.** Only a subject's `queries.ts` **may** use `hubQuery` and `hubMutation`. [rule to write]
 - **W11.** Nobody **may** write a query key; it derives from the operation and its input. [rule to
   write]

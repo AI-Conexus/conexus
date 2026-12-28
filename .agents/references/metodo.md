@@ -45,3 +45,12 @@ The same day, to two more points, he answered "Sim": `wayfinder` is copied like 
 started only after his yes, with our tracker file beside it; and one vocabulary for how work is
 divided (milestone, map, spec, part, unit) goes to `docs/how-we-work.md`.
 Asked "E a parte de protype temos também?", the original `prototype` skill is copied as the fifth.
+
+## Method change: Mastra's routes behind one mount
+
+On 2026-12-28, delegating the Lab's architecture decision for the night, the founder said: "Eu confio
+em você baseado nos resultados para julgar ser crítico e escolher baseado nos princípios do conexus e
+poteto mode o correto, e dar andamento ao desenvolvimento".
+
+Decision 0102 records the choice. It writes one exception in code C28 and changes C33, S39, W1, W9
+and L30 to agree with it.

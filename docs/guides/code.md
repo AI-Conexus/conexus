@@ -90,7 +90,11 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   business code, or an unchecked return address leaves the origin. Revalidating halfway through
   hides which boundary should have refused it. [GritQL conexus-code.grit C27, review]
 - **C28.** Each operation **must** be declared once, in Zod, in `packages/contracts`, and the OpenAPI
-  document **must** be emitted, never written by hand. [CI]
+  document **must** be emitted, never written by hand.
+  The one exception: data that Mastra stores or runs and a screen shows as it is comes from Mastra's
+  own route, opened by S39 [0102]. Its owner is Mastra's declared schema, so C23 (ids), C44
+  (pages) and the body of a 4xx in C51 are Mastra's there. What Conexus computes or decides
+  stays an operation. [CI]
 - **C29.** An operation **must** be named by verb and noun in camelCase and carry a one-sentence
   summary. [TypeScript]
 - **C30.** An operation **should** expose a concrete capability with a consumer in this step, not
@@ -105,7 +109,7 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
 ## 6. The API
 
 - **C33.** The Hub's API scope denies by default, as [security S48](security.md) owns. One `onRequest` hook of that scope reads the session and decorates the request;
-  the screens, the edge listener and Mastra's routes live in sibling scopes and get none of it.
+  the screens, the edge listener and the Studio live in sibling scopes and get none of it.
   Only the access module **may** read credential cookies and the `Origin`, `Cookie` and
   `Sec-Fetch-*` headers. [`access.test.ts`, review]
 - **C35.** Paths **must** live under `/api/`, name resources with plural nouns and ids, and **must
