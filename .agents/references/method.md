@@ -4,24 +4,6 @@ Só registro (delivery L20): ninguém lê este arquivo para trabalhar, e a regra
 Cada entrada tem a data, as palavras dele e o que mudou. Quando passar do teto, as entradas mais
 antigas saem; o git guarda todas.
 
-## Method change: the smallest method
-
-On 2026-12-27, asked if he approves the method (`conexus-spec` with the three original Pocock
-skills, pstack in the build, the cuts and the three gates), the founder answered: "Aprovo sim, porém
-quero que deixe guardado o nosso metodo antigo, e voce começe a monitorar nosso método novo para a
-gente ir avaliando e ter um self improvement loop analisando erros e etc, seja em tools, skills,
-memorias e etc."
-
-The old method is `main` at `f857c4d18` (2026-12-27): `git show f857c4d18:.agents/skills/` returns to
-it. `conexus-spec` replaces `conexus-align`, `conexus-study` and `conexus-scope`;
-`conexus-knowledge`, the rubric, the light method and the pattern card are gone; L13 asks the
-browser proof only of a full-risk card. The guides' cuts are a later pull request.
-
-The same day, to two more points, he answered "Sim": `wayfinder` is copied like the other three and
-started only after his yes, with our tracker file beside it; and one vocabulary for how work is
-divided (milestone, map, spec, part, unit) goes to `docs/how-we-work.md`.
-Asked "E a parte de protype temos também?", the original `prototype` skill is copied as the fifth.
-
 ## Method change: Mastra's routes behind one mount
 
 On 2026-12-28, delegating the Lab's architecture decision for the night, the founder said: "Eu confio
