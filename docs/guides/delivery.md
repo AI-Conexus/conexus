@@ -53,7 +53,7 @@ product decision, security boundary or operational prohibition.
 | A card, in its GitHub body | 2,500 per unit (review), none (L21) on the founder's page |
 | `docs/how-to/*.md` | 800 |
 | `docs/reference/*.md` | none: one short entry per piece or mechanism |
-| `.agents/skills/conexus-*/SKILL.md`, body | 1,000 |
+| `.agents/skills/*/SKILL.md`, body; copied skills (NOTICE) exempt | 1,000 |
 | `.agents/skills/*/references/*.md` | 1,500 |
 | `knowledge/**/*.md` | 1,500 |
 

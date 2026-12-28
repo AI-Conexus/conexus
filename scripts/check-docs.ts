@@ -56,7 +56,7 @@ const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^docs\/decisions\/.+\.md$/, 350],
   [/^docs\/how-to\/[^/]+\.md$/, 800],
   [/^knowledge\/.+\.md$/, 1500],
-  [/^\.agents\/skills\/conexus-[^/]+\/SKILL\.md$/, 1000],
+  [/^\.agents\/skills\/(?!gril|domain|codeb|wayf|proto)[^/]+\/SKILL\.md$/, 1000],
   [/^\.agents\/skills\/[^/]+\/references\/[^/]+\.md$/, 1500],
 ]
 const RETIRED = [
