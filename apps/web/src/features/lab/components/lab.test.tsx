@@ -92,7 +92,7 @@ test('sem rodada: "Nenhuma comparação ainda."', async () => {
   open('/operations/lab')
   const page = await sheet()
   expect(await page.findByText('Nenhuma comparação ainda.')).toBeTruthy()
-  expect(await page.findByRole('heading', { name: 'Perguntas de teste' })).toBeTruthy()
+  expect(await page.findByRole('heading', { name: 'Perguntas do Lab' })).toBeTruthy()
   expect(page.getByText('40 perguntas com gabarito')).toBeTruthy()
 })
 

@@ -47,7 +47,7 @@ function ComparisonRow({ comparisonId, createdAt, draft, index }: Listed & { ind
   const cost = comparison.data && costOf(comparison.data)
   const about = [changeOf(draft), dayAndMonth(createdAt.toISOString())].filter(Boolean)
   return (
-    <motion.li {...stagger} className="border-t border-line first:border-t-0">
+    <motion.li {...stagger}>
       <Link
         to="/operations/lab/$comparisonId"
         params={{ comparisonId }}
@@ -81,7 +81,7 @@ export function ComparisonsPage() {
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-lg">
       <PageHeader
-        title={set.data?.name ?? t('title')}
+        title={t('setTitle')}
         description={
           set.data && <p className="text-text-2">{t('questions', { count: set.data.questions })}</p>
         }
@@ -90,7 +90,7 @@ export function ComparisonsPage() {
         <NoComparison sentence={t('empty')} />
       ) : (
         <div className="overflow-hidden rounded-card bg-raised shadow-1">
-          <ul aria-label={t('comparisons')}>
+          <ul aria-label={t('comparisons')} className="divide-y divide-line">
             {comparisons.map((one, index) => (
               <ComparisonRow key={one.comparisonId} {...one} index={index} />
             ))}

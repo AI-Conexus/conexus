@@ -2,7 +2,6 @@
   "title": "Lab",
   "empty": "Nenhuma comparação ainda.",
   "comparisons": "Comparações",
-  "comparisonTitle": "Comparação",
   "runningTitle": "Comparação em andamento",
   "running": "Rodando: {{answered}} de {{total}} respostas.",
   "mayLeave": "Você pode sair da tela e voltar.",
@@ -31,5 +30,6 @@
   "changed.both": "mudou a instrução e o modelo",
   "questions_one": "{{count}} pergunta com gabarito",
   "questions_other": "{{count}} perguntas com gabarito",
-  "answers": "{{answered}} de {{total}} respostas"
+  "answers": "{{answered}} de {{total}} respostas",
+  "setTitle": "Perguntas do Lab"
 }

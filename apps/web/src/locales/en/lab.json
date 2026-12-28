@@ -2,7 +2,6 @@
   "title": "Lab",
   "empty": "No comparison yet.",
   "comparisons": "Comparisons",
-  "comparisonTitle": "Comparison",
   "runningTitle": "Comparison in progress",
   "running": "Running: {{answered}} of {{total}} answers.",
   "mayLeave": "You may leave this screen and come back.",
@@ -31,5 +30,6 @@
   "changed.both": "changed the instruction and the model",
   "questions_one": "{{count}} question with an answer key",
   "questions_other": "{{count}} questions with an answer key",
-  "answers": "{{answered}} of {{total}} answers"
+  "answers": "{{answered}} of {{total}} answers",
+  "setTitle": "Lab questions"
 }

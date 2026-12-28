@@ -167,6 +167,12 @@ export const HOUSE_STATES: State[] = [
     },
   },
   {
+    name: 'Central, Lab sem comparação',
+    path: '/operations/lab',
+    replies: central('NONE'),
+    settle: (p) => waitFor(p, 'Nenhuma comparação ainda.'),
+  },
+  {
     name: 'Central, estado do Hub',
     path: '/operations/status',
     replies: {

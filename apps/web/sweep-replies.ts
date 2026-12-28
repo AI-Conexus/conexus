@@ -296,6 +296,11 @@ export function central(company: 'AWAITING' | 'ACTIVE' | 'DELETING' | 'NONE'): R
   const shown = { ACTIVE, DELETING, AWAITING: OPERATED_COMPANY, NONE: OPERATED_COMPANY }[company]
   const listed = company === 'NONE' ? [] : [shown]
   return {
+    'GET /api/lab/mastra/experiments': {
+      status: 200,
+      json: { experiments: [], pagination: { total: 0, page: 0, perPage: 100, hasMore: false } },
+    },
+    'GET /api/lab/mastra/datasets': { status: 200, json: { datasets: [] } },
     ...(company === 'ACTIVE' ? companyPage('owner', ['owner'], COMPANY_ID) : {}),
     ...companies([], true),
     'GET /api/clients': ok(listClients, {
