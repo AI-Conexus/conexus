@@ -28,7 +28,7 @@ product decision, security boundary or operational prohibition.
   map. A file **must** stay under its ceiling below, which counts no front matter outside
   `knowledge/`; links **must** resolve; rule identifiers **must** be unique and cited ones exist; a
   rule **must** live in one file; retired process names **must not** appear: wave, N0 to N5,
-  receipts, Factory as the old review robot, Codex review, `conexus-spec`, `conexus-prove`,
+  receipts, Factory as the old review robot, Codex review, `conexus-prove`,
   `conexus-development`, dossier. A page in `knowledge/` **must** carry `title`, `description`,
   `packages` and `code`, each path existing. A decision record's third line **must** be `Status:`
   and whether it stands, with or without a recorded founder word: `Accepted`, `Proposed`,
@@ -53,7 +53,7 @@ product decision, security boundary or operational prohibition.
 | A card, in its GitHub body | 2,500 per unit (review), none (L21) on the founder's page |
 | `docs/how-to/*.md` | 800 |
 | `docs/reference/*.md` | none: one short entry per piece or mechanism |
-| `.agents/skills/*/SKILL.md`, body | 1,000 |
+| `.agents/skills/*/SKILL.md`, body; copied skills (NOTICE) exempt | 1,000 |
 | `.agents/skills/*/references/*.md` | 1,500 |
 | `knowledge/**/*.md` | 1,500 |
 

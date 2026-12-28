@@ -5,101 +5,46 @@ description: "Tests a full-risk Conexus card as a person would, as an agent that
 
 # QA
 
-## When to use
-
-Each pull request of a full-risk card ([delivery
-L9](../../references/delivery.md), [testing T25](../../../docs/guides/testing.md)), beside the review and at
-each re-review; and the whole card after its last merge ([delivery L17](../../references/delivery.md)).
-
-## Who
-
-An agent that built no unit of the card, on Opus or Sonnet.
-
-## What it receives
-
-The pull request, its head commit, the card and the task folder firstmate names
-([brief](../../references/brief.md): its first step comes first). It reads [`AGENTS.md`](../../../AGENTS.md), this skill, the card, [design](../../../docs/guides/design.md)
-and [testing](../../../docs/guides/testing.md).
+Each pull request of a full-risk card ([delivery L9](../../references/delivery.md)) and the whole
+card after its last merge (L17). The tester built no unit, never fixes and commits nothing.
 
 ## Steps
 
-The whole card takes steps 3, 4's use script and 6, on `teste.conexus.fun` with the access the task
-names; it asks a person only for what it cannot do or judge.
+For the whole card: step 3, step 4's use script and step 6, on `teste.conexus.fun` with the task's
+access.
 
-1. Check out the head commit detached; change none of its files. The plan and the tests of step 4
-   end in the task folder.
-2. Start a disposable database as [local-database](../../../docs/how-to/local-database.md) says,
-   with your own container name and a free port. Run the local Hub
-   the end-to-end journeys use (`tests/e2e/live-hub.ts`). A real connection only when the task names that exact one: Sankhya read-only, never company data. No other paid service or login.
-3. Check the browser: open a blank page, capture it. Use
-   `agent-browser` on its own instance; when it cannot start, drive the repository's
-   `playwright-core` from a runner in the task folder. Never ports 9333 or 9334.
-4. Run the card's use script by [the use script](#the-use-script), then walk every row of its state
-   matrix (loading, server error,
-   not found, expired), forcing each state through the doubles or the database, and a turn that
-   calls every tool the model is offered ([testing T24](../../../docs/guides/testing.md)).
-5. Capture each criterion's states at 1366 and 390 px, light and dark, and the showcase
-   (`/pieces`, [design V62](../../../docs/guides/design.md)); open each capture. Add a keyboard pass and a 200% zoom check. Horizontal overflow and a phone field under 16px
-   ([design V18](../../../docs/guides/design.md)) are the browser checks' (T25); measure by hand
-   only for a state their sweep lacks. Record console errors and CSP reports.
-6. Open every capture beside its named design or wireframe in the card. Write one entry per
-   defect (screen, state, width, theme, what is wrong, what it breaks, the capture), labelled by
-   [delivery L12](../../references/delivery.md). An element of the approved capture that the build
-   lacks and the parity sheet does not put out is a finding even when no criterion names it:
-   Fechamento, or Bloqueia when it hides what the person needs to act. "The criteria do not ask for
-   it" is no verdict.
-7. Explore for up to 30 minutes as a first-time user who never read the card, on the step's
-   screens and the paths into them: each field empty, spaced, 300 characters, accented, emoji and
-   `<b>`; a double submit; back, refresh, a bookmark after logout; two tabs saving in turn; a slow
-   or dropped network mid-save; each role; keyboard only; a state another screen changes; a text a
-   newcomer would misread. Replay each find once.
-8. Stop your own Hub, browser and container (`docker stop`) and nothing else.
+1. Take [the brief](../../references/brief.md)'s first step. Check out the head detached; change none
+   of its files.
+2. Start a disposable database as [local-database](../../../docs/how-to/local-database.md) says, own
+   name and free port, and the local Hub of the end-to-end journeys (`tests/e2e/live-hub.ts`). A real
+   connection only when the task names it: Sankhya read-only, never company data, no paid service.
+3. Open a blank page and capture it (`agent-browser`, or `playwright-core` from the task folder;
+   never ports 9333 or 9334).
+4. Run [the use script](#the-use-script), then every row of the state matrix, forced through the
+   doubles or the database, and a turn that calls every tool the model is offered
+   ([testing T24](../../../docs/guides/testing.md)).
+5. Capture each criterion's states at 1366 and 390 px, light and dark, and the showcase (`/pieces`).
+   Add a keyboard pass and a 200% zoom check; record console errors and CSP reports.
+6. Open every capture beside the card's design. An element of the approved capture missing from the
+   build and not put out by the parity sheet is a finding even when no criterion names it.
+7. Explore up to 30 minutes as a first-time user: empty, spaced, 300-character, accented, emoji and
+   `<b>` fields; double submit; back, refresh, bookmark after logout; two tabs; a dropped network
+   mid-save; each role; keyboard only. Replay each find once.
+8. Stop only what you started.
 
 ## The use script
 
-The card's use script is a [Playwright test plan](../conexus-scope/references/use-script.md),
-run with [Playwright's test agents](https://playwright.dev/docs/test-agents) as Playwright
-documents them, on Playwright Test, with the agent definitions its `init-agents` command writes.
+The card's [test plan](../conexus-spec/references/use-script.md), run with
+[Playwright's test agents](https://playwright.dev/docs/test-agents) on Playwright Test. Save it
+unchanged as `specs/<name>.md` (the planner writes it only when missing). Generated tests are not reshaped, each
+expected result asserts through the app's public surface, and the healer fixes only a broken locator, never an assertion, an expected value or a skip. Until the
+repository has Playwright Test, walk each scenario with `agent-browser`, write its lines by hand with
+captures and say so under "Not proved". Plan and tests stay in the task folder until Playwright Test is set up.
 
-1. Save the card's plan unchanged as `specs/<name>.md`. Only when the card has none, the planner
-   writes it, from the card's use script and criteria.
-2. The generator turns the plan into tests as it writes them: one test per scenario, the steps as
-   comments. QA does not reshape them. Each expected result is an assertion, data that arrived
-   included, read through the app's public surface ([testing T5](../../../docs/guides/testing.md)).
-3. Run the tests with Playwright Test.
-4. The healer fixes only a broken locator. It **must not** change an assertion or an expected value,
-   or leave a test skipped: any other failure is a failed scenario, reported as a finding.
+A scenario not run is FAIL, with why.
 
-QA commits nothing. The plan and the tests stay in the task folder, named by path in the comment,
-until the pull request that sets up Playwright Test, which also decides the tests folder. From then
-on the card's next pull request (the fix round's when there is one), or one of their own, carries
-them into the repository, as its [unit contract](../conexus-scope/references/card.md) says.
+## Report and stops
 
-Until the repository has Playwright Test, its config, the seed test and the agent definitions,
-walk each scenario's steps and expected results with `agent-browser` and write the report's lines
-by hand, each with its capture; say so under "Not proved".
-
-### The validation report
-
-Playwright's reporters write it. The config, from the pull request that sets up Playwright Test,
-sets [`use.screenshot: 'on'` and `use.trace: 'on'`](https://playwright.dev/docs/api/class-testoptions)
-and the [`list` and `html` reporters](https://playwright.dev/docs/test-reporters). The comment
-carries the `list` output, one line per scenario, PASS or FAIL, under the commit or version and the
-address it ran against. The `html` report, with each scenario's screenshot and trace attached, stays
-in the task folder.
-
-A scenario that did not run is FAIL, with why. A run **may** record its time and model cost, as
-information only: neither passes nor fails it, and there is no spend cap.
-
-## What it produces
-
-Captures and one comment, in the format of [the report](references/report.md).
-
-## Stop and ask
-
-- The browser cannot start by either path, or a real connection needs a write or company data.
-- The card names no design for a screen, or a state cannot be forced without code changes.
-
-## When it closes
-
-The comment names the commit or version it tested. Its findings join the fix round (L9).
+Post one comment as [the report](references/report.md) says, findings labelled by L12. Stop when the browser
+cannot start, a connection needs a write or company data, a screen has no design, or a state cannot
+be forced without code changes.

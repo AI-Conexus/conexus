@@ -5,8 +5,12 @@ description: Which installed pstack skills this repository uses, which to turn o
 
 # Agent skills
 
-Our skills are in `.agents/skills/`. The pstack plugin is installed by each person and adds its
-own. This page says which of pstack's our agents do without.
+Our skills are in `.agents/skills/`: `conexus-spec`, `conexus-build`, `conexus-review`,
+`conexus-qa`, `conexus-retro`, `conexus-explain`, `conexus-connector`, `conexus-eval`, and
+`grilling`, `domain-modeling`, `codebase-design`, `wayfinder` and `prototype`, copied from mattpocock/skills at `a4351dd`
+([notice](../../.agents/skills/NOTICE.md)). The pstack plugin, at version 0.9.93, is installed by
+each person and adds its own; changing its version takes a method pull request. This page says which
+of pstack's our agents do without.
 
 ## Used
 
@@ -19,14 +23,14 @@ own. This page says which of pstack's our agents do without.
 
 | Skill | Why |
 | --- | --- |
-| `sharpen`, `in-your-own-words` | `conexus-align` does it |
+| `sharpen`, `in-your-own-words` | `conexus-spec` does it |
 | `correct`, `reflect` | `conexus-retro` does it |
 | `create-verification-skill`, `maintain-verification-skill` | `conexus-qa` is our verification skill |
 | `babysit`, `fix-ci`, `fix-merge-conflicts`, `get-pr-comments` | the builder and the launcher follow a pull request to its merge |
 | `automate-me`, `recall`, `ketchup`, `what-did-i-get-done` | the board and git hold what was done |
 | `bro`, `teach` | `conexus-explain` explains to the founder |
 | `poteto-help` | the description of each skill already routes |
-| `figure-it-out`, `show-me-your-work` | the decision map and the card keep large work and its trail |
+| `figure-it-out`, `show-me-your-work` | `wayfinder` and the card keep large work and its trail |
 | `make-pr-easy-to-review` | the pull request text has one shape, in `conexus-build` |
 | `benchmark-checklist` | `conexus-eval` owns measurement; turn it on for a performance card |
 

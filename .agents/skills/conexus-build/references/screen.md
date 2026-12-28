@@ -12,4 +12,4 @@ owns which of its commands, hooks and configuration Conexus allows.
   width and theme. "Before and after" shows today, the approved capture and the build, then one
   row per element of the sheet: igual, fica de fora (card), or a defect fixed before the push.
 - The replaced screen leaves in this commit with all it alone used
-  ([scope screens](../../conexus-scope/references/screens.md) 7).
+  ([a screen](../../conexus-spec/references/evidence.md#a-screen), 7).

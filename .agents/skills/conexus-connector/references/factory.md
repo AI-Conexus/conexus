@@ -10,7 +10,7 @@ things: the scope, the real access and the entry.
 
 | # | Step | Who | Read | Out, and what checks it |
 | --- | --- | --- | --- | --- |
-| 1 | Scope | firstmate writes, **the founder approves** | [`conexus-scope`](../../conexus-scope/SKILL.md), "The scope card" below | The card |
+| 1 | Scope | firstmate writes, **the founder approves** | [`conexus-spec`](../../conexus-spec/SKILL.md), "The scope card" below | The card |
 | 2 | Facts | `connector-source`; the agent when the source is not an OpenAPI 3 file | "Facts" below | `facts.json` |
 | 3 | Fit | agent | [sources](sources.md), [gaps](gaps.md) | The fit table; a "stop" opens the card of the missing piece |
 | 4 | Folder and registration | `new-connector` | [add](add.md), build steps 1 and 9 | The folder, one line in `CONNECTORS`; the template's conformance |

@@ -30,8 +30,7 @@ Allowed:
 
 | Skill | Commands |
 | --- | --- |
-| `conexus-study` | `critique` on today's screen and the captures; the questions of `shape` phase 1 |
-| `conexus-scope` | the `shape` summary (phase 3) as the card's screens section; `onboard` when the step has a first time |
+| `conexus-spec` | `critique` on today's screen and the captures; the questions of `shape` phase 1; its summary (phase 3) as the card's screens section; `onboard` when the step has a first time |
 | `conexus-build` | `layout`, `adapt`, `harden`, `clarify` (design V39) on a screen unit; at the end `impeccable detect` on the changed files |
 | `conexus-review` | `critique` and `audit`, as one more lens |
 
