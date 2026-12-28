@@ -155,7 +155,7 @@ What the builder does not touch, and what stops it: points only a test reveals, 
 
 ## The reader's questions
 
-Answer each with the card's line.
+Answer each by card line.
 
 1. For each thing a criterion or contract observes, open the guide that owns it: does the card
    hold against its rules, cited or not?
