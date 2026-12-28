@@ -247,12 +247,14 @@ test('a comparison nobody started takes no decision', async (t) => {
 test('a running comparison says what each answered question got, its price and the one in progress; a restart keeps them', async (t) => {
   const release = Promise.withResolvers<void>()
   const [wrong = 0] = figures
-  // Both versions answer every question up to the wrong one, then the next call waits.
-  const answered = 2 * (wrong + 1)
+  // Both versions answer up to the question after the wrong one, then the next call waits.
+  const answered = 2 * (wrong + 2)
   const on = await labOn(t, {
     wrong: (version, index) => version === 'current' && index === wrong,
+    down: (version, index) => version === 'draft' && index === wrong,
     hold: release.promise,
-    holdFrom: answered + 1,
+    // The provider's failure is asked twice more before it is stored.
+    holdFrom: answered + 3,
   })
   const id = await on.comparisons.start(KEY, on.asked, 15)
   let running = await readComparison(on.mastra, on.comparisons, id)
@@ -265,13 +267,16 @@ test('a running comparison says what each answered question got, its price and t
   assert.equal(running.state, 'running')
   if (running.state !== 'running') return
   assert.equal(running.answered, answered)
-  assert.equal(running.asking, items[wrong + 1]?.externalId)
+  assert.equal(running.asking, items[wrong + 2]?.externalId)
   assert.ok((running.costUsd ?? 0) > 0)
-  const outcomes = running.scored.filter((each) => each.itemId === items[wrong]?.externalId)
-  assert.deepEqual(Object.fromEntries(outcomes.map((each) => [each.version, each.outcome])), {
-    current: 'wrong',
-    draft: 'right',
-  })
+  const got = (index: number) =>
+    Object.fromEntries(
+      (running.state === 'running' ? running.scored : [])
+        .filter((each) => each.itemId === items[index]?.externalId)
+        .map((each) => [each.version, each.outcome]),
+    )
+  assert.deepEqual(got(wrong), { current: 'wrong', draft: 'error' })
+  assert.deepEqual(got(wrong + 1), { current: 'right', draft: 'right' })
 
   const stopped = await readComparison(on.mastra, createComparisons(on.deps), id)
   assert.equal(stopped.state, 'stopped')
