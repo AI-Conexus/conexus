@@ -90,6 +90,11 @@ export function changeOf(draft: LabDraft | undefined): string | undefined {
   return i18n.t(draft.model === undefined ? 'lab:changed.instructions' : 'lab:changed.model')
 }
 
+/** A failed comparison's code for support: every failure line of the log carries its id. */
+export function supportLineOfComparison(comparisonId: string): string {
+  return i18n.t('common:states.supportCode', { code: comparisonId })
+}
+
 /** The questions a provider's error kept out of the verdict, when there are any. */
 export function leftOutOf(comparison: LabComparison): string | undefined {
   if (comparison.state !== 'finished') return undefined
