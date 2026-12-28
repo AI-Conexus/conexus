@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "origins": [
+    "https://www.googleapis.com",
+    "https://analyticsdata.googleapis.com",
+    "https://analyticsadmin.googleapis.com",
+    "https://accounts.google.com",
+    "https://oauth2.googleapis.com"
+  ],
+  "routes": {
+    "GET /v1beta/accountSummaries": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/accountSummaries/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "HTTP request GET https://analyticsadmin.googleapis.com/v1beta/accountSummaries",
+        "sha256": "cd0ba6ca147b7aa6a15d076b03505bb1d1579d9b6f8bc2b0719b3907c8c95a8f"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "pageSize",
+          "in": "query",
+          "required": false,
+          "pages": true,
+          "default": 50,
+          "max": 200
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/accountSummaries/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "pageSize integer Optional. The maximum number of AccountSummary resources to return. The service may return fewer than this value, even if there are additional pages. If unspecified, at most 50 resources will be returned. The maximum value is 200;",
+        "sha256": "cd5881323d46647fb726216f44b3ebed2b33a6744872ecfd182002340aa6b6c1"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "pageToken",
+          "in": "query",
+          "required": false,
+          "pages": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/accountSummaries/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "pageToken string Optional. A page token, received from a previous accountSummaries.list call.",
+        "sha256": "bca2cf19993cfd12c06b443daa7a2e0c928b7e5ee06fb8b09f7c175c9eee4039"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": "accountSummaries"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/accountSummaries/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "accountSummaries[] object ( AccountSummary ) Account summaries of all accounts the caller has access to.",
+        "sha256": "c9c97d8dac3d416d9c8545edfb26e7723ac37028374b2d265a12de5fad861392"
+      }
+    ],
+    "GET /v1beta/properties/{name}": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/properties/get?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "HTTP request GET https://analyticsadmin.googleapis.com/v1beta/{name=properties/*}",
+        "sha256": "35a0f92a4e82be8334ed8f9e53769eea1be4c593fee90b42fe7455b36350e480"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "name",
+          "in": "path",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/config/admin/v1/rest/v1beta/properties/get?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "name string Required. The name of the property to lookup. Format: properties/{property_id}",
+        "sha256": "35a85a4bb85ff731de26f1038a9647c96ca3ceafbb31f8624e59b0607c313ce4"
+      }
+    ],
+    "POST /v1beta/properties/{property}:runReport": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "HTTP request POST https://analyticsdata.googleapis.com/v1beta/{property=properties/*}:runReport",
+        "sha256": "289910609aef045716130c46e80b54ec66fb0b7f946eeed8922246717e66dfa9"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "property",
+          "in": "path",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "property string A Google Analytics property identifier whose events are tracked. Specified in the URL path and not the body.",
+        "sha256": "20bed7356cd70e8a979aad31f1fdf1264938f0fffeed7c5d8fe7dfd3955cdf5f"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "dimensions",
+          "in": "body",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "dimensions[] object ( Dimension ) The dimensions requested and displayed.",
+        "sha256": "2fb1a7a3ee9c853efa3db592bc263aaa597340a38fee88fcd0e861720c21d57c"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "metrics",
+          "in": "body",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "metrics[] object ( Metric ) The metrics requested and displayed.",
+        "sha256": "45cf35903c01d6f825667340c282c892122d70edeb3dbb52f17ec38da309f4cb"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "dateRanges",
+          "in": "body",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "dateRanges[] object ( DateRange ) Date ranges of data to read.",
+        "sha256": "908af3dd9eed74c8c3bfa0a43086c48b8a34dbf7382478b9c1aeccbc1bc1a7bb"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "orderBys",
+          "in": "body",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "orderBys[] object ( OrderBy ) Specifies how rows are ordered in the response.",
+        "sha256": "eceb860cade1f28b7e44055d4ebc60733e1d429c1cf4b1ebd02acfaf649097aa"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "offset",
+          "in": "body",
+          "required": false,
+          "pages": true,
+          "default": "0"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "offset string ( int64 format) The row count of the start row. The first row is counted as row 0. When paging, the first request does not specify offset; or equivalently, sets offset to 0;",
+        "sha256": "37948f20214600a8be97b0b319828d45b9b75560d0cea05d24384b270b447452"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "limit",
+          "in": "body",
+          "required": false,
+          "pages": true,
+          "default": "10000",
+          "max": 250000
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "limit string ( int64 format) The number of rows to return. If unspecified, 10,000 rows are returned. The API returns a maximum of 250,000 rows per request",
+        "sha256": "8d56b8d95834a1b6f80b07c4f654eb88df203e4b39179abcd9c2ce499ac52472"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "keepEmptyRows",
+          "in": "body",
+          "required": false,
+          "default": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "keepEmptyRows boolean If false or unspecified, each row with all metrics equal to 0 will not be returned.",
+        "sha256": "f0cc4aa0a1a6699eade3d0e799f8ed81a1a10890baecd46da8665ab4660fc795"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": "rows"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/RunReportResponse?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "rows[] object ( Row ) Rows of dimension value combinations and metric values in the report.",
+        "sha256": "d5ea1000f9218df6fe72ad5d0f68705f8ed4c5b803f9b7bf4db9e7b03a2b34f1"
+      },
+      {
+        "says": {
+          "about": "total",
+          "field": "rowCount"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/RunReportResponse?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "rowCount integer The total number of rows in the query result.",
+        "sha256": "944634efcb49e6297a34924a08ed433d2749b57557b7a59d9ff791cac0486968"
+      }
+    ]
+  },
+  "answers": []
+}

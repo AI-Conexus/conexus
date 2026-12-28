@@ -1,0 +1,11 @@
+{
+  "service": "https://www.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "sub": "100000000000000000001",
+    "email": "ana@exemplo.test",
+    "email_verified": true
+  }
+}

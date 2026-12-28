@@ -1,0 +1,13 @@
+{
+  "service": "https://analyticsdata.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 401,
+  "body": {
+    "error": {
+      "code": 401,
+      "message": "Request had invalid authentication credentials.",
+      "status": "UNAUTHENTICATED"
+    }
+  }
+}

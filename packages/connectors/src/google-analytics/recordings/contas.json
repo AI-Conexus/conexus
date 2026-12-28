@@ -1,0 +1,47 @@
+{
+  "service": "https://analyticsadmin.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "accountSummaries": [
+      {
+        "name": "accountSummaries/1000",
+        "account": "accounts/1000",
+        "displayName": "Padaria inventada",
+        "propertySummaries": [
+          {
+            "property": "properties/1234",
+            "displayName": "Site da padaria",
+            "propertyType": "PROPERTY_TYPE_ORDINARY",
+            "parent": "accounts/1000"
+          },
+          {
+            "property": "properties/5678",
+            "displayName": "Loja",
+            "propertyType": "PROPERTY_TYPE_ORDINARY",
+            "parent": "accounts/1000"
+          }
+        ]
+      },
+      {
+        "name": "accountSummaries/2000",
+        "account": "accounts/2000",
+        "displayName": "Conta sem propriedade"
+      },
+      {
+        "name": "accountSummaries/3000",
+        "account": "accounts/3000",
+        "displayName": "Outra empresa inventada",
+        "propertySummaries": [
+          {
+            "property": "properties/9012",
+            "displayName": "Aplicativo",
+            "propertyType": "PROPERTY_TYPE_ORDINARY",
+            "parent": "accounts/3000"
+          }
+        ]
+      }
+    ]
+  }
+}

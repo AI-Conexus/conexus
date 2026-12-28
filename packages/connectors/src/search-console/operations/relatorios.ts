@@ -1,16 +1,9 @@
 import { createHash } from 'node:crypto'
 import type { LocalizedText, Rows } from '@conexus/connector-sdk'
-import { defineOperation, post } from '@conexus/connector-sdk'
+import { post } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { googleRead } from '../../google.ts'
+import { REPORT_INPUT, REPORT_PAGE_ROWS, reportRead } from '../../google-reports.ts'
 import { Site, sites, UNVERIFIED } from './sites.ts'
-
-/**
- * The page of every report, asked as one row more: the answer names no total and no next mark, so the
- * extra row alone says another page follows (developers.google.com/webmaster-tools/v1/searchanalytics/query
- * takes 25,000). The answer cannot see what was asked, so `limit` never shrinks the page.
- */
-const PAGE_ROWS = 1000
 
 /** The row of the API: `keys` in the order of the dimensions asked. */
 const Row = z.object({
@@ -45,14 +38,14 @@ export function pageOf(address: string): { pagina: string; variante: string } {
 function outputOf(keysOf: Keys) {
   return Answer.transform(
     ({ rows }): Rows => ({
-      linhas: rows.slice(0, PAGE_ROWS).map((row) => ({
+      linhas: rows.slice(0, REPORT_PAGE_ROWS).map((row) => ({
         ...keysOf(row.keys),
         cliques: row.clicks,
         impressoes: row.impressions,
         ctr: short(row.ctr),
         posicao: short(row.position),
       })),
-      temMais: rows.length > PAGE_ROWS,
+      temMais: rows.length > REPORT_PAGE_ROWS,
     }),
   )
 }
@@ -67,13 +60,7 @@ function period(at: Date, days: number, asked: { inicio?: string; fim?: string }
   return { startDate: asked.inicio ?? first.toISOString().slice(0, 10), endDate: fim }
 }
 
-const Input = z.object({
-  site: Site,
-  inicio: z.iso.date().optional(),
-  fim: z.iso.date().optional(),
-  offset: z.int().min(0).optional(),
-  limit: z.int().min(1).max(PAGE_ROWS).optional(),
-})
+const Input = z.object({ site: Site, ...REPORT_INPUT })
 
 const Verified = z.object({ site: Site, permissao: z.string() })
 
@@ -85,21 +72,13 @@ function report(a: {
   summary: LocalizedText
   label: LocalizedText
 }) {
-  const output = outputOf(a.keysOf)
-  return defineOperation({
+  return reportRead({
     id: a.id,
-    class: 'read',
     subject: 'busca',
-    idempotent: true,
     summary: a.summary,
     label: a.label,
     input: Input,
-    list: {
-      paging: { kind: 'OFFSET', offset: 'offset', limit: 'limit', max: PAGE_ROWS, ceiling: null },
-      changed: null,
-    },
-    output,
-    answer: (answer) => googleRead(answer, output),
+    output: outputOf(a.keysOf),
     from: [sites.id],
     probe: (earlier): z.infer<typeof Input> | null => {
       const rows = z.object({ linhas: z.array(z.unknown()) }).safeParse(earlier.get(sites.id)).data
@@ -117,7 +96,7 @@ function report(a: {
         scope: 'overall',
         aggregationType: 'auto',
         dataState: 'final',
-        rowLimit: PAGE_ROWS + 1,
+        rowLimit: REPORT_PAGE_ROWS + 1,
         startRow: input.offset ?? 0,
       }),
   })
