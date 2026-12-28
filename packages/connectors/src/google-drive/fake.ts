@@ -1,6 +1,6 @@
 import type { OAuthFake } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { googleDouble } from '../google-fake.ts'
+import { googleDouble } from './fake-google.ts'
 import { recording } from './recordings.ts'
 
 type Switches = {

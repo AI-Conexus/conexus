@@ -84,7 +84,11 @@ const REPORTS = {
 
 const Places = SiteList.transform(({ siteEntry }) => ({
   places: siteEntry
-    .filter(({ permissionLevel }) => permissionLevel !== UNVERIFIED)
+    // A site whose address a request cannot carry (`@`, `..`) offers no table; the others do.
+    .filter(
+      ({ permissionLevel, siteUrl }) =>
+        permissionLevel !== UNVERIFIED && Site.safeParse(siteUrl).success,
+    )
     .map(({ siteUrl }) => siteUrl),
   next: null,
 }))
