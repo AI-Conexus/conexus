@@ -30,7 +30,7 @@ export type Cnpj = z.infer<typeof Cnpj>
 export const LEGAL_NAME_MAX_LENGTH = 150
 const LegalName = z.string().trim().min(1).max(LEGAL_NAME_MAX_LENGTH)
 
-/** The last owner invitation of a client still awaiting its administrator. */
+/** The last owner invitation of a company still awaiting its administrator. */
 export const OwnerInvitation = z.object({
   id: InvitationId,
   email: Email,
@@ -45,12 +45,12 @@ const AwaitingOwner = z.object({
   ownerInvitation: OwnerInvitation,
 })
 const Active = z.object({ kind: z.literal('ACTIVE'), activeSince: z.iso.datetime() })
-/** The Central is deleting the client: the company is marked and its database may still be in Neon. */
+/** The Central is deleting the company: it is marked and its database may still be in Neon. */
 const Deleting = z.object({ kind: z.literal('DELETING') })
 const Owner = z.object({ name: z.string().min(1), email: Email })
 
-/** A client of Conexus: its record, and the company's name and state, which identity owns. */
-export const ClientSummary = z.object({
+/** A company of Conexus: its record, and its name and state, which identity owns. */
+export const CompanyRecordSummary = z.object({
   companyId: CompanyId,
   cnpj: StoredCnpj,
   legalName: z.string().min(1),
@@ -58,10 +58,10 @@ export const ClientSummary = z.object({
   registeredAt: z.iso.datetime(),
   state: z.discriminatedUnion('kind', [AwaitingOwner, Active, Deleting]),
 })
-export type ClientSummary = z.infer<typeof ClientSummary>
+export type CompanyRecordSummary = z.infer<typeof CompanyRecordSummary>
 
-/** One client, with the revision a correction sends back and, once active, its current owners. */
-export const Client = ClientSummary.extend({
+/** One company, with the revision a correction sends back and, once active, its current owners. */
+export const CompanyRecord = CompanyRecordSummary.extend({
   revision: z.number().int().nonnegative(),
   state: z.discriminatedUnion('kind', [
     AwaitingOwner,
@@ -69,10 +69,10 @@ export const Client = ClientSummary.extend({
     Deleting,
   ]),
 })
-export type Client = z.infer<typeof Client>
+export type CompanyRecord = z.infer<typeof CompanyRecord>
 
-const ClientData = z.object({ cnpj: Cnpj, legalName: LegalName, name: CompanyName })
-const OfClient = z.object({ companyId: CompanyId })
+const CompanyRecordData = z.object({ cnpj: Cnpj, legalName: LegalName, name: CompanyName })
+const OfCompany = z.object({ companyId: CompanyId })
 
 export const listClients = defineOperation({
   id: 'listClients',
@@ -84,7 +84,7 @@ export const listClients = defineOperation({
   input: { query: Page },
   success: {
     status: 200,
-    body: z.object({ clients: z.array(ClientSummary), total: z.int().min(0), next: Next }),
+    body: z.object({ clients: z.array(CompanyRecordSummary), total: z.int().min(0), next: Next }),
   },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
@@ -95,8 +95,8 @@ export const getClient = defineOperation({
   method: 'GET',
   path: '/api/clients/{companyId}',
   bodyLimit: 1024,
-  input: { params: OfClient },
-  success: { status: 200, body: z.object({ client: Client }) },
+  input: { params: OfCompany },
+  success: { status: 200, body: z.object({ client: CompanyRecord }) },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 
@@ -111,11 +111,11 @@ export const registerClient = defineOperation({
     outside: 'The client and its invitation are written before the e-mail is sent.',
   },
   bodyLimit: 4096,
-  input: { body: ClientData.extend({ ownerEmail: Email }) },
+  input: { body: CompanyRecordData.extend({ ownerEmail: Email }) },
   attemptKey: true,
-  // `mailBounced`: the client is registered, and the provider refused its administrator's address
-  // on this answer; the operator invites another e-mail from the client.
-  success: { status: 201, body: z.object({ client: Client, mailBounced: z.boolean() }) },
+  // `mailBounced`: the company is registered, and the provider refused its administrator's address
+  // on this answer; the operator invites another e-mail from the company.
+  success: { status: 201, body: z.object({ client: CompanyRecord, mailBounced: z.boolean() }) },
   failures: [
     'NOT_FOUND',
     'CLIENT_EXISTS',
@@ -134,10 +134,10 @@ export const correctClient = defineOperation({
   path: '/api/clients/{companyId}',
   bodyLimit: 1024,
   input: {
-    params: OfClient,
-    body: ClientData.extend(Revision.shape),
+    params: OfCompany,
+    body: CompanyRecordData.extend(Revision.shape),
   },
-  success: { status: 200, body: z.object({ client: Client }) },
+  success: { status: 200, body: z.object({ client: CompanyRecord }) },
   failures: [
     'NOT_FOUND',
     'CLIENT_EXISTS',
@@ -156,7 +156,7 @@ export const deleteClient = defineOperation({
   path: '/api/clients/{companyId}',
   bodyLimit: 1024,
   input: {
-    params: OfClient,
+    params: OfCompany,
     body: Revision.extend({ name: CompanyName }),
   },
   success: { status: 204 },

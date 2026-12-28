@@ -1,10 +1,10 @@
-import { Client, FAILURES, registerClient } from '@conexus/contracts'
+import { CompanyRecord, FAILURES, registerClient } from '@conexus/contracts'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import {
-  awaitingClient,
+  awaitingCompany,
   centralHub,
   hubServer,
   pageMain,
@@ -14,7 +14,7 @@ import {
 import { Conexus, createConexus } from '../../../main.tsx'
 
 const server = hubServer()
-const CLIENT = awaitingClient()
+const COMPANY = awaitingCompany()
 
 type Sent = { key: string | null; body: unknown }
 
@@ -25,14 +25,14 @@ function hub(answers: (() => Response)[]) {
       sent.push({ key: request.headers.get('idempotency-key'), body: await request.json() })
       return (answers[sent.length - 1] ?? answers.at(-1))?.() ?? refusal('INTERNAL_UNEXPECTED')
     }),
-    ...centralHub([CLIENT]),
+    ...centralHub([COMPANY]),
   )
   return sent
 }
 
 function registered() {
   return HttpResponse.json(
-    registerClient.success.body.parse({ client: Client.parse(CLIENT), mailBounced: false }),
+    registerClient.success.body.parse({ client: CompanyRecord.parse(COMPANY), mailBounced: false }),
     { status: 201 },
   )
 }
@@ -41,14 +41,17 @@ test('o endereço do administrador recusado: o cliente foi cadastrado e abre, di
   hub([
     () =>
       HttpResponse.json(
-        registerClient.success.body.parse({ client: Client.parse(CLIENT), mailBounced: true }),
+        registerClient.success.body.parse({
+          client: CompanyRecord.parse(COMPANY),
+          mailBounced: true,
+        }),
         { status: 201 },
       ),
   ])
   const router = open()
   await fill()
   expect(await screen.findByRole('heading', { name: 'Empresa Teste' })).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/operations/clients/${CLIENT.companyId}`)
+  expect(router.state.location.pathname).toBe(`/operations/clients/${COMPANY.companyId}`)
   expect((await screen.findByRole('status')).textContent).toBe(
     `Cliente cadastrado. ${FAILURES.MAIL_BOUNCED.phrase} Cancele o convite e use Convidar outro e-mail.`,
   )
@@ -56,18 +59,21 @@ test('o endereço do administrador recusado: o cliente foi cadastrado e abre, di
 })
 
 test('o aviso do endereço recusado vale só para aquele convite: some com o cancelamento e não volta com o convite novo', async () => {
-  let current = CLIENT
+  let current = COMPANY
   hub([
     () =>
       HttpResponse.json(
-        registerClient.success.body.parse({ client: Client.parse(CLIENT), mailBounced: true }),
+        registerClient.success.body.parse({
+          client: CompanyRecord.parse(COMPANY),
+          mailBounced: true,
+        }),
         { status: 201 },
       ),
   ])
   server.use(
     http.get('*/api/clients/:companyId', () => HttpResponse.json({ client: current })),
     http.delete('*/api/companies/:companyId/invitations/:invitationId', () => {
-      current = invitationOf('CANCELED', owner(CLIENT).id, owner(CLIENT).email)
+      current = invitationOf('CANCELED', owner(COMPANY).id, owner(COMPANY).email)
       return new HttpResponse(null, { status: 204 })
     }),
     http.post('*/api/companies/:companyId/invitations', () => {
@@ -101,15 +107,15 @@ test('o aviso do endereço recusado vale só para aquele convite: some com o can
 })
 
 function invitationOf(state: 'PENDING' | 'CANCELED', id: string, email: string) {
-  return Client.parse({
-    ...CLIENT,
-    state: { kind: 'AWAITING_OWNER', ownerInvitation: { ...owner(CLIENT), id, email, state } },
+  return CompanyRecord.parse({
+    ...COMPANY,
+    state: { kind: 'AWAITING_OWNER', ownerInvitation: { ...owner(COMPANY), id, email, state } },
   })
 }
 
-function owner(client: Client) {
-  if (client.state.kind !== 'AWAITING_OWNER') throw new Error('the client has an owner')
-  return client.state.ownerInvitation
+function owner(company: CompanyRecord) {
+  if (company.state.kind !== 'AWAITING_OWNER') throw new Error('the client has an owner')
+  return company.state.ownerInvitation
 }
 
 function open() {
@@ -142,7 +148,7 @@ test('201: abre o cliente, com o CNPJ sem máscara em maiúsculas e uma chave de
   const router = open()
   await fill()
   expect(await screen.findByRole('heading', { name: 'Empresa Teste' })).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/operations/clients/${CLIENT.companyId}`)
+  expect(router.state.location.pathname).toBe(`/operations/clients/${COMPANY.companyId}`)
   expect(sent.map((one) => one.body)).toEqual([
     {
       cnpj: '12ABC34501DE35',

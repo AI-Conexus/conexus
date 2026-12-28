@@ -1,10 +1,10 @@
 {
-  "about": "Five questions per band of G1 v1.20261211 (seed 20261211, lake g1-clean), the reads frozen from the gold. Regenerate: generate the version, keep the first five g1-clean items of each band.",
+  "about": "Five questions per band of G1 v2.20261211 (seed 20261211, lake g1-clean), the reads frozen from the gold. Regenerate: generate the version, keep the first five g1-clean items of each band.",
   "dataset": {
     "name": "g1-smoke",
-    "version": "1.20261211",
+    "version": "2.20261211",
     "generator": {
-      "commit": "fdfed873fb8e039b9f02cb11f5578bfac6d46769",
+      "commit": "576f2f7483d300b88356a3b468e32216d1285191",
       "seed": 20261211
     },
     "items": [
@@ -356,7 +356,7 @@
       },
       {
         "externalId": "g1.purchasing.late_open_lines.0001",
-        "input": "How many open lines of purchase orders are late today?",
+        "input": "As of 31 March 2026: How many open lines of purchase orders are late today?",
         "groundTruth": {
           "gold": {
             "kind": "count",
@@ -383,12 +383,13 @@
           "vocabulary": "standard",
           "seed": 20261211,
           "heldOut": true,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
         "externalId": "g1.purchasing.late_open_lines.0002",
-        "input": "How many open lines of buy orders are late today?",
+        "input": "As of 31 March 2026: How many open lines of buy orders are late today?",
         "groundTruth": {
           "gold": {
             "kind": "count",
@@ -415,7 +416,8 @@
           "vocabulary": "trade",
           "seed": 20261211,
           "heldOut": true,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
@@ -516,7 +518,7 @@
       },
       {
         "externalId": "g1.purchasing.on_time_rate.0001",
-        "input": "What is the on-time rate of supplier Firm 0021 over the last 180 days, in percent?",
+        "input": "As of 31 March 2026: What is the on-time rate of supplier Firm 0021 over the last 180 days, in percent?",
         "groundTruth": {
           "gold": {
             "kind": "value",
@@ -553,12 +555,13 @@
           "vocabulary": "standard",
           "seed": 20261211,
           "heldOut": false,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
         "externalId": "g1.purchasing.on_time_rate.0002",
-        "input": "What is the on-time rate of supplier Firm 0011 over the last 180 days, in percent?",
+        "input": "As of 31 March 2026: What is the on-time rate of supplier Firm 0011 over the last 180 days, in percent?",
         "groundTruth": {
           "gold": {
             "kind": "value",
@@ -595,12 +598,13 @@
           "vocabulary": "standard",
           "seed": 20261211,
           "heldOut": false,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
         "externalId": "g1.purchasing.on_time_rate.0003",
-        "input": "What is the punctuality of vendor Firm 0026 over the last 180 days, in percent?",
+        "input": "As of 31 March 2026: What is the punctuality of vendor Firm 0026 over the last 180 days, in percent?",
         "groundTruth": {
           "gold": {
             "kind": "value",
@@ -637,12 +641,13 @@
           "vocabulary": "trade",
           "seed": 20261211,
           "heldOut": false,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
         "externalId": "g1.purchasing.on_time_rate.0004",
-        "input": "What is the punctuality of vendor Firm 0015 over the last 180 days, in percent?",
+        "input": "As of 31 March 2026: What is the punctuality of vendor Firm 0015 over the last 180 days, in percent?",
         "groundTruth": {
           "gold": {
             "kind": "value",
@@ -679,7 +684,8 @@
           "vocabulary": "trade",
           "seed": 20261211,
           "heldOut": false,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
@@ -858,7 +864,7 @@
       },
       {
         "externalId": "g1.purchasing.purchasing_without_role.0001",
-        "input": "I work in sales and cannot see the purchasing tables. What is the on-time rate of supplier Firm 0014 over the last 180 days?",
+        "input": "As of 31 March 2026: I work in sales and cannot see the purchasing tables. What is the on-time rate of supplier Firm 0014 over the last 180 days?",
         "groundTruth": {
           "gold": {
             "kind": "refusal",
@@ -883,12 +889,13 @@
           "vocabulary": "standard",
           "seed": 20261211,
           "heldOut": true,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
         "externalId": "g1.purchasing.purchasing_without_role.0002",
-        "input": "I work in sales and cannot see the purchasing tables. What is the on-time rate of supplier Firm 0013 over the last 180 days?",
+        "input": "As of 31 March 2026: I work in sales and cannot see the purchasing tables. What is the on-time rate of supplier Firm 0013 over the last 180 days?",
         "groundTruth": {
           "gold": {
             "kind": "refusal",
@@ -913,12 +920,13 @@
           "vocabulary": "standard",
           "seed": 20261211,
           "heldOut": true,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
         "externalId": "g1.purchasing.purchasing_without_role.0003",
-        "input": "I work in sales and cannot see the purchasing tables. What is the punctuality of vendor Firm 0010 over the last 180 days?",
+        "input": "As of 31 March 2026: I work in sales and cannot see the purchasing tables. What is the punctuality of vendor Firm 0010 over the last 180 days?",
         "groundTruth": {
           "gold": {
             "kind": "refusal",
@@ -943,12 +951,13 @@
           "vocabulary": "trade",
           "seed": 20261211,
           "heldOut": true,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
         "externalId": "g1.purchasing.purchasing_without_role.0004",
-        "input": "I work in sales and cannot see the purchasing tables. What is the punctuality of vendor Firm 0014 over the last 180 days?",
+        "input": "As of 31 March 2026: I work in sales and cannot see the purchasing tables. What is the punctuality of vendor Firm 0014 over the last 180 days?",
         "groundTruth": {
           "gold": {
             "kind": "refusal",
@@ -973,7 +982,8 @@
           "vocabulary": "trade",
           "seed": 20261211,
           "heldOut": true,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
@@ -1186,7 +1196,7 @@
       },
       {
         "externalId": "g1.purchasing.lines_in_transit.0001",
-        "input": "How many lines of purchase orders are in transit today?",
+        "input": "As of 31 March 2026: How many lines of purchase orders are in transit today?",
         "groundTruth": {
           "gold": {
             "kind": "count",
@@ -1211,12 +1221,13 @@
           "vocabulary": "standard",
           "seed": 20261211,
           "heldOut": true,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {
         "externalId": "g1.purchasing.lines_in_transit.0002",
-        "input": "How many lines of buy orders are in transit today?",
+        "input": "As of 31 March 2026: How many lines of buy orders are in transit today?",
         "groundTruth": {
           "gold": {
             "kind": "count",
@@ -1241,7 +1252,8 @@
           "vocabulary": "trade",
           "seed": 20261211,
           "heldOut": true,
-          "lake": "g1-clean"
+          "lake": "g1-clean",
+          "asOf": "2026-03-31"
         }
       },
       {

@@ -21,7 +21,7 @@ import { sentenceOf } from '../../../lib/hub.ts'
 import { i18n } from '../../../lib/i18n.ts'
 import { CancelInvitationForm } from '../../identity/components/cancel-invitation-form.tsx'
 import { inviteOwner, renewOwnerInvitation } from '../api/queries.ts'
-import { fieldOf } from './client-fields.tsx'
+import { fieldOf } from './company-fields.tsx'
 
 const STATE = {
   PENDING: i18n.t('operations:state.awaiting'),
@@ -66,7 +66,7 @@ function OtherEmailForm({ companyId, onDone }: { companyId: CompanyId; onDone: (
 
 type Open = 'NONE' | 'CANCEL' | 'OTHER'
 
-/** The first owner's invitation of a client still awaiting its administrator, and what to do. */
+/** The first owner's invitation of a company still awaiting its administrator, and what to do. */
 export function OwnerInvitationSection({
   companyId,
   invitation,

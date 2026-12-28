@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { EvalItem } from './dataset.ts'
 import type { GuardedLake } from './lake-tools.ts'
 
-export const VariantId = z.string().min(1).brand<'ArmId'>()
+export const VariantId = z.string().min(1).brand<'VariantId'>()
 export type VariantId = z.infer<typeof VariantId>
 
 /** A question asked again after a provider error, at most this many times; the judge's call follows the same rule. */
@@ -22,7 +22,7 @@ export type AskContext = { attempt: number; resourceId: string; threadId: string
 /** The agent under test, behind the one call the driver needs. A new conversation and a new person per call. */
 export type Target = {
   id: VariantId
-  /** What one question to this variant is expected to cost; `RoundArgs.perQuestionUsd` without it. */
+  /** What one question to this variant is expected to cost; `ComparisonArgs.perQuestionUsd` without it. */
   perQuestionUsd?: number
   ask(item: EvalItem, context: AskContext): Promise<TurnResult>
   /** Whether the lake the variant reads is ready; the comparison does not start when it is not. */

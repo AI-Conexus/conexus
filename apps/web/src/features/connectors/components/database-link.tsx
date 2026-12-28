@@ -1,4 +1,9 @@
-import type { CompanyId, Connection, ConnectorEntry, DatabaseReachKind } from '@conexus/contracts'
+import type {
+  CompanyId,
+  Connection,
+  ConnectorEntry,
+  DatabaseConnectivityKind,
+} from '@conexus/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -23,10 +28,10 @@ import { sendLink, sendReconnect } from '../api/queries.ts'
 import { OtherAccount } from './account-question.tsx'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
 
-const REACHES: readonly DatabaseReachKind[] = ['CLOUDFLARE', 'DIRECT']
+const REACHES: readonly DatabaseConnectivityKind[] = ['CLOUDFLARE', 'DIRECT']
 
 /** The entry with the address's help said for the reach chosen; the kit's help does not know it (0092). */
-function entryFor(entry: ConnectorEntry, reach: DatabaseReachKind): ConnectorEntry {
+function entryFor(entry: ConnectorEntry, reach: DatabaseConnectivityKind): ConnectorEntry {
   const key = `connectors:database.hostHelp.${reach}` as const
   const text = { 'pt-BR': i18n.t(key, { lng: 'pt-BR' }), en: i18n.t(key, { lng: 'en' }) }
   return {
@@ -38,8 +43,8 @@ function entryFor(entry: ConnectorEntry, reach: DatabaseReachKind): ConnectorEnt
 }
 
 function ReachChoice(props: {
-  reach: DatabaseReachKind
-  onChange: (reach: DatabaseReachKind) => void
+  reach: DatabaseConnectivityKind
+  onChange: (reach: DatabaseConnectivityKind) => void
 }) {
   const { t } = useTranslation('connectors')
   return (
@@ -99,7 +104,7 @@ function DatabaseForm(props: Props) {
   const resend = useMutation(sendReconnect)
   const attempt = useAttemptKey()
   const navigate = useNavigate()
-  const [reach, setReach] = useState<DatabaseReachKind>(
+  const [reach, setReach] = useState<DatabaseConnectivityKind>(
     reconnecting?.database?.reach ?? 'CLOUDFLARE',
   )
   // Widened to the connector's own fields, which the schema's static shape does not name.

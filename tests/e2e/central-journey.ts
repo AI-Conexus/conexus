@@ -3,24 +3,24 @@ import type { Page } from 'playwright-core'
 import type { Mail } from './live-hub.ts'
 import { linkIn, sidebarOf } from './live-hub.ts'
 
-// What the journeys that start in the Operations Central share: the operator registers a client,
+// What the journeys that start in the Operations Central share: the operator registers a company,
 // and its administrator creates a password from the first-owner invitation.
 const NEW_PASSWORD = 'senha-nova-1'
 
-/** The operator registers a client from the Central's sidebar and sees it awaiting its administrator. */
-export async function registerClient(
+/** The operator registers a company from the Central's sidebar and sees it awaiting its administrator. */
+export async function registerCompany(
   page: Page,
-  client: { cnpj: string; legalName: string; name: string },
+  company: { cnpj: string; legalName: string; name: string },
   adminEmail: string,
 ) {
   await sidebarOf(page).getByRole('link', { name: 'Clientes', exact: true }).click()
   await page.getByRole('main').getByRole('link', { name: 'Cadastrar cliente' }).click()
-  await page.getByLabel('CNPJ').fill(client.cnpj)
-  await page.getByLabel('Razão social').fill(client.legalName)
-  await page.getByLabel('Nome de exibição').fill(client.name)
+  await page.getByLabel('CNPJ').fill(company.cnpj)
+  await page.getByLabel('Razão social').fill(company.legalName)
+  await page.getByLabel('Nome de exibição').fill(company.name)
   await page.getByLabel('E-mail do administrador').fill(adminEmail)
   await page.getByRole('button', { name: 'Cadastrar cliente' }).click()
-  await page.getByRole('heading', { name: client.name, exact: true }).waitFor()
+  await page.getByRole('heading', { name: company.name, exact: true }).waitFor()
   await page.getByText('Aguardando o administrador').first().waitFor()
 }
 
@@ -34,14 +34,14 @@ export async function waitForRegistrationForm(page: Page) {
 }
 
 /**
- * The Central's rail, walked by an operator with no company of their own: Clientes, a client from
+ * The Central's rail, walked by an operator with no company of their own: Clientes, a company from
  * the panel, Estado do Conexus, then the mark, which leads to `/` and so back to the Central's Clientes.
  */
-export async function walkCentral(page: Page, client: string) {
+export async function walkCentral(page: Page, company: string) {
   const sidebar = sidebarOf(page)
   await sidebar.getByRole('link', { name: 'Clientes', exact: true }).click()
-  await sidebar.getByRole('link', { name: new RegExp(`^${client}, `) }).click()
-  await page.getByRole('heading', { name: client, exact: true }).waitFor()
+  await sidebar.getByRole('link', { name: new RegExp(`^${company}, `) }).click()
+  await page.getByRole('heading', { name: company, exact: true }).waitFor()
   await sidebar.getByRole('link', { name: 'Estado do Conexus', exact: true }).click()
   await page.getByRole('main').getByRole('heading', { name: 'Estado do Conexus' }).waitFor()
   // With a mouse the collapse button takes the mark's place near the pointer (choice M A), so the

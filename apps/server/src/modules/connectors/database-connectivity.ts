@@ -1,11 +1,11 @@
-import type { CompanyId, ConnectionId, DatabaseReachKind } from '@conexus/contracts'
+import type { CompanyId, ConnectionId, DatabaseConnectivityKind } from '@conexus/contracts'
 import { and, eq } from 'drizzle-orm'
 import type { Bridge, CloudflareBridges } from '../../infra/cloudflare/cloudflare-bridges.ts'
 import { BridgeRecord } from '../../infra/cloudflare/cloudflare-bridges.ts'
 import type { CommandTx, Database, ReadTx } from '../../infra/database/database.ts'
 import type { FailureLog } from '../../infra/failure.ts'
 import type { OperatorProof } from '../../platform/identity/index.ts'
-import { databaseReach } from './schema.ts'
+import { databaseConnectivity } from './schema.ts'
 
 // The one writer of `connectors.database_reach`, and the one reader that makes a `BridgeRecord` of a
 // row, so no caller of the Cloudflare adapter names a resource of its own (criterion 41).
@@ -14,7 +14,7 @@ export type Reach =
   | Readonly<{ kind: 'DIRECT' }>
   | Readonly<{ kind: 'CLOUDFLARE'; hostname: string; record: BridgeRecord }>
 
-type Row = typeof databaseReach.$inferSelect
+type Row = typeof databaseConnectivity.$inferSelect
 
 function reachOfRow(row: Row): Reach {
   if (row.kind === 'DIRECT') return { kind: 'DIRECT' }
@@ -32,9 +32,12 @@ export async function reachOf(
 ): Promise<Reach | undefined> {
   const [row] = await tx
     .select()
-    .from(databaseReach)
+    .from(databaseConnectivity)
     .where(
-      and(eq(databaseReach.companyId, companyId), eq(databaseReach.connectionId, connectionId)),
+      and(
+        eq(databaseConnectivity.companyId, companyId),
+        eq(databaseConnectivity.connectionId, connectionId),
+      ),
     )
   return row === undefined ? undefined : reachOfRow(row)
 }
@@ -42,11 +45,11 @@ export async function reachOf(
 export async function reachKinds(
   tx: ReadTx,
   companyId: CompanyId,
-): Promise<ReadonlyMap<string, DatabaseReachKind>> {
+): Promise<ReadonlyMap<string, DatabaseConnectivityKind>> {
   const rows = await tx
-    .select({ id: databaseReach.connectionId, kind: databaseReach.kind })
-    .from(databaseReach)
-    .where(eq(databaseReach.companyId, companyId))
+    .select({ id: databaseConnectivity.connectionId, kind: databaseConnectivity.kind })
+    .from(databaseConnectivity)
+    .where(eq(databaseConnectivity.companyId, companyId))
   return new Map(rows.map((row) => [row.id, row.kind]))
 }
 
@@ -56,7 +59,7 @@ export async function writeReach(
   bridge: Bridge | null,
 ): Promise<void> {
   const row = bridge === null ? null : bridge.record
-  await tx.insert(databaseReach).values({
+  await tx.insert(databaseConnectivity).values({
     ...at,
     kind: bridge === null ? 'DIRECT' : 'CLOUDFLARE',
     hostname: bridge?.hostname ?? null,
@@ -71,7 +74,7 @@ export async function writeReach(
 type Of = Readonly<{ admitted: OperatorProof; companyId: CompanyId }>
 
 /**
- * The bridges as a resource outside the company's database (F18): deleting a client removes each
+ * The bridges as a resource outside the company's database (F18): deleting a company removes each
  * bridge and then its row, so a bridge linked while the deletion runs is found by the last
  * transaction's `has` and holds it.
  */
@@ -83,8 +86,13 @@ export function bridgesOutside(deps: {
   async function bridged(tx: ReadTx, companyId: CompanyId) {
     return tx
       .select()
-      .from(databaseReach)
-      .where(and(eq(databaseReach.companyId, companyId), eq(databaseReach.kind, 'CLOUDFLARE')))
+      .from(databaseConnectivity)
+      .where(
+        and(
+          eq(databaseConnectivity.companyId, companyId),
+          eq(databaseConnectivity.kind, 'CLOUDFLARE'),
+        ),
+      )
   }
   return Object.freeze({
     mayAppear: true,
@@ -102,7 +110,9 @@ export function bridgesOutside(deps: {
         const removed = await deps.bridges?.remove(reach.record)
         if (removed?.kind !== 'DONE') return 'PENDING'
         await deps.database.command(scope, (tx) =>
-          tx.delete(databaseReach).where(eq(databaseReach.connectionId, row.connectionId)),
+          tx
+            .delete(databaseConnectivity)
+            .where(eq(databaseConnectivity.connectionId, row.connectionId)),
         )
         const fields = { companyId: input.companyId, connectionId: row.connectionId }
         deps.log.info(fields, 'BRIDGE_DELETED')

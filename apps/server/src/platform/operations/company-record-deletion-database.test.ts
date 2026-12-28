@@ -19,8 +19,8 @@ import { codeOf, plantCompany } from '../identity/test-library.ts'
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 let serial = 0
 
-/** A client whose owner is Davi, with a Project and so a database; Ana is the operator. */
-async function clientWithDatabase(hub: Hub, ana: Person, davi: Person, name: string) {
+/** A company whose owner is Davi, with a Project and so a database; Ana is the operator. */
+async function companyWithDatabase(hub: Hub, ana: Person, davi: Person, name: string) {
   const companyId = await plantCompany(hub.test, davi.id, name)
   serial += 1
   await hub.test.asOwner(
@@ -56,9 +56,9 @@ const GONE = [{ companies: 0, members: 0, clients: 0, projects: 0, databases: 0 
 
 test('com banco: o Neon apaga o id e todo final -<id>, cx-<id> incluído; saem tudo da 5, os Projetos e o banco; a outra empresa fica', async (t) => {
   const { hub, ana, davi } = await world(t)
-  const a = await clientWithDatabase(hub, ana, davi, 'Empresa A')
+  const a = await companyWithDatabase(hub, ana, davi, 'Empresa A')
   const bruno = await personOn(hub, BRUNO)
-  const b = await clientWithDatabase(hub, ana, bruno, 'Empresa B')
+  const b = await companyWithDatabase(hub, ana, bruno, 'Empresa B')
   const [named] = hub.neon.projects().map((project) => project.name)
   assert.match(String(named), new RegExp(`^[a-z0-9-]+-${a.companyId}$`))
   hub.neon.plant(`cx-${a.companyId}`)
@@ -78,7 +78,7 @@ test('log: COMPANY_DATABASE_DELETED leva a empresa e o id do projeto no Neon, um
   const hub = await hubWithLog(t)
   const ana = await personOn(hub, ANA)
   const davi = await personOn(hub, DAVI)
-  const a = await clientWithDatabase(hub, ana, davi, 'Empresa A')
+  const a = await companyWithDatabase(hub, ana, davi, 'Empresa A')
   const planted = hub.neon.plant(`cx-${a.companyId}`)
   const recorded = hub.neon.projects().map((project) => project.id)
   assert.equal(recorded.length, 2)
@@ -97,7 +97,7 @@ test('log: COMPANY_DATABASE_DELETED leva a empresa e o id do projeto no Neon, um
 
 test('exclusão em andamento: o Neon fora deixa o cliente DELETING, sem acesso, e a mesma rota termina', async (t) => {
   const { hub, ana, davi } = await world(t)
-  const a = await clientWithDatabase(hub, ana, davi, 'Empresa A')
+  const a = await companyWithDatabase(hub, ana, davi, 'Empresa A')
   const invitationId = 'i'.repeat(32)
   await hub.test.asOwner(
     `insert into auth.invitation (id, company_id, email, role, status, expires_at, created_at, inviter_id, attempt_key)
@@ -128,7 +128,7 @@ test('exclusão em andamento: o Neon fora deixa o cliente DELETING, sem acesso, 
 
 test('exclusão em andamento: as conversas que não saem, a recusa do Neon antes da fase 3 e a falha da fase 3 deixam a marca, e a retomada termina', async (t) => {
   const { hub, ana, davi } = await world(t)
-  const a = await clientWithDatabase(hub, ana, davi, 'Empresa A')
+  const a = await companyWithDatabase(hub, ana, davi, 'Empresa A')
   await hub.test.asOwner(
     `insert into projects.conversation (id, company_id, project_id, person_id, agent, attempt_key, created_at)
      select gen_random_uuid(), company_id, id, $2, 'builder', 'k', now()
@@ -236,7 +236,7 @@ test('apagar contra criar, 20 vezes: nada sobra no Neon nem em projects', async 
 
 test('com apps: os Workers saem antes do banco no Neon; Cloudflare fora deixa DELETING, e a retomada termina', async (t) => {
   const { hub, ana, davi } = await world(t)
-  const a = await clientWithDatabase(hub, ana, davi, 'Empresa A')
+  const a = await companyWithDatabase(hub, ana, davi, 'Empresa A')
   const [neonProject] = hub.neon.projects()
   if (neonProject === undefined) throw new Error('no company database')
   hub.neon.ownedBy(neonProject.id, await createCompanyDatabase(t))
@@ -263,7 +263,7 @@ test('com apps: os Workers saem antes do banco no Neon; Cloudflare fora deixa DE
 
 test('com apps: um envio com a trava deixa DELETING; ele vê a marca e para, e a retomada termina', async (t) => {
   const { hub, ana, davi } = await world(t)
-  const a = await clientWithDatabase(hub, ana, davi, 'Empresa A')
+  const a = await companyWithDatabase(hub, ana, davi, 'Empresa A')
   const [neonProject] = hub.neon.projects()
   if (neonProject === undefined) throw new Error('no company database')
   hub.neon.ownedBy(neonProject.id, await createCompanyDatabase(t))
@@ -286,7 +286,7 @@ test('com apps: um envio com a trava deixa DELETING; ele vê a marca e para, e a
 
 test('com app só conferido: o Worker c-<projectId> sai antes do banco no Neon', async (t) => {
   const { hub, ana, davi } = await world(t)
-  const a = await clientWithDatabase(hub, ana, davi, 'Empresa A')
+  const a = await companyWithDatabase(hub, ana, davi, 'Empresa A')
   const [neonProject] = hub.neon.projects()
   if (neonProject === undefined) throw new Error('no company database')
   hub.neon.ownedBy(neonProject.id, await createCompanyDatabase(t))

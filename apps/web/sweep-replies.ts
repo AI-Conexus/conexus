@@ -267,9 +267,9 @@ export const WITH_EXPIRED: Replies = {
 }
 export const NO_COMPANIES = companies([], false)
 
-export const CLIENT_ID = 'k'.repeat(32)
-const CLIENT = {
-  companyId: CLIENT_ID,
+export const COMPANY_ID = 'k'.repeat(32)
+const OPERATED_COMPANY = {
+  companyId: COMPANY_ID,
   cnpj: '12ABC34501DE35',
   legalName: `${LONG_NAME} Comércio e Serviços Ltda`,
   name: LONG_NAME,
@@ -281,7 +281,7 @@ const CLIENT = {
   },
 } as const
 const ACTIVE = {
-  ...CLIENT,
+  ...OPERATED_COMPANY,
   state: {
     kind: 'ACTIVE' as const,
     activeSince: '2026-10-17T12:00:00.000Z',
@@ -289,22 +289,22 @@ const ACTIVE = {
   },
 }
 
-const DELETING = { ...CLIENT, state: { kind: 'DELETING' as const } }
+const DELETING = { ...OPERATED_COMPANY, state: { kind: 'DELETING' as const } }
 
-/** The Operations Central as the operator sees it, with `client` behind its one row. */
-export function central(client: 'AWAITING' | 'ACTIVE' | 'DELETING' | 'NONE'): Replies {
-  const shown = { ACTIVE, DELETING, AWAITING: CLIENT, NONE: CLIENT }[client]
-  const listed = client === 'NONE' ? [] : [shown]
+/** The Operations Central as the operator sees it, with `company` behind its one row. */
+export function central(company: 'AWAITING' | 'ACTIVE' | 'DELETING' | 'NONE'): Replies {
+  const shown = { ACTIVE, DELETING, AWAITING: OPERATED_COMPANY, NONE: OPERATED_COMPANY }[company]
+  const listed = company === 'NONE' ? [] : [shown]
   return {
-    ...(client === 'ACTIVE' ? companyPage('owner', ['owner'], CLIENT_ID) : {}),
+    ...(company === 'ACTIVE' ? companyPage('owner', ['owner'], COMPANY_ID) : {}),
     ...companies([], true),
     'GET /api/clients': ok(listClients, {
       clients: listed,
       total: listed.length,
       next: { kind: 'END' },
     }),
-    [`GET /api/clients/${CLIENT_ID}`]: ok(getClient, { client: shown }),
-    [`GET /api/clients/${CLIENT_ID}/account-kinds`]: ok(getAccountKinds, { kinds: [] }),
-    [`GET /api/clients/${CLIENT_ID}/lake`]: ok(getClientLake, { lake: { state: 'NONE' } }),
+    [`GET /api/clients/${COMPANY_ID}`]: ok(getClient, { client: shown }),
+    [`GET /api/clients/${COMPANY_ID}/account-kinds`]: ok(getAccountKinds, { kinds: [] }),
+    [`GET /api/clients/${COMPANY_ID}/lake`]: ok(getClientLake, { lake: { state: 'NONE' } }),
   }
 }

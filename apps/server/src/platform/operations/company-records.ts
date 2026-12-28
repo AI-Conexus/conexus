@@ -1,5 +1,5 @@
-import type { Client, Cnpj, Email, Person } from '@conexus/contracts'
-import { ClientSummary, CompanyId, PAGE_SIZE } from '@conexus/contracts'
+import type { Cnpj, CompanyRecord, Email, Person } from '@conexus/contracts'
+import { CompanyId, CompanyRecordSummary, PAGE_SIZE } from '@conexus/contracts'
 import { asc, count, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database, ReadTx, Scope } from '../../infra/database/database.ts'
@@ -8,10 +8,10 @@ import { Failure } from '../../infra/failure.ts'
 import { after, pageKey, pageOf } from '../../infra/http/pages.ts'
 import type { IdentityPorts, OperatorProof } from '../identity/index.ts'
 import type { ProjectPorts } from '../projects/index.ts'
-import { client } from './schema.ts'
+import { companyRecord } from './schema.ts'
 
 /**
- * What deleting a client asks of its apps (code C4, C8): the Central names the port, and `main.ts`
+ * What deleting a company asks of its apps (code C4, C8): the Central names the port, and `main.ts`
  * hands it the apps' own.
  */
 export type CompanyAppRemoval = {
@@ -20,7 +20,7 @@ export type CompanyAppRemoval = {
 }
 
 /**
- * A company's resource outside this database, which deleting its client frees with no transaction
+ * A company's resource outside this database, which deleting the company frees with no transaction
  * open (data D22, card L.13): the company's database in Neon, its lake in AWS.
  */
 export type OutsideResource = {
@@ -30,7 +30,7 @@ export type OutsideResource = {
   mayAppear?: boolean
 }
 
-/** What deleting a client asks of the Builder (code C4): every conversation's thread and memory. */
+/** What deleting a company asks of the Builder (code C4): every conversation's thread and memory. */
 export type CompanyConversationRelease = (scope: { companyId: CompanyId }) => Promise<void>
 
 export type CompanyTreatmentRemoval = (tx: CommandTx, companyId: CompanyId) => Promise<void>
@@ -44,18 +44,18 @@ type Deps = {
   deleteCompanyTreatments: CompanyTreatmentRemoval
   outside: readonly OutsideResource[]
 }
-type ClientData = { cnpj: Cnpj; legalName: string; name: string }
+type CompanyRecordData = { cnpj: Cnpj; legalName: string; name: string }
 
 const CNPJ_KEY = 'client_cnpj_key'
-const ClientRow = z.object({
+const CompanyRecordRow = z.object({
   companyId: CompanyId,
-  cnpj: ClientSummary.shape.cnpj,
+  cnpj: CompanyRecordSummary.shape.cnpj,
   legalName: z.string().min(1),
   revision: z.number().int().nonnegative(),
   registeredAt: z.date(),
 })
 
-/** A second client with the same CNPJ is refused by the unique index, also between two at once. */
+/** A second company with the same CNPJ is refused by the unique index, also between two at once. */
 async function refusedIfCnpjTaken<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work()
@@ -66,13 +66,13 @@ async function refusedIfCnpjTaken<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /** Each record with its company's name and state, which identity owns (code C8). */
-async function clientsOf(
+async function companyRecordsOf(
   deps: Deps,
   tx: ReadTx,
   admitted: OperatorProof,
   rows: unknown[],
-): Promise<Client[]> {
-  const parsed = rows.map((row) => ClientRow.parse(row))
+): Promise<CompanyRecord[]> {
+  const parsed = rows.map((row) => CompanyRecordRow.parse(row))
   const companyIds = parsed.map((row) => row.companyId)
   const operated = await deps.identity.readOperatedCompanies(tx, { admitted, companyIds })
   return parsed.flatMap((row) => {
@@ -83,9 +83,14 @@ async function clientsOf(
   })
 }
 
-async function clientOf(deps: Deps, tx: ReadTx, admitted: OperatorProof, companyId: CompanyId) {
-  const rows = await tx.select().from(client).where(eq(client.companyId, companyId))
-  const [found] = await clientsOf(deps, tx, admitted, rows)
+async function companyRecordOf(
+  deps: Deps,
+  tx: ReadTx,
+  admitted: OperatorProof,
+  companyId: CompanyId,
+) {
+  const rows = await tx.select().from(companyRecord).where(eq(companyRecord.companyId, companyId))
+  const [found] = await companyRecordsOf(deps, tx, admitted, rows)
   if (found === undefined) throw new Failure('NOT_FOUND')
   return found
 }
@@ -95,10 +100,10 @@ function operatorScope(person: Person, companyId: CompanyId | null) {
   return { kind: 'OPERATOR', personId: person.id, companyId } as const
 }
 
-type Registration = ClientData & { person: Person; ownerEmail: Email; attemptKey: string }
+type Registration = CompanyRecordData & { person: Person; ownerEmail: Email; attemptKey: string }
 
 /**
- * Registers a client: its record, and through identity its company with no member and the first
+ * Registers a company: the record of it, and through identity the company with no member and the first
  * owner's invitation, in one transaction. The key is the attempt's (code C37).
  */
 function register(deps: Deps, input: Registration) {
@@ -109,9 +114,9 @@ function register(deps: Deps, input: Registration) {
     await transactionLock(tx, `conexus.client:${key}`)
     const personId = input.person.id
     const admitted = await identity.admitOperator({ tx, personId, action: 'registerClient' })
-    const [same] = await tx.select().from(client).where(eq(client.attemptKey, key))
+    const [same] = await tx.select().from(companyRecord).where(eq(companyRecord.attemptKey, key))
     if (same !== undefined) {
-      // The replay is compared with the client as it is now: after a correction, the first body
+      // The replay is compared with the company as it is now: after a correction, the first body
       // is another request, 409 (code C37).
       if (same.cnpj !== input.cnpj || same.legalName !== input.legalName) {
         throw new Failure('IDEMPOTENCY_CONFLICT')
@@ -125,13 +130,13 @@ function register(deps: Deps, input: Registration) {
     })
     const companyId = registered.company.id
     if (same === undefined) {
-      // The key of a company that is no client's: never one this command made.
+      // The key of a company with no record here: never one this command made.
       if (!registered.created) throw new Failure('IDEMPOTENCY_CONFLICT')
-      await insertClient(tx, { ...input, companyId, key })
+      await insertCompanyRecord(tx, { ...input, companyId, key })
     }
     return {
       admitted,
-      client: await clientOf(deps, tx, admitted, companyId),
+      record: await companyRecordOf(deps, tx, admitted, companyId),
       company: registered.company,
       mail: registered.mail,
       created: same === undefined,
@@ -139,12 +144,12 @@ function register(deps: Deps, input: Registration) {
   })
 }
 
-async function insertClient(
+async function insertCompanyRecord(
   tx: CommandTx,
-  row: ClientData & { companyId: CompanyId; key: string },
+  row: CompanyRecordData & { companyId: CompanyId; key: string },
 ) {
   await refusedIfCnpjTaken(() =>
-    tx.insert(client).values({
+    tx.insert(companyRecord).values({
       companyId: row.companyId,
       cnpj: row.cnpj,
       legalName: row.legalName,
@@ -154,21 +159,21 @@ async function insertClient(
   )
 }
 
-type Correction = ClientData & { person: Person; companyId: CompanyId; revision: number }
+type Correction = CompanyRecordData & { person: Person; companyId: CompanyId; revision: number }
 
-/** Corrects a client still awaiting its administrator, at the revision it read (code C38). */
+/** Corrects a company still awaiting its administrator, at the revision it read (code C38). */
 function correct(deps: Deps, input: Correction) {
   const { identity } = deps
   return identity.libraryCommand(operatorScope(input.person, input.companyId), async (tx) => {
-    // The company's lock before the operator's row and the client's, the order the owner's
+    // The company's lock before the operator's row and the company's, the order the owner's
     // invitation and its accept keep: the other order deadlocked them (step 5, criterion 11).
     await identity.lockCompany(tx, input.companyId)
     const personId = input.person.id
     const admitted = await identity.admitOperator({ tx, personId, action: 'correctClient' })
     const [row] = await tx
-      .select({ revision: client.revision })
-      .from(client)
-      .where(eq(client.companyId, input.companyId))
+      .select({ revision: companyRecord.revision })
+      .from(companyRecord)
+      .where(eq(companyRecord.companyId, input.companyId))
       .for('update')
     if (row === undefined) throw new Failure('NOT_FOUND')
     if (row.revision !== input.revision) throw new Failure('CLIENT_STALE')
@@ -177,30 +182,30 @@ function correct(deps: Deps, input: Correction) {
     if (!renamed.ok) throw new Failure('CLIENT_ACTIVE')
     await refusedIfCnpjTaken(() =>
       tx
-        .update(client)
+        .update(companyRecord)
         .set({
           cnpj: input.cnpj,
           legalName: input.legalName,
-          revision: sql`${client.revision} + 1`,
+          revision: sql`${companyRecord.revision} + 1`,
         })
-        .where(eq(client.companyId, companyId)),
+        .where(eq(companyRecord.companyId, companyId)),
     )
-    return clientOf(deps, tx, admitted, companyId)
+    return companyRecordOf(deps, tx, admitted, companyId)
   })
 }
 
 type Deletion = { person: Person; companyId: CompanyId; name: string; revision: number }
 
 /**
- * The client at the revision and name the operator confirmed (code C38), its row held until commit.
+ * The company at the revision and name the operator confirmed (code C38), its row held until commit.
  * Only the revision and the company's name are read (issue 73): the locks come in a correction's
- * order, and a deleted or unknown client is the same 404.
+ * order, and a deleted or unknown company is the same 404.
  */
 async function confirmed(deps: Deps, tx: CommandTx, admitted: OperatorProof, input: Deletion) {
   const [row] = await tx
-    .select({ revision: client.revision })
-    .from(client)
-    .where(eq(client.companyId, input.companyId))
+    .select({ revision: companyRecord.revision })
+    .from(companyRecord)
+    .where(eq(companyRecord.companyId, input.companyId))
     .for('update')
   if (row === undefined) throw new Failure('NOT_FOUND')
   if (row.revision !== input.revision) throw new Failure('CLIENT_STALE')
@@ -212,7 +217,7 @@ async function confirmed(deps: Deps, tx: CommandTx, admitted: OperatorProof, inp
 
 async function removeRows(deps: Deps, tx: CommandTx, admitted: OperatorProof, input: Deletion) {
   await deps.deleteCompanyTreatments(tx, input.companyId)
-  await tx.delete(client).where(eq(client.companyId, input.companyId))
+  await tx.delete(companyRecord).where(eq(companyRecord.companyId, input.companyId))
   await deps.identity.deleteCompany(tx, { admitted, companyId: input.companyId })
 }
 
@@ -227,13 +232,13 @@ async function hasOutside(
 }
 
 /**
- * Deletes a client in phases, because its database and its lake are outside this one (data D22).
+ * Deletes a company in phases, because its database and its lake are outside this one (data D22).
  * Without either it is one transaction: the record, then through identity the company, members and
  * invitations; its people stay. With one, the first transaction marks the company, which ends every
  * person's admission and every link; its apps' Workers and its conversations go, and each resource
  * outside is asked to leave with no transaction open; the last transaction removes Projects, their
  * apps, database row, record and company. A failure after the mark, or a resource still leaving,
- * leaves the client `DELETING`, and the same request with the same body resumes it.
+ * leaves the company `DELETING`, and the same request with the same body resumes it.
  */
 async function remove(deps: Deps, input: Deletion): Promise<void> {
   const { identity, projects } = deps
@@ -277,7 +282,7 @@ async function remove(deps: Deps, input: Deletion): Promise<void> {
   })
 }
 
-/** The clients in the order they were registered, 50 a page (code C44). */
+/** The companies in the order they were registered, 50 a page (code C44). */
 function list(deps: Deps, person: Person, page: string | undefined) {
   return deps.database.read(operatorScope(person, null), async (tx) => {
     const personId = person.id
@@ -285,22 +290,25 @@ function list(deps: Deps, person: Person, page: string | undefined) {
     const key = pageKey(page, CompanyId)
     const rows = await tx
       .select()
-      .from(client)
+      .from(companyRecord)
       .where(
-        after(sql`(${client.registeredAt}, ${client.companyId})`, key, (id) =>
+        after(sql`(${companyRecord.registeredAt}, ${companyRecord.companyId})`, key, (id) =>
           tx
-            .select({ registeredAt: client.registeredAt, companyId: client.companyId })
-            .from(client)
-            .where(eq(client.companyId, id)),
+            .select({
+              registeredAt: companyRecord.registeredAt,
+              companyId: companyRecord.companyId,
+            })
+            .from(companyRecord)
+            .where(eq(companyRecord.companyId, id)),
         ),
       )
-      .orderBy(asc(client.registeredAt), asc(client.companyId))
+      .orderBy(asc(companyRecord.registeredAt), asc(companyRecord.companyId))
       .limit(PAGE_SIZE + 1)
-    const [counted] = await tx.select({ total: count() }).from(client)
+    const [counted] = await tx.select({ total: count() }).from(companyRecord)
     const listed = pageOf(rows, (row) => row.companyId)
-    const clients = await clientsOf(deps, tx, admitted, listed.rows)
+    const companyRecords = await companyRecordsOf(deps, tx, admitted, listed.rows)
     // The answer's schema keeps a summary's fields only, at the exit (code C27, C31).
-    return { clients, total: counted?.total ?? 0, next: listed.next }
+    return { clients: companyRecords, total: counted?.total ?? 0, next: listed.next }
   })
 }
 
@@ -308,11 +316,11 @@ function get(deps: Deps, person: Person, companyId: CompanyId) {
   return deps.database.read(operatorScope(person, null), async (tx) => {
     const personId = person.id
     const admitted = await deps.identity.admitOperator({ tx, personId, action: 'operateClients' })
-    return clientOf(deps, tx, admitted, companyId)
+    return companyRecordOf(deps, tx, admitted, companyId)
   })
 }
 
-export function createClients(deps: Deps) {
+export function createCompanyRecords(deps: Deps) {
   return Object.freeze({
     register: (input: Registration) => register(deps, input),
     correct: (input: Correction) => correct(deps, input),
@@ -322,4 +330,4 @@ export function createClients(deps: Deps) {
   })
 }
 
-export type Clients = ReturnType<typeof createClients>
+export type CompanyRecords = ReturnType<typeof createCompanyRecords>

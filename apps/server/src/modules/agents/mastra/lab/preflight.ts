@@ -15,12 +15,20 @@ import { labLakePort } from './lake-port.ts'
 import type { LabJudgeRecord, LabQuestions } from './questions.ts'
 import { labQuestions } from './questions.ts'
 
-/** A judge call's expected price: a short question and a short reply, at the judge model's list price. */
-export const PER_JUDGE_USD = estimateModelCost({
-  provider: 'anthropic',
-  model: LAB_JUDGE.split('/').at(-1) ?? LAB_JUDGE,
-  usage: { inputTokens: 600, outputTokens: 150 },
-})?.totalCost
+/** A judge call at the judge model's list price. */
+export function judgeCallUsd(usage: { inputTokens: number; outputTokens: number }): number {
+  const cost = estimateModelCost({
+    provider: 'anthropic',
+    model: LAB_JUDGE.split('/').at(-1) ?? LAB_JUDGE,
+    usage,
+  })?.totalCost
+  // The ceiling cannot count a model with no list price.
+  if (cost === undefined) throw new Failure('INTERNAL_UNEXPECTED')
+  return cost
+}
+
+/** A judge call's expected price: a short question and a short reply. */
+export const PER_JUDGE_USD = judgeCallUsd({ inputTokens: 600, outputTokens: 150 })
 
 export type PreflightDeps = {
   mastra: Mastra

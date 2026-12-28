@@ -1,7 +1,7 @@
 import type { FailureRow } from '../core/failure-row.ts'
 
-/** The failures of the Operations Central's clients, and of a client's data lake. */
-export const CLIENT_FAILURES = {
+/** The failures of the Operations Central's companies, and of a company's data lake. */
+export const COMPANY_FAILURES = {
   CLIENT_EXISTS: {
     category: 'USER',
     settles: true,

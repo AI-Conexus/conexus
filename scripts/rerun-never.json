@@ -503,35 +503,35 @@
       "name": "a política"
     },
     {
-      "file": "apps/server/src/platform/operations/client-deletion-database.test.ts",
+      "file": "apps/server/src/platform/operations/company-record-deletion-database.test.ts",
       "name": "com banco: o Neon apaga o id e todo final -<id>, cx-<id> incluído; saem tudo da 5, os Projetos e o banco; a outra empresa fica"
     },
     {
-      "file": "apps/server/src/platform/operations/client-deletion-database.test.ts",
+      "file": "apps/server/src/platform/operations/company-record-deletion-database.test.ts",
       "name": "exclusão em andamento: o Neon fora"
     },
     {
-      "file": "apps/server/src/platform/operations/client-deletion.test.ts",
+      "file": "apps/server/src/platform/operations/company-record-deletion.test.ts",
       "name": "apagar: concorrência com o link"
     },
     {
-      "file": "apps/server/src/platform/operations/client-reads.test.ts",
+      "file": "apps/server/src/platform/operations/company-record-reads.test.ts",
       "name": "corrigir: aguardando dá 200 com a revisão \\+1 e o nome novo no convite; revisão velha, 412 CLIENT_STALE; CNPJ de outro, 409 CLIENT_EXISTS; ativo, 409 CLIENT_ACTIVE"
     },
     {
-      "file": "apps/server/src/platform/operations/client-reads.test.ts",
+      "file": "apps/server/src/platform/operations/company-record-reads.test.ts",
       "name": "corrigir: contra a renovação do convite de dono"
     },
     {
-      "file": "apps/server/src/platform/operations/clients.test.ts",
+      "file": "apps/server/src/platform/operations/company-records.test.ts",
       "name": "a chave"
     },
     {
-      "file": "apps/server/src/platform/operations/clients.test.ts",
+      "file": "apps/server/src/platform/operations/company-records.test.ts",
       "name": "recusas"
     },
     {
-      "file": "apps/server/src/platform/operations/clients.test.ts",
+      "file": "apps/server/src/platform/operations/company-records.test.ts",
       "name": "sem membro"
     },
     {

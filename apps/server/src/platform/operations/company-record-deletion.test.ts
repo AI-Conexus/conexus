@@ -55,8 +55,8 @@ async function register(hub: Hub, ana: Person, body: object) {
   return Object(response.json()).client
 }
 
-/** Two clients of Ana, the operator: A owned by Davi, B by Edu, both active. */
-async function twoClients(t: TestContext) {
+/** Two companies of Ana, the operator: A owned by Davi, B by Edu, both active. */
+async function twoCompanies(t: TestContext) {
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA)
   const davi = await personOn(hub, DAVI)
@@ -92,7 +92,7 @@ const GONE = { companies: 0, members: 0, invitations: 0, clients: 0 }
 const ACTIVE = { companies: 1, members: 1, invitations: 1, clients: 1 }
 
 test('apagar: nome e revisão certos dão 204; saem empresa, membros, convites e cadastro; pessoas, contas, sessões e a empresa B ficam', async (t) => {
-  const { hub, ana, davi, a, b } = await twoClients(t)
+  const { hub, ana, davi, a, b } = await twoCompanies(t)
   const before = await people(hub)
   const deleted = await remove(hub, ana, a.companyId, { name: 'Empresa A', revision: 0 })
   assert.deepEqual([deleted.statusCode, deleted.body], [204, ''])
@@ -115,7 +115,7 @@ test('apagar: nome e revisão certos dão 204; saem empresa, membros, convites e
 })
 
 test('apagar: fora, quem não é operador, o dono incluído, recebe 404 e nada sai', async (t) => {
-  const { hub, davi, a } = await twoClients(t)
+  const { hub, davi, a } = await twoCompanies(t)
   const bruno = await personOn(hub, BRUNO)
   for (const person of [bruno, davi]) {
     const refused = await remove(hub, person, a.companyId, { name: 'Empresa A', revision: 0 })
@@ -125,7 +125,7 @@ test('apagar: fora, quem não é operador, o dono incluído, recebe 404 e nada s
 })
 
 test('apagar: recusas, revisão velha 412, nome diferente 422, repetido 404 igual ao desconhecido, recusa plantada nada tira', async (t) => {
-  const { hub, ana, a } = await twoClients(t)
+  const { hub, ana, a } = await twoCompanies(t)
   const stale = await remove(hub, ana, a.companyId, { name: 'Empresa A', revision: 1 })
   assert.deepEqual([stale.statusCode, codeOf(stale)], [412, 'CLIENT_STALE'])
   for (const name of ['empresa a', 'Empresa A Ltda']) {
@@ -257,19 +257,19 @@ test('apagar: concorrência com o link, senha e recusa que esperavam o lock dão
       round += 1
       const owner = `dono${round}@example.test`
       const cnpj = ['11.222.333/0001-81', '45.997.418/0001-53', '12.ABC.345/01DE-35'][attempt]
-      const client = await register(hub, ana, { ...BODY_A, cnpj, ownerEmail: owner })
+      const company = await register(hub, ana, { ...BODY_A, cnpj, ownerEmail: owner })
       const [deleted, answered] = await Promise.all([
-        remove(hub, ana, client.companyId, { name: 'Empresa A', revision: 0 }),
+        remove(hub, ana, company.companyId, { name: 'Empresa A', revision: 0 }),
         hub.app.inject({
           method: 'PUT',
-          url: `/api/invitations/${client.state.ownerInvitation.id}/${action}`,
+          url: `/api/invitations/${company.state.ownerInvitation.id}/${action}`,
           headers: WRITE_HEADERS,
           payload,
         }),
       ])
       assert.equal(deleted.statusCode, 204)
       assert.ok([200, 204, 404].includes(answered.statusCode), `${action} ${answered.statusCode}`)
-      assert.deepEqual(await rowsOf(hub, client.companyId), GONE)
+      assert.deepEqual(await rowsOf(hub, company.companyId), GONE)
     }
   }
 })

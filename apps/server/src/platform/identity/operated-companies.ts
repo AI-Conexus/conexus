@@ -1,4 +1,4 @@
-import type { Client, CompanyId, OwnerInvitation } from '@conexus/contracts'
+import type { CompanyId, CompanyRecord, OwnerInvitation } from '@conexus/contracts'
 import { Company, Email } from '@conexus/contracts'
 import { and, asc, eq, inArray, min, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -23,11 +23,11 @@ import { company, invitation, member, user } from './schema.ts'
 // The ports the Operations Central reaches identity through (code C4), each in the caller's
 // transaction. The operator's proof comes from `admitOperator`; nothing here checks a role again.
 
-// A client's first owner's invitation, an invitation into the company.
+// A company's first owner's invitation, an invitation into it.
 const SentRow = PendingRow.extend({ status: Status, unmailed: z.boolean() })
 
 /**
- * Creates a client's company with no member and the invitation of its first owner, through the
+ * Creates a company with no member and the invitation of its first owner, through the
  * plugin's adapter: its endpoint would make the caller a member (`crud-org.mjs:80-100`). The
  * attempt key is the company's slug and key and the invitation's key, so a replay finds both; the
  * same key with another name or address is a conflict (code C37). The first owner is never an
@@ -149,7 +149,7 @@ export async function companyNameOf(
 }
 
 /**
- * Deletes a client's company with its members and invitations, through the plugin's adapter
+ * Deletes a company with its members and invitations, through the plugin's adapter
  * (`organization/adapter.mjs:370`), in the caller's transaction: its endpoint is closed
  * (`crud-org.mjs:255`) and, open, refuses whoever is no member (`crud-org.mjs:264-268`), as the
  * operator is not. The caller took the company's lock first; taking it again holds it. The adapter
@@ -167,7 +167,7 @@ export function deleteCompanyOn(auth: Auth) {
   }
 }
 
-export type OperatedCompany = { name: string; state: Client['state'] }
+export type OperatedCompany = { name: string; state: CompanyRecord['state'] }
 
 const InvitationRow = PendingRow.extend({
   status: Status,
