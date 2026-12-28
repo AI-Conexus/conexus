@@ -11,7 +11,7 @@ import { cn } from '../../../lib/cn.ts'
 import { dayAndMonth } from '../../../lib/dates.ts'
 import { sentenceOf } from '../../../lib/hub.ts'
 import { comparisonQuery, comparisonsQuery } from '../api/queries.ts'
-import { useStagger } from '../motion.ts'
+import { useStagger } from '../../../brand/motion.ts'
 import type { Tone } from '../utils/sentence.ts'
 import { changeOf, costOf, rowSentenceOf, toneOf } from '../utils/sentence.ts'
 
@@ -22,7 +22,7 @@ const TONES: Record<Tone, string> = {
   quiet: 'bg-line-strong',
 }
 
-/** A comparison's colour; a running one sends a ring out (`lab-run`). */
+/** A comparison's colour; a running one sends a ring out (`run`). */
 function Dot({ tone }: { tone: Tone }) {
   const still = useReducedMotion()
   return (

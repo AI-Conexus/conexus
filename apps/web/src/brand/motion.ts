@@ -1,11 +1,12 @@
 import { useReducedMotion } from 'motion/react'
 
-// The Lab's movements, each written once under its name in DESIGN.md "Motion". Under reduced
-// motion a piece is where it ends, at once.
+// The movements any screen may use, each written once under its name in DESIGN.md "Motion"
+// (design V26). Under reduced motion a piece is where it ends, at once. The CSS times are in
+// motion.css.
 
 const EASE_ENTER = [0.22, 1, 0.36, 1] as const
 
-/** `lab-rise`: a section or card of the Lab entering. */
+/** `rise`: a section or card entering. */
 export function useRise() {
   const still = useReducedMotion()
   return {
@@ -15,10 +16,10 @@ export function useRise() {
   } as const
 }
 
-/** Past this row the list's rows enter together, so a long list is not waited for. */
+/** Past this row the rows enter together, so a long list is not waited for. */
 const LAST_IN_TURN = 8
 
-/** `lab-stagger`: the list's rows, one after another. */
+/** `stagger`: rows or pieces entering one after another. */
 export function useStagger(index: number) {
   const still = useReducedMotion()
   return {
@@ -28,7 +29,7 @@ export function useStagger(index: number) {
   } as const
 }
 
-/** `lab-grow`: a bar filling once, by scale. */
+/** `grow`: a bar filling once, by scale. */
 export function useGrow(share: number) {
   const still = useReducedMotion()
   return {
