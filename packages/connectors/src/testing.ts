@@ -1,6 +1,15 @@
 export type { CredentialFake, Fake, OAuthFake } from '@conexus/connector-sdk/testing'
 // The invented connector whose account has tables of its own, for the adapter's tests.
-export { CONTA_DOIS, CONTA_UM, caderno, cadernoFake } from '@conexus/connector-sdk/testing'
+// The invented connector whose login gives a long key that renews itself.
+export {
+  CONTA_DOIS,
+  CONTA_UM,
+  caderno,
+  cadernoFake,
+  cofre,
+  cofreFake,
+  KEY_LIFE_SECONDS,
+} from '@conexus/connector-sdk/testing'
 export { gmailFake } from './gmail/fake.ts'
 export { googleAgendaFake } from './google-agenda/fake.ts'
 export { googleDriveFake } from './google-drive/fake.ts'

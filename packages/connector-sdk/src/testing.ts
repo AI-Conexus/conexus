@@ -41,3 +41,5 @@ export {
   CONTA_UM,
   cadernoFake,
 } from './test-connector-account-fake.ts'
+export { cofre } from './test-connector-key.ts'
+export { type CofreFake, cofreFake, KEY_LIFE_SECONDS } from './test-connector-key-fake.ts'

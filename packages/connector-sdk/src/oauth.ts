@@ -23,7 +23,16 @@ export type AppKeys = Readonly<{ clientId: string; clientSecret: string }>
 /** Whose app the connection authorizes (W1): the installation's now; `{ from: 'connection'; fields }` later. */
 export type AppSource = Readonly<{ from: 'installation' }>
 
-/** A login the person makes at the provider and comes back from with a code, exchanged for a token and renewed with a refresh token. */
+/**
+ * A `GET` on the connector's API origin that trades or renews the access key. A query value of
+ * `{app}`, `{secret}` or `{key}` is the installation's app id, its secret or the access key.
+ */
+export type KeyCall = Readonly<{ path: `/${string}`; query: Readonly<Record<string, string>> }>
+
+/** The age at which a long key is renewed on its next use: Instagram renews no key younger than this. */
+export const KEY_RENEW_AFTER_MS = 24 * 60 * 60 * 1000
+
+/** A login the person makes at the provider and comes back from with a code, exchanged for a token and renewed with a refresh token or, `longLived`, with the access key itself. */
 export type OAuth2CodeAuth = Readonly<{
   kind: 'oauth2_code'
   credentialClass: CredentialClass
@@ -44,6 +53,12 @@ export type OAuth2CodeAuth = Readonly<{
   >
   refusals: Readonly<{ grant: readonly string[]; app: readonly string[] }> // the body's `error` (RFC 6749 §5.2)
   /**
+   * For a provider that gives no refresh token: the code's key is short, `exchange` trades it for a
+   * long one right after the sign-in, and `renew` trades a long one for the next before it ends.
+   * Both answers are read by `answer`.
+   */
+  longLived?: Readonly<{ exchange: KeyCall; renew: KeyCall }>
+  /**
    * The login ends on the system's own file picker and reaches only what was picked there: choosing
    * more is a new login. `choose` names that act, `none` says nothing was chosen; the screens add
    * that what is picked reaches whoever reads the company's data.
@@ -51,7 +66,15 @@ export type OAuth2CodeAuth = Readonly<{
   filePick?: Readonly<{ choose: LocalizedText; none: LocalizedText }>
 }>
 
-/** The one way to declare an OAuth login: it refuses an authorization page that is not https, a token origin that is not a bare https origin and an error listed as both the grant's and the app's. */
+/** The key renews itself, so handing it to the copy task (0077) would hand out the renewal. */
+function assertLongKey({ longLived, credentialClass }: Omit<OAuth2CodeAuth, 'kind'>): void {
+  if (longLived === undefined) return
+  if (credentialClass === 'SHAREABLE') throw new Error('A long-lived key is not shareable')
+  for (const { query } of [longLived.exchange, longLived.renew])
+    if (!Object.values(query).includes('{key}')) throw new Error('A key call must send the {key}')
+}
+
+/** The one way to declare an OAuth login: it refuses an authorization page that is not https, a token origin that is not a bare https origin, an error listed as both the grant's and the app's, a key call without `{key}` and a long key that could be copied. */
 export function oauth2Code(auth: Omit<OAuth2CodeAuth, 'kind'>): OAuth2CodeAuth {
   if (!URL.canParse(auth.authorize.url) || new URL(auth.authorize.url).protocol !== 'https:')
     throw new Error('The authorization page must be https')
@@ -69,8 +92,10 @@ export function oauth2Code(auth: Omit<OAuth2CodeAuth, 'kind'>): OAuth2CodeAuth {
   const both = auth.refusals.grant.filter((error) => auth.refusals.app.includes(error))
   if (both.length > 0)
     throw new Error(`Refusal listed as the grant's and the app's: ${both.join(', ')}`)
+  assertLongKey(auth)
   return Object.freeze({
     ...auth,
+    longLived: auth.longLived === undefined ? undefined : Object.freeze({ ...auth.longLived }),
     kind: 'oauth2_code',
     token: Object.freeze({ ...auth.token }),
     revoke: auth.revoke === undefined ? undefined : Object.freeze({ ...auth.revoke }),
@@ -146,6 +171,19 @@ export function refreshRequest(
     client_secret: app.clientSecret,
     refresh_token: refreshToken,
   })
+}
+
+/** A key call with its placeholders filled; the executor alone sends it (S36). */
+export function keyRequest(call: KeyCall, app: AppKeys, accessToken: string): ProviderRequest {
+  const filled: Record<string, string> = {
+    '{app}': app.clientId,
+    '{secret}': app.clientSecret,
+    '{key}': accessToken,
+  }
+  const query = Object.fromEntries(
+    Object.entries(call.query).map(([name, value]) => [name, filled[value] ?? value]),
+  )
+  return { method: 'GET', path: call.path, query, body: undefined }
 }
 
 /** The call that takes the grant back, for the seller's account and the installation's app; the executor adds the bearer. Null: the connector declares none. */
