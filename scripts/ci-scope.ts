@@ -50,6 +50,7 @@ function reached(base: string): string[] | undefined {
     return folders.includes('') ? undefined : folders
   } catch (error) {
     console.log(`::warning title=scope::every area runs: ${String(error)}`)
+    // biome-ignore lint/plugin: an unknown scope runs every area, the safe answer, and the warning says why (C53)
     return undefined
   }
 }

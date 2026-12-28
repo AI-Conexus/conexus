@@ -116,6 +116,7 @@ async function signal(
     return await scorer.run(run)
   } catch (error) {
     round.log(`CHECK_FAILED ${scorer.id} ${error instanceof Error ? error.message : String(error)}`)
+    // biome-ignore lint/plugin: a scorer that throws is a failed check, logged, and the round goes on (C53)
     return null
   }
 }

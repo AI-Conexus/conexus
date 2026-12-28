@@ -318,6 +318,26 @@
       }
     },
     {
+      "includes": [
+        "apps/**",
+        "packages/**",
+        "!apps/web/**",
+        "!**/*.test.ts",
+        "!apps/app-dispatcher/src/**",
+        "!packages/app-contract/src/runtime.ts",
+        "!packages/agents/src/e2b/build-template.ts",
+        "!packages/connectors/scripts/**",
+        "!packages/evals/**"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/web/src/**"],
       "plugins": ["./scripts/w25.grit"]
     },

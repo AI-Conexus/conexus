@@ -334,7 +334,7 @@ pathProblems(
     ...texts,
     ...instructions.map((file) => [file, readFileSync(join(root, file), 'utf8')] as const),
   ]),
-  repository,
+  { root, files: repository, packages: workspaceNames(root) },
   fail,
 )
 problems.push(...stackProblems(root), ...publishedProblems(root))

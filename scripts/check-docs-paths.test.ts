@@ -97,7 +97,7 @@ test('aceita o que um registro datado diz: ele nomeia o que foi ou será', () =>
 test('não lê caminho dentro de um bloco de código, de um glob nem de um marcador', () => {
   const run = check({
     'AGENTS.md':
-      '```text\n`src/gone/in-a-fence.ts`\n```\n\nSee `src/<x>/gone.ts`, `src/*/gone.ts` and `src/{a,b}.ts`.\n',
+      '```text\n`src/gone/in-a-fence.ts`\n```\n\nSee `src/<x>/gone.ts`, `src/*/gone.ts` and `{ linhas, temMais }`.\n',
   })
   assert.equal(run.status, 0, run.stderr)
 })
@@ -124,6 +124,47 @@ test('aceita a pasta que existe, a rota, o pacote e a construção', () => {
     'AGENTS.md':
       'See `modules/lakehouse/ingestion/`, `apps/server/src`, `/apps/open`, `@conexus/contracts`, `apps/web/dist` and `origin/main`.\n',
     'apps/server/AGENTS.md': 'See `modules/lakehouse/ingestion/` and `apps/server/src/modules/`.\n',
+  })
+  assert.equal(run.status, 0, run.stderr)
+})
+
+test('recusa path-missing: a alternativa entre chaves que nenhum arquivo tem', () => {
+  refused(
+    { 'AGENTS.md': 'See `modules/lakehouse/{ingestion,copies}/index.ts`.\n' },
+    'modules/lakehouse/copies/index.ts',
+    'AGENTS.md',
+  )
+})
+
+test('recusa package-missing: um nome @conexus que nenhum pacote tem, também entre chaves', () => {
+  const run = check({
+    'package.json': '{ "name": "conexus" }',
+    'pnpm-workspace.yaml': 'packages:\n  - packages/*\n',
+    'packages/contracts/package.json': '{ "name": "@conexus/contracts" }',
+    'AGENTS.md': 'See `packages/{contracts}` and `@conexus/{contracts,hub-api}/x`.\n',
+  })
+  assert.equal(run.status, 1, run.stdout)
+  assert.ok(run.stderr.includes('package-missing: AGENTS.md: @conexus/hub-api'), run.stderr)
+  assert.ok(!run.stderr.includes('package-missing: AGENTS.md: @conexus/contracts'), run.stderr)
+})
+
+test('recusa boundary-rule-missing: a regra citada que o dependency-cruiser não tem', () => {
+  const config = "module.exports = { forbidden: [{ name: 'platform-does-not-import-module' }] }\n"
+  for (const text of [
+    'The `platform-does-not-import-subject` rule refuses it.\n',
+    '- A wall (`platform-does-not-import-subject` in\n  `.dependency-cruiser.cjs`).\n',
+  ]) {
+    const run = check({ '.dependency-cruiser.cjs': config, 'AGENTS.md': text })
+    assert.equal(run.status, 1, run.stdout)
+    assert.ok(
+      run.stderr.includes('boundary-rule-missing: AGENTS.md: platform-does-not-import-subject'),
+      run.stderr,
+    )
+  }
+  const run = check({
+    '.dependency-cruiser.cjs': config,
+    'AGENTS.md':
+      'The `platform-does-not-import-module` rule [dependency-cruiser].\n\nA skill, `aws-sdk-usage`.\n',
   })
   assert.equal(run.status, 0, run.stderr)
 })

@@ -75,6 +75,7 @@ export function memberHooks(deps: Deps) {
       )
     } catch {
       deps.log().error(who, 'APP_ACCESS_NOT_TAKEN')
+      // biome-ignore lint/plugin: the person is already removed, so a failure here must not fail the request (C53)
       return []
     }
   }
@@ -94,6 +95,7 @@ export function memberHooks(deps: Deps) {
       return await getSessionFromCtx(ctx)
     } catch {
       deps.log().error({ path: ctx.path }, 'SESSION_NOT_READ')
+      // biome-ignore lint/plugin: known defect #2574: a failed read skips releaseAccess and the library still deletes the member (C53)
       return null
     }
   }

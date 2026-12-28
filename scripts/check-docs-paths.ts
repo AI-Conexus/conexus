@@ -5,10 +5,15 @@
 // `ingestion/index.ts` and `modules/lakehouse/ingestion/index.ts` both name the same file. A folder is a path written
 // with a closing slash, or one that starts at a top folder of the repository; in a package's own
 // document it resolves inside that package or from the root, so another package's folder of the
-// same name does not answer for it. Refusals are proved by planting each one in
+// same name does not answer for it. A span with braces is each of its alternatives. A `@conexus/`
+// name is a package of the workspace, and a rule a document names beside dependency-cruiser is one
+// .dependency-cruiser.cjs holds. Refusals are proved by planting each one in
 // check-docs-paths.test.ts.
 // Revalidate by 2027-05-14, or when a reference checkout the documents cite is added or renamed.
-import { dirname, join, normalize } from 'node:path'
+import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, normalize, resolve } from 'node:path'
+import { z } from 'zod'
 import { withoutFences } from './check-docs-method.ts'
 
 /** Dated records and planned code: what they name was true then, or is yet to be written. */
@@ -53,6 +58,13 @@ const LINE_RANGE = /:\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/
 const TOP_FOLDER = /^(?:apps|packages|scripts|docs|infra|knowledge|tests|site|\.agents|\.github)\//
 const WEB_ADDRESS = /^[\w-]+\.[\w.-]+\//
 const PACKAGE_OF = /^((?:apps|packages)\/[^/]+)\//
+/** `{a,b}` in a path: a type in braces, `{ a, b }`, holds spaces and is left alone. */
+const BRACES = /\{([^{}\s]*,[^{}\s]*)\}/
+const WORKSPACE_NAME = /^@conexus\/[a-z0-9-]+/
+const RULE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+){2,}$/
+const NAMES_RULES = /dependency-cruiser|depcruise/
+const NAMED_AS_RULE = /\brule `([^`\n]+)`|`([^`\n]+)` rule\b/g
+const Cruiser = z.object({ forbidden: z.array(z.object({ name: z.string() })) })
 
 /** Every folder-boundary suffix of each file, with at least a folder and a name. */
 function suffixesOf(files: readonly string[]): ReadonlySet<string> {
@@ -87,31 +99,98 @@ function isFolder(path: string): boolean {
   return TOP_FOLDER.test(path) && !path.slice(path.lastIndexOf('/')).includes('.')
 }
 
-function pathsOf(text: string): string[] {
+function expanded(span: string): string[] {
+  const braces = span.match(BRACES)
+  if (braces === null) return [span]
+  return (braces[1] ?? '')
+    .split(',')
+    .flatMap((each) => expanded(span.replace(braces[0], () => each)))
+}
+
+function spansOf(text: string): string[] {
+  return [...withoutFences(text).matchAll(SPAN)].flatMap(([, span = '']) => expanded(span.trim()))
+}
+
+function pathsOf(spans: readonly string[]): string[] {
   const paths: string[] = []
-  for (const [, span = ''] of withoutFences(text).matchAll(SPAN)) {
-    const path = span.trim().replace(LINE_RANGE, '').replace(/#.*$/, '').replace(/^\.\//, '')
+  for (const span of spans) {
+    const path = span.replace(LINE_RANGE, '').replace(/#.*$/, '').replace(/^\.\//, '')
     if (!path.includes('/') || NOT_A_PATH.test(path)) continue
     if (EXTENSION.test(path) || isFolder(path)) paths.push(path)
   }
   return paths
 }
 
-/** The backticked file and folder paths of each document that nothing in the repository answers. */
+/**
+ * The names a text cites as dependency-cruiser rules: the one written beside the word `rule`, and
+ * each name of three words or more in a paragraph or list item that names the tool.
+ */
+function citedRules(text: string): string[] {
+  const prose = withoutFences(text)
+  const beside = [...prose.matchAll(NAMED_AS_RULE)].map(([, after, ahead]) => after ?? ahead ?? '')
+  const near = prose
+    .split(/\n\s*\n|\n(?=\s*(?:[-*|]|\d+\.) )/)
+    .filter((block) => NAMES_RULES.test(block))
+    .flatMap(spansOf)
+  return [...beside, ...near].filter((name) => RULE_NAME.test(name))
+}
+
+/** The rule names of the repository's dependency-cruiser configuration, or none without one. */
+function cruiserRules(root: string): ReadonlySet<string> | undefined {
+  const config = resolve(root, '.dependency-cruiser.cjs')
+  if (!existsSync(config)) return undefined
+  const loaded: unknown = createRequire(import.meta.url)(config)
+  return new Set(Cruiser.parse(loaded).forbidden.map((rule) => rule.name))
+}
+
+type Fail = (name: string, file: string, detail: string) => void
+
+type Repository = Readonly<{
+  root: string
+  files: readonly string[]
+  packages: ReadonlySet<string>
+}>
+
+function missingPaths(
+  files: readonly string[],
+  suffixes: ReadonlySet<string>,
+  document: string,
+  spans: readonly string[],
+): string[] {
+  return pathsOf(spans).filter((path) => {
+    const found = isFolder(path)
+      ? folderExists(files, document, path.replace(/\/$/, ''))
+      : fileExists(suffixes, document, path)
+    return !found && !NOT_OURS.some(([pattern]) => pattern.test(path))
+  })
+}
+
+/** A tree without a package.json has no workspace to answer for a name. */
+function missingPackages(packages: ReadonlySet<string>, spans: readonly string[]): string[] {
+  if (packages.size === 0) return []
+  const named = spans.flatMap((span) => span.match(WORKSPACE_NAME) ?? [])
+  return named.filter((name) => !packages.has(name))
+}
+
+/** The backticked paths, packages and rules of each document that nothing in the repository answers. */
 export function pathProblems(
   texts: ReadonlyMap<string, string>,
-  files: readonly string[],
-  fail: (name: string, file: string, detail: string) => void,
+  { root, files, packages }: Repository,
+  fail: Fail,
 ): void {
   const suffixes = suffixesOf(files)
+  const rules = cruiserRules(root)
   for (const [file, text] of texts) {
     if (RECORDS.some(([pattern]) => pattern.test(file))) continue
-    for (const path of new Set(pathsOf(text))) {
-      const found = isFolder(path)
-        ? folderExists(files, file, path.replace(/\/$/, ''))
-        : fileExists(suffixes, file, path)
-      if (!found && !NOT_OURS.some(([pattern]) => pattern.test(path)))
-        fail('path-missing', file, path)
+    const spans = spansOf(text)
+    const problems = {
+      'path-missing': missingPaths(files, suffixes, file, spans),
+      'package-missing': missingPackages(packages, spans),
+      'boundary-rule-missing':
+        rules === undefined ? [] : citedRules(text).filter((name) => !rules.has(name)),
+    }
+    for (const [name, details] of Object.entries(problems)) {
+      for (const detail of new Set(details)) fail(name, file, detail)
     }
   }
 }

@@ -107,6 +107,7 @@ function encoded(
   } catch (error) {
     const kind = error instanceof Error ? error.name : typeof error
     console.error(JSON.stringify({ level: 50, msg: 'OUTPUT_INVALID', operation, kind }))
+    // biome-ignore lint/plugin: the caller answers OUTPUT_INVALID, since any throw while encoding is the app's output (C53)
     return undefined
   }
 }
