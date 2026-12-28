@@ -269,12 +269,11 @@ test('a running comparison says what each answered question got, its price and t
   assert.equal(running.answered, answered)
   assert.equal(running.asking, items[wrong + 2]?.externalId)
   assert.ok((running.costUsd ?? 0) > 0)
-  const got = (index: number) =>
-    Object.fromEntries(
-      (running.state === 'running' ? running.scored : [])
-        .filter((each) => each.itemId === items[index]?.externalId)
-        .map((each) => [each.version, each.outcome]),
-    )
+  const { scored } = running
+  function got(index: number) {
+    const own = scored.filter((each) => each.itemId === items[index]?.externalId)
+    return Object.fromEntries(own.map((each) => [each.version, each.outcome]))
+  }
   assert.deepEqual(got(wrong), { current: 'wrong', draft: 'error' })
   assert.deepEqual(got(wrong + 1), { current: 'right', draft: 'right' })
 
