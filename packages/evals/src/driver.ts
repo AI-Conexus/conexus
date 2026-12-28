@@ -28,8 +28,8 @@ export { ComparisonRefused }
  * `estimatedCost` of a turn, summed over the models it used; null when no model priced it. A turn whose call threw
  * has no trace id, so its conversation is the filter: each turn has a conversation of its own.
  */
-export function mastraCost(mastra: Mastra): NonNullable<ComparisonArgs['cost']> {
-  return async ({ traceId, threadId }) => {
+export function mastraCost(mastra: Mastra) {
+  return async (of: { traceId: string | null; threadId: string } | { traceIds: string[] }) => {
     // The default exporter holds metrics for a few seconds; read before it writes and every cost is null.
     await mastra.observability.getDefaultInstance()?.flush()
     const store = await mastra.getStorage()?.getStore('observability')
@@ -38,7 +38,12 @@ export function mastraCost(mastra: Mastra): NonNullable<ComparisonArgs['cost']> 
       name: ['mastra_model_total_input_tokens', 'mastra_model_total_output_tokens'],
       groupBy: ['model'],
       aggregation: 'sum',
-      filters: traceId === null ? { threadId } : { traceIds: [traceId] },
+      filters:
+        'traceIds' in of
+          ? of
+          : of.traceId === null
+            ? { threadId: of.threadId }
+            : { traceIds: [of.traceId] },
     })
     const priced = groups.flatMap((group) =>
       typeof group.estimatedCost === 'number' ? [group.estimatedCost] : [],
