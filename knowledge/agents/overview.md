@@ -47,14 +47,28 @@ A `dist/` path below is inside the installed `@mastra/core`, unless it names ano
 schema `mastra_lab` of Mastra's database, with no retention or scheduler. Its traces and token metrics go
 to the same schema, set up by [`observability.ts`](../../apps/server/src/modules/agents/mastra/observability.ts)
 as the server's own are, so a turn has a price; the server's shutdown flushes them. After the server
-answers, [`seed.ts`](../../apps/server/src/modules/agents/mastra/lab/seed.ts) puts the 40 invented
+answers, [`questions.ts`](../../apps/server/src/modules/agents/mastra/lab/questions.ts) puts the 40 invented
 questions of `@conexus/evals` into one dataset whose id is its name; the same file again adds
 nothing. A failed seed logs `LAB_SEED_FAILED`, and the next start tries again.
+
+The operator estimates, starts and reads a comparison of the current version with a draft
+(`/api/lab/estimates`, `/api/lab/comparisons`). The version under test is
+[`agent.ts`](../../apps/server/src/modules/agents/mastra/lab/agent.ts), a bare data agent, not the
+product's. [`preflight.ts`](../../apps/server/src/modules/agents/mastra/lab/preflight.ts) refuses
+before any model call; [`job.ts`](../../apps/server/src/modules/agents/mastra/lab/job.ts) checks the
+answer key on the lake and runs the round of `@conexus/evals`, one at a time in the process. The lake
+is the configured company's, read in process as the configured person
+([`lake-port.ts`](../../apps/server/src/modules/agents/mastra/lab/lake-port.ts)), and that company's
+accounts pay; without `HUB_LAB_COMPANY` and `HUB_LAB_PERSON` nothing runs. A comparison is two
+experiments of Mastra; how it ended is in the metadata of the current version's, which
+[`experiments.ts`](../../apps/server/src/modules/agents/mastra/lab/experiments.ts) alone writes. One
+with no outcome and no job reads as interrupted.
 
 [`mount.ts`](../../apps/server/src/modules/agents/mastra/mount.ts) opens a fixed list of Mastra's
 routes inside the server's API scope
 ([0102](../../docs/decisions/agents/0102-mastras-routes-behind-one-mount.md)), under `/api/lab/mastra`: the dataset list, one dataset, its
-items and one item, as `@mastra/server` declares and answers them. A guard admits the operator
+items, one item, the experiments, one experiment's results and one trace, as `@mastra/server`
+declares and answers them. A guard admits the operator
 only, and what it returns is the whole request context of the run. A Mastra failure of 500 or more
 reaches the browser as a Problem.
 

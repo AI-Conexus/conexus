@@ -16,6 +16,8 @@ import type { ConnectorApp } from './connectors.ts'
 import { ConnectorApps } from './connectors.ts'
 import type { GitCopyBucket } from './git.ts'
 import { GitCopyKey, GitEnvironment } from './git.ts'
+import type { LabConfig } from './lab.ts'
+import { LabEnvironment, labConfigOf } from './lab.ts'
 import type { InstallationId } from './machine.ts'
 import { E2bApiKey, MachineEnvironment } from './machine.ts'
 import { PublicOrigin } from './origin.ts'
@@ -149,6 +151,8 @@ export type Config = BaseConfig & {
   machineTemplate: MachineTemplate
   installationId: InstallationId
   aws: AwsConfig
+  /** The company and person a Lab comparison uses; none, and the Lab does not run. */
+  lab?: LabConfig
   /** The Mastra Studio of a Hub run on this machine; never set in production. */
   studio?: StudioConfig
 }
@@ -186,6 +190,7 @@ const ServeEnvironment = z.object({
   HUB_CONNECTOR_APPS_FILE: z.string().min(1).optional(),
   ...MachineEnvironment.shape,
   ...AwsEnvironment.shape,
+  ...LabEnvironment.shape,
   ...StudioEnvironment.shape,
   ...BridgesEnvironment.shape,
 })
@@ -294,6 +299,7 @@ export function readConfig(mode: 'serve' | 'migrate', env = process.env, templat
     installationId: serve.HUB_INSTALLATION_ID,
     aws: awsConfigOf(serve, env, template),
     ...studioOf(serve),
+    ...labOf(serve),
   }
 }
 
@@ -301,6 +307,11 @@ function bridgesOf(serve: z.output<typeof ServeEnvironment>): { bridges?: Bridge
   const bridges = bridgesConfigOf(serve, readSecretFile)
   if (bridges === 'PARTIAL') throw invalid('HUB_CLOUDFLARE_BRIDGES', 'all four or none')
   return bridges === undefined ? {} : { bridges }
+}
+
+function labOf(serve: z.output<typeof ServeEnvironment>): { lab?: LabConfig } {
+  const lab = labConfigOf(serve)
+  return lab === undefined ? {} : { lab }
 }
 
 function studioOf(serve: z.output<typeof ServeEnvironment>): { studio?: StudioConfig } {

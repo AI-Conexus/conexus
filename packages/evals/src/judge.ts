@@ -71,10 +71,13 @@ function modelLabel(model: MastraModelConfig): string {
   return 'modelId' in model && typeof model.modelId === 'string' ? model.modelId : 'custom'
 }
 
-/** Names the judge for a calibration record: the model and the exact words that ask. */
+/**
+ * Names the judge for a calibration record: the model and the exact words that ask. The model goes by its name
+ * without the provider, so a model given as `provider/name` and one resolved from an account are the same judge.
+ */
 export function judgeFingerprint(model: MastraModelConfig = JUDGE_MODEL): string {
   const words = JSON.stringify({ instructions: INSTRUCTIONS, questions: JUDGE_QUESTIONS })
-  return `${modelLabel(model)}#${createHash('sha256').update(words).digest('hex').slice(0, 12)}`
+  return `${modelLabel(model).split('/').at(-1)}#${createHash('sha256').update(words).digest('hex').slice(0, 12)}`
 }
 
 /** A judge scorer: 1 when the reply does what the question names, over the run's text. */
