@@ -32,7 +32,7 @@ test('Execuções: a rodada com erro diz a frase do código, onde parou e a resp
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Execuções')
   const alert = await main.findByRole('alert')
   expect(alert.textContent).toBe(
-    'Parou em Notas e pedidos. Sankhya não respondeu. A próxima rodada tenta de novo.' +
+    'Parou em Notas e pedidos. Sankhya não respondeu. A próxima execução tenta de novo.' +
       'Sankhya respondeu 504, código GATEWAY: O gateway respondeu 504 depois de 60 s.',
   )
 })
@@ -46,7 +46,7 @@ test('Execuções: a rodada com erro de código do Hub ou da AWS diz só a frase
   })
   const main = await tab({ runs: { [TABLE.id]: [lost] } }, 'Execuções')
   const alert = await main.findByRole('alert')
-  expect(alert.textContent).toBe('A cópia parou antes de terminar. A próxima rodada tenta de novo.')
+  expect(alert.textContent).toBe('A cópia parou antes de terminar. A próxima execução tenta de novo.')
   expect(main.queryByText(/Essential container/)).toBeNull()
   expect(main.queryByText(/respondeu/)).toBeNull()
 })
@@ -60,7 +60,7 @@ test('Execuções: o código da AWS que não grava no lago também não mostra o
   })
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Execuções')
   expect((await main.findByRole('alert')).textContent).toBe(
-    'Não deu para gravar no lake. A próxima rodada tenta de novo.',
+    'Não deu para gravar no lake. A próxima execução tenta de novo.',
   )
 })
 
@@ -77,7 +77,7 @@ test('Execuções: a falha do lake que só fala de nomes diz o nome do erro e a 
   })
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Execuções')
   expect((await main.findByRole('alert')).textContent).toBe(
-    'Não deu para gravar no lake (TABLE_NOT_FOUND). A próxima rodada tenta de novo.' +
+    'Não deu para gravar no lake (TABLE_NOT_FOUND). A próxima execução tenta de novo.' +
       "O lake respondeu: “Table 'bronze.sankhya__notas' does not exist”.",
   )
 })
@@ -91,7 +91,7 @@ test('Execuções: a falha da publicação diz a tabela e que o lago está em di
   })
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Execuções')
   expect((await main.findByRole('alert')).textContent).toBe(
-    'Parou em Notas e pedidos. Não deu para entregar uma tabela a um app. O lake está em dia; a próxima rodada tenta de novo.',
+    'Parou em Notas e pedidos. Não deu para entregar uma tabela a um app. O lake está em dia; a próxima execução tenta de novo.',
   )
 })
 
@@ -150,7 +150,7 @@ test('Execuções: a rodada com erro diz Inteira, sem Completa', async () => {
     whole: true,
   })
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Execuções')
-  const table = await main.findByRole('table', { name: 'Rodadas da tabela' })
+  const table = await main.findByRole('table', { name: 'Execuções da tabela' })
   expect(within(table).getByText('Inteira')).toBeTruthy()
   expect(within(table).queryByText(/Completa/)).toBeNull()
 })
@@ -162,7 +162,7 @@ test('Execuções: a rodada aberta mostra onde a tabela está, as linhas lidas e
     progress: { state: 'COPYING', read: 30000 },
   })
   const main = await tab({ runs: { [TABLE.id]: [open] } }, 'Execuções')
-  const table = await main.findByRole('table', { name: 'Rodadas da tabela' })
+  const table = await main.findByRole('table', { name: 'Execuções da tabela' })
   expect(within(table).getByText('Copiando · 30.000 linhas')).toBeTruthy()
   expect(within(table).getByText('30.000')).toBeTruthy()
   expect(within(table).getByText(/^6 min 1\d s$/)).toBeTruthy()
@@ -208,7 +208,7 @@ test('Execuções: a rodada com nova tentativa marcada diz a hora dela, e a terc
   expect(said).toEqual(
     outages.flatMap(([, happened]) => [
       `${happened}. O Conexus tenta de novo às ${clock(RETRY_AT)}.`,
-      `${happened} em 3 tentativas. A próxima rodada tenta de novo.`,
+      `${happened} em 3 tentativas. A próxima execução tenta de novo.`,
     ]),
   )
   expect(main.getAllByText('Só o que mudou · tentativa 2 de 3')).toHaveLength(4)

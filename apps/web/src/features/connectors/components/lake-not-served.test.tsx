@@ -20,7 +20,7 @@ afterEach(async () => {
   await i18n.changeLanguage('pt-BR')
 })
 
-const MARKED_PT = 'As tabelas marcadas antes não são copiadas. Desmarque-as para parar as rodadas.'
+const MARKED_PT = 'As tabelas marcadas antes não são copiadas. Desmarque-as para parar as execuções.'
 const MARKED_EN = 'The tables marked before are not copied. Unmark them to stop the runs.'
 const ONLY = 'Só quem gerencia as cópias muda o que se copia.'
 const IN_ENGLISH = { tab: /^Tables/, section: 'Tables in the lake' }

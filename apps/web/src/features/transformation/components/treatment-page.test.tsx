@@ -123,9 +123,9 @@ test('cada aba é um valor do endereço: Execuções mostra as rodadas com iníc
   fireEvent.click(await page.findByRole('tab', { name: 'Execuções' }))
 
   await waitFor(() => expect(history.location.search).toContain('tab=runs'))
-  const runs = within(await page.findByRole('region', { name: 'Rodadas' }))
+  const runs = within(await page.findByRole('region', { name: 'Execuções' }))
   // The tab names them: the list draws no title of its own under "Execuções".
-  expect(page.queryByRole('heading', { name: 'Rodadas' })).toBeNull()
+  expect(page.queryByRole('heading', { name: 'Execuções' })).toBeNull()
   expect(await runs.findByText(/2 min 14 s/)).toBeTruthy()
   // Runs of different days must tell their day apart, as Bronze's do.
   expect(runs.getAllByText(/^\d{2}\/\d{2} (14:00|17:00)$/).length).toBeGreaterThan(0)
@@ -190,7 +190,7 @@ test('o tratamento cuja última rodada caiu mostra o aviso da falha, como a pág
   openTreatment(server, lastRunOf({ lastRun: failed('TREAT_ENGINE_FAILED') }))
   const page = await main()
   await page.findByRole('heading', { level: 1, name: 'venda' })
-  expect(page.getByRole('alert').textContent).toMatch(/^A última rodada falhou: /)
+  expect(page.getByRole('alert').textContent).toMatch(/^A última execução falhou: /)
 })
 
 test('o tratamento retido diz o que o retém e a versão que segue, como a página da tabela', async () => {

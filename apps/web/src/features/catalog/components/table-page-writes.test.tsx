@@ -65,7 +65,7 @@ test('Prata caída: Rodar agora da faixa é o da rodada de tratamento e diz a re
   await page.findByRole('alert')
   page.getByRole('button', { name: 'Rodar agora' }).click()
   expect(
-    await page.findByText('Uma rodada de tratamento já está em curso.', { exact: false }),
+    await page.findByText('Uma execução de tratamento já está em curso.', { exact: false }),
   ).toBeTruthy()
   expect(sent.map((one) => one.path)).toContain(`/api/companies/${COMPANY.id}/data/treated/run`)
 })

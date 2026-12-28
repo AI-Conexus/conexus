@@ -106,7 +106,7 @@ _Avoid_: data lake, data warehouse.
 _Avoid_: copy, extraction, replication. `copies` stays as the database schema.
 
 **Run**: One execution of a sync or of a transformation, with a state the server records. On screen
-"rodada", as an experiment is in the Lab; some code says "round".
+"execução"; the Lab keeps "rodada" for an experiment; some code says "round".
 _Avoid_: round, job.
 
 **Transformation**: A versioned, approved step that builds Silver or Gold tables. `treatment` in the
