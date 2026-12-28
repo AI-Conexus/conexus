@@ -23,7 +23,7 @@ code:
 
 ### An operation
 
-An [operation](../../docs/glossary.md#operation) is one declaration with `defineOperation` in
+An [operation](../../docs/glossary.md#code) is one declaration with `defineOperation` in
 [`packages/contracts`](../../packages/contracts/src/core/operation.ts): its id, method, path, body limit,
 the Zod schemas of its input and success, and the failure codes it can answer. The server, the
 client and the OpenAPI document all read that declaration. A reply may depend on who asks:
@@ -131,7 +131,7 @@ repeated id, `/tests/0/control` for a control that reads past `bronze`.
 
 [`@conexus/client`](../../packages/client/README.md) calls an operation: it builds the address,
 sends the body and the attempt key, and parses the success with the operation's schema. Any other
-end is a thrown `HubFailure`; `outcomeUnknown` is `false` only when the [Hub](../../docs/glossary.md#hub)'s whole answer settles
+end is a thrown `HubFailure`; `outcomeUnknown` is `false` only when the [Hub](../../docs/glossary.md#the-product)'s whole answer settles
 what happened. A call has a 10 s deadline unless it names another, and the client never retries.
 The screens reach it only through
 [`lib/hub.ts`](../../apps/web/src/lib/hub.ts).
@@ -143,14 +143,14 @@ document from every declared operation, with the same `routeOf` the server uses.
 committed. `bodyLimit` is not in it.
 
 A declared operation has a route: [`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts)
-fails when one has none on its listener, the [dispatcher](../../docs/glossary.md#dispatcher)'s own for an operation of the dispatcher and
+fails when one has none on its listener, the [dispatcher](../../docs/glossary.md#apps)'s own for an operation of the dispatcher and
 the public one for every other.
 
 ## Where it lives
 
 | What | Code |
 | --- | --- |
-| Operations, schemas and failure rows, by [subject](../../docs/glossary.md#subject) | [`packages/contracts/src/`](../../packages/contracts/src/) |
+| Operations, schemas and failure rows, by [subject](../../docs/glossary.md#code) | [`packages/contracts/src/`](../../packages/contracts/src/) |
 | The client | [`packages/client/src/`](../../packages/client/src/) |
 | The route | [`operation-route.ts`](../../apps/server/src/infra/http/operation-route.ts), [`http.ts`](../../apps/server/src/infra/http/http.ts) |
 | The emitter | [`emit-openapi.ts`](../../scripts/emit-openapi.ts) |
@@ -158,7 +158,7 @@ the public one for every other.
 ## What exists today
 
 `pnpm run openapi` emits every operation.
-[`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts) also checks a real Hub's answers against the document for a success and the [platform](../../docs/glossary.md#platform)'s refusals.
+[`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts) also checks a real Hub's answers against the document for a success and the [platform](../../docs/glossary.md#the-product)'s refusals.
 
 ## How to change it
 

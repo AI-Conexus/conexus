@@ -13,9 +13,9 @@ code:
 
 # Access
 
-Better Auth holds the people, the sessions, the [companies](../../docs/glossary.md#company) (its organizations), the members, the
-invitations and the groups (its teams). The [Hub](../../docs/glossary.md#hub) configures it, adds hooks around its endpoints and decides, in its own admission, who may do each thing on its own routes; the library's endpoints
-decide from the same [role](../../docs/glossary.md#role) table ([permissions](permissions.md)).
+Better Auth holds the people, the sessions, the [companies](../../docs/glossary.md#people-and-access) (its organizations), the members, the
+invitations and the groups (its teams). The [Hub](../../docs/glossary.md#the-product) configures it, adds hooks around its endpoints and decides, in its own admission, who may do each thing on its own routes; the library's endpoints
+decide from the same [role](../../docs/glossary.md#people-and-access) table ([permissions](permissions.md)).
 
 ## How it works
 
@@ -25,7 +25,7 @@ decide from the same [role](../../docs/glossary.md#role) table ([permissions](pe
 Drizzle adapter, e-mail and password, and these plugins: `organization`, `admin`, `haveIBeenPwned`
 and the Hub's own `conexus-invitation`. Sign-up is closed. The company is the plugin's organization,
 stored as `company`. [`organization.ts`](../../apps/server/src/platform/identity/organization.ts) holds
-the options: only the Operations [Central](../../docs/glossary.md#central) creates or deletes a company, an invitation lives two days,
+the options: only the Operations [Central](../../docs/glossary.md#the-product) creates or deletes a company, an invitation lives two days,
 and a new invitation cancels the pending one of the same address.
 
 The library routes everything under `/api/auth`. The Hub closes with `disabledPaths` the paths no
@@ -36,7 +36,7 @@ screen uses; a few that no screen calls stay open or cannot be named there ([`au
 A session ends after 30 minutes idle and is renewed on use, and a hook and a second check cap it at
 8 hours from its creation. The cookie is a `__Host-` cookie and the cookie cache is off, so each
 read finds the row. The library limits attempts on sign-in, invitations and password recovery in the database; the
-password and decline routes of an [app](../../docs/glossary.md#app) invitation are limited in the Hub process's memory. The HTTP answers of sign-in and of the session read carry no token.
+password and decline routes of an [app](../../docs/glossary.md#apps) invitation are limited in the Hub process's memory. The HTTP answers of sign-in and of the session read carry no token.
 
 [`infra/http/access.ts`](../../apps/server/src/infra/http/access.ts) is the browser boundary of the
 Hub's own API: it refuses requests of another site, checks the origin of writes and, by default,
@@ -45,7 +45,7 @@ requires a session on every route.
 ### The first person and a company
 
 The `first-person` command ([`commands.ts`](../../apps/server/src/commands.ts)) creates the first
-person with the installation role `admin`, which makes them the [operator](../../docs/glossary.md#operator), and gives a one-use link
+person with the installation role `admin`, which makes them the [operator](../../docs/glossary.md#people-and-access), and gives a one-use link
 that lasts an hour to set a password. The operator registers a client in the
 [Central](../platform/central.md): a company with no member and the invitation of its first owner.
 The operator is not a member of that company.
@@ -56,7 +56,7 @@ The owner chooses the company's nickname once. It may not be a word of the Conex
 of a Hub screen included (`RESERVED_NICKNAMES` in `packages/contracts/src/identity/address.ts`, held to the
 route tree by [`reserved-words.test.tsx`](../../apps/web/src/config/reserved-words.test.tsx)).
 `getCompanyByNickname` reads a company by it, and `getProjectByName` reads a
-[Project](../../docs/glossary.md#project) by the name part of its app's label (`addressName`, `null`
+[Project](../../docs/glossary.md#apps) by the name part of its app's label (`addressName`, `null`
 with no label). Each answers what the read by id answers, not found included. The rest of the API
 takes ids.
 
@@ -71,7 +71,7 @@ The Central invites a client's owner through the plugin's adapter, as the operat
 invitation at a time, and it can renew or cancel it. The Hub writes the e-mail and its link
 (`/invitations/<id>`).
 
-An invitation to use an app of the company belongs to [Projects](../../docs/glossary.md#project) and answers at the same addresses.
+An invitation to use an app of the company belongs to [Projects](../../docs/glossary.md#apps) and answers at the same addresses.
 
 ### Removing a person, changing a role, leaving
 

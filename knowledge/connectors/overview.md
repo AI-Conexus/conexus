@@ -14,16 +14,16 @@ code:
 
 # Connectors
 
-A [connector](../../docs/glossary.md#connector) is one value of `defineConnector` in `packages/connectors/src/<id>/`: the login, the
-operations, the writes, the tables a [copy](../../docs/glossary.md#copy) reads and the written part of the [skill](../../docs/glossary.md#skill) of one
-system; its folder also holds the double. It is the one place that holds a provider's facts; the [live calls](../../docs/glossary.md#live-call) and the [lake](../../docs/glossary.md#lake) copy read the same
+A [connector](../../docs/glossary.md#connecting-systems) is one value of `defineConnector` in `packages/connectors/src/<id>/`: the login, the
+operations, the writes, the tables a [copy](../../docs/glossary.md#data) reads and the written part of the [skill](../../docs/glossary.md#agents) of one
+system; its folder also holds the double. It is the one place that holds a provider's facts; the [live calls](../../docs/glossary.md#connecting-systems) and the [lake](../../docs/glossary.md#data) copy read the same
 definition.
 
 ## How it works
 
-A [company](../../docs/glossary.md#company) links a [connection](../../docs/glossary.md#connection): it pastes the keys, or authorizes at the provider. The [Hub](../../docs/glossary.md#hub) seals the
-credential. **Testar** sends only the connector's `check`. A connection is released to a [Projeto](../../docs/glossary.md#project), and
-what a person may use of it follows the [role](../../docs/glossary.md#role) and the company's [grants](../../docs/glossary.md#grant)
+A [company](../../docs/glossary.md#people-and-access) links a [connection](../../docs/glossary.md#connecting-systems): it pastes the keys, or authorizes at the provider. The [Hub](../../docs/glossary.md#the-product) seals the
+credential. **Testar** sends only the connector's `check`. A connection is released to a [Projeto](../../docs/glossary.md#apps), and
+what a person may use of it follows the [role](../../docs/glossary.md#people-and-access) and the company's [grants](../../docs/glossary.md#people-and-access)
 ([permissions](../access/permissions.md)).
 
 At Ligar the Hub mints the connection's `slug` from its name, unique in the company and never
@@ -48,7 +48,7 @@ flowchart LR
 ```
 
 - **Live.** A call goes through one executor in the Hub ([live](live.md)).
-- **Lake.** A copy task reads the [kit](../../docs/glossary.md#kit)'s tables with a Singer adapter that names no connector
+- **Lake.** A copy task reads the [kit](../../docs/glossary.md#connecting-systems)'s tables with a Singer adapter that names no connector
   ([lakehouse](../lakehouse/overview.md)).
 
 Before a copy, the kit can ask whether it reads this source at all: a connector declares probes
@@ -120,7 +120,7 @@ reach only an `ACTIVE` connection, and work begun before cannot write another st
 
 The connectors are those `CONNECTORS` lists and the database sources those `DATABASES` lists
 ([`index.ts`](../../packages/connectors/src/index.ts)). Connections, Testar, the release to a
-Projeto, the calls of [apps](../../docs/glossary.md#app) and the copies run. The door for the [Assistant](../../docs/glossary.md#assistant) is
+Projeto, the calls of [apps](../../docs/glossary.md#apps) and the copies run. The door for the [Assistant](../../docs/glossary.md#agents) is
 built, but nothing on `main` calls it ([live](live.md)).
 
 ## How to change it

@@ -28,20 +28,20 @@ This page is for a new teammate, and for the agents that work beside the team. A
 
 Each word opens its entry in the glossary.
 
-- [Hub](glossary.md#hub)
-- [Builder](glossary.md#builder)
-- [Company](glossary.md#company)
-- [Role](glossary.md#role)
-- [Project](glossary.md#project)
-- [App](glossary.md#app)
-- [Version](glossary.md#version)
-- [Preview](glossary.md#preview)
-- [Connector](glossary.md#connector)
-- [Live call](glossary.md#live-call)
-- [Lake](glossary.md#lake)
-- [Copy](glossary.md#copy)
-- [Subject](glossary.md#subject)
-- [Solution](glossary.md#solution)
+- [Hub](glossary.md#the-product)
+- [Builder](glossary.md#agents)
+- [Company](glossary.md#people-and-access)
+- [Role](glossary.md#people-and-access)
+- [Project](glossary.md#apps)
+- [App](glossary.md#apps)
+- [Version](glossary.md#apps)
+- [Preview](glossary.md#apps)
+- [Connector](glossary.md#connecting-systems)
+- [Live call](glossary.md#connecting-systems)
+- [Lake](glossary.md#data)
+- [Copy](glossary.md#data)
+- [Subject](glossary.md#code)
+- [Solution](glossary.md#the-product)
 
 ## The five tabs
 

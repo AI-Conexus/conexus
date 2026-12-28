@@ -16,8 +16,8 @@ code:
 
 # Platform
 
-The platform is what the [subjects](../../docs/glossary.md#subject) share: how a request reaches the server and is answered, how the
-screens are built, and what Conexus uses to look after its clients and its own [Hub](../../docs/glossary.md#hub).
+The platform is what the [subjects](../../docs/glossary.md#code) share: how a request reaches the server and is answered, how the
+screens are built, and what Conexus uses to look after its clients and its own [Hub](../../docs/glossary.md#the-product).
 
 ## How it works
 
@@ -28,11 +28,11 @@ imports `infra/`, never the other way. Each subject offers an `index.ts` ([code 
 `ontology`, which holds only tables so far, and [`main.ts`](../../apps/server/src/main.ts) hands each
 one the ports it needs. Shared code with no subject lives in
 [`apps/server/src/infra/`](../../apps/server/src/infra/): the HTTP server and its failures,
-the database [scopes](../../docs/glossary.md#scope), the settings and the clients of outside services.
+the database [scopes](../../docs/glossary.md#code), the settings and the clients of outside services.
 
 One page each:
 
-- [The Hub's API](hub-api.md): [operations](../../docs/glossary.md#operation), failures, the client and the route.
+- [The Hub's API](hub-api.md): [operations](../../docs/glossary.md#code), failures, the client and the route.
 - [The screens](screens.md): routes, the pieces in `components/` and the data layer.
 - [The Central](central.md): clients, the bell, the administration record and the Hub's status.
 
@@ -53,7 +53,7 @@ and the clock start outside any request's trace.
 
 ## What exists today
 
-The server opens two listeners: the Hub's, and one for the [apps](../../docs/glossary.md#app)' [dispatcher](../../docs/glossary.md#dispatcher) only
+The server opens two listeners: the Hub's, and one for the [apps](../../docs/glossary.md#apps)' [dispatcher](../../docs/glossary.md#apps) only
 ([architecture page](../start/index.md)).
 
 ## How to change it

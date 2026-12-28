@@ -17,9 +17,9 @@ code:
 
 ## How it works
 
-A [connector](../../docs/glossary.md#connector) says what to read from a system, and it declares its
+A [connector](../../docs/glossary.md#connecting-systems) says what to read from a system, and it declares its
 `https` origins. Two things reach them. A live call leaves the Hub's server
-(`sendRead` in `apps/server/src/modules/connectors/send.ts`, over `fetch`). A [copy](../../docs/glossary.md#copy)
+(`sendRead` in `apps/server/src/modules/connectors/send.ts`, over `fetch`). A [copy](../../docs/glossary.md#data)
 runs as one Fargate task per round ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md))
 and reaches the system from AWS over the internet.
 
