@@ -3,6 +3,7 @@ import type { ReadTx } from '../../../infra/database/database.ts'
 import type { AccountRow, Context, Viewer } from './accounts.ts'
 import { accountsOf, partOf } from './accounts.ts'
 import { keyProviderOf } from './providers.ts'
+import type { Asker, QueueDeps } from './queue.ts'
 import { servesModel } from './served.ts'
 import { effortsOf } from './thinking.ts'
 
@@ -35,4 +36,15 @@ export function choicesOf(
 export async function choicesIn(tx: ReadTx, viewer: Viewer, owner: Owner): Promise<Provider[]> {
   const { rows, context } = await accountsOf(tx, viewer.companyId)
   return choicesOf(rows, context, owner, viewer.person.id)
+}
+
+/** What a picker offers from the company's own accounts, read as `asker`. */
+export function companyChoices(
+  deps: Pick<QueueDeps, 'identity'>,
+  asker: Asker,
+): Promise<Provider[]> {
+  return deps.identity.readAs(asker, 'useConversations', async (tx) => {
+    const { rows, context } = await accountsOf(tx, asker.companyId)
+    return choicesOf(rows, context, 'company', asker.personId)
+  })
 }

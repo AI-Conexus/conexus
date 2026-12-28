@@ -3,6 +3,7 @@ import { defineOperation } from '../core/operation.ts'
 import {
   LabComparison,
   LabComparisonId,
+  LabCurrent,
   LabDatasetId,
   LabDecisionKind,
   LabDraft,
@@ -64,6 +65,16 @@ export const startLabComparison = defineOperation({
   },
   success: { status: 202, body: z.object({ comparisonId: LabComparisonId }) },
   failures: [...REFUSALS, 'LAB_ALREADY_RUNNING', 'LAB_MAXIMUM_TOO_LOW', 'IDEMPOTENCY_CONFLICT'],
+})
+
+export const getLabCurrent = defineOperation({
+  id: 'getLabCurrent',
+  summary: 'The current version of the agent the Lab measures, and the models a draft may take.',
+  method: 'GET',
+  path: '/api/lab/current',
+  bodyLimit: 1024,
+  success: { status: 200, body: LabCurrent },
+  failures: ['SESSION_REQUIRED', 'NOT_FOUND', 'LAB_NOT_CONFIGURED', 'DATABASE_UNAVAILABLE'],
 })
 
 export const decideLabComparison = defineOperation({
