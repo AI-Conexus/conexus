@@ -156,7 +156,9 @@ The brand piece retains Encaixe, the mark's pieces separating and fitting while 
   two springs (the press and the change of a switch or checkbox), and no animated width or height,
   with these exceptions in the frame: the sidebar's width moves in `--duration-move`; the current
   place's marker slides by `top` and `bottom` on the two springs; the drawer's groups enter 30ms
-  apart, 90ms at most. Nothing else stretches.
+  apart, 90ms at most. Nothing else in the frame stretches. The other exceptions are the two
+  DESIGN.md names: the entry screens and the Central's Lab, whose pieces move by its `lab-*` table.
+  The `motion` library is for those Lab pieces only, and only the Lab's routes load it.
   Under `prefers-reduced-motion` nothing animates, not even a fade, copied library pieces
   included, and the final state stays comprehensible. Failure: the drawer still animates
   under reduced-motion preference. Finding a `motion-reduce` class cannot prove transitive library
