@@ -47,6 +47,21 @@ test('faixa: a falha fica em "Precisa de você" e abre no detalhe, o resto de ho
   expect(detail().getByRole('button', { name: 'Copiar de novo' })).toBeTruthy()
 })
 
+test('"Voltar" devolve o foco à linha que foi aberta', async () => {
+  const history = open(dayOfRuns([ran(), ran(FELL), treated()]))
+  const main = await page()
+
+  const rows = within(main.getByRole('table', { name: 'O resto de hoje' })).getAllByRole('link')
+  const row = rows[1]
+  assert(row, 'the list has no second row')
+  fireEvent.click(row)
+  // The address changes before the list draws again.
+  await waitFor(() => expect(row.getAttribute('aria-current')).toBe('page'))
+  fireEvent.click(detail().getByRole('link', { name: 'Voltar' }))
+
+  await waitFor(() => expect(document.activeElement).toBe(row))
+})
+
 test('sem falha, abre na mais nova', async () => {
   open(dayOfRuns([treated(), ran()]))
   const main = await page()

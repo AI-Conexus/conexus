@@ -61,3 +61,12 @@ test.each([
   expect(await page.findByText(said)).toBeTruthy()
   expect(page.queryByText(/TREAT_SWAP_FAILED/)).toBeNull()
 })
+
+test('a troca com aviso se lê como aviso, não como falha', async () => {
+  const lastRun = { ...built(), tests: [endOf('FAIL', 3)] }
+  openTreatment(server, { path: NOTAS, view: { list: listOf({ tables: [notas({ lastRun })] }) } })
+
+  const said = await (await main()).findByText('Trocou, com 1 aviso')
+  expect(said.closest('.text-danger-text')).toBeNull()
+  expect(said.closest('.text-warning-text')).not.toBeNull()
+})

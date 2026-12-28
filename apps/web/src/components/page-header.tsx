@@ -27,8 +27,16 @@ export type PageHeaderProps = {
   fullTitle?: string
   /** Where the header sits in its page; never its type or colour. */
   className?: string
-  /** The actions stay at the right of the words, which wrap beside them, however long they run. */
-  beside?: true
+  /**
+   * The actions stay at the right of the words, which wrap beside them, however long they run;
+   * `wide` only from 1280px, under which the words would be left too narrow.
+   */
+  beside?: true | 'wide'
+  /**
+   * What runs under the words and the actions, as wide as both. With it the actions add no height
+   * to the title's line.
+   */
+  foot?: ReactNode
 }
 
 function headingOf(level: NonNullable<PageHeaderProps['level']>) {
@@ -64,6 +72,7 @@ export function PageHeader(props: PageHeaderProps) {
     className,
     mark,
     lead,
+    foot,
   } = props
   const align = props.align ?? (description ? 'start' : 'center')
   const { Heading, size } = headingOf(level)
@@ -104,19 +113,28 @@ export function PageHeader(props: PageHeaderProps) {
         <div
           className={cn(
             'flex flex-col gap-md sm:flex-row sm:flex-wrap sm:justify-between',
+            // With a foot, a phone reads words, foot and then actions, as the approved page does.
+            foot !== undefined && 'max-sm:contents',
             align === 'start' ? 'sm:items-start' : 'sm:items-center',
           )}
         >
           <div
             data-slot="page-header-words"
-            className={cn('flex min-w-0 flex-col gap-xs', props.beside && 'sm:flex-1 sm:basis-0')}
+            className={cn(
+              'flex min-w-0 flex-col gap-xs',
+              props.beside === true && 'sm:flex-1 sm:basis-0',
+              props.beside === 'wide' && 'xl:flex-1 xl:basis-0',
+            )}
           >
             {words}
           </div>
           {/* An action that decides for itself may draw nothing: the row then takes no room. */}
           <div
             data-slot="page-header-actions"
-            className="flex flex-wrap items-center gap-md empty:hidden"
+            className={cn(
+              'flex flex-wrap items-center gap-md empty:hidden',
+              foot !== undefined && 'max-sm:order-1 max-sm:mt-sm sm:-my-0.5',
+            )}
           >
             {actions}
           </div>
@@ -124,6 +142,7 @@ export function PageHeader(props: PageHeaderProps) {
       ) : (
         words
       )}
+      {foot}
     </div>
   )
 }

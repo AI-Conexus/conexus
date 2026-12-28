@@ -13,6 +13,7 @@ import { FolderInputIcon, MoreHorizontalIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CutText } from '../../../components/cut-text.tsx'
 import { FolderPicker, folderChoices } from '../../../components/folder-picker.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
@@ -251,7 +252,7 @@ export function WhoMoves() {
   const { t } = useTranslation('treatment')
   const may = useMay()
   if (may.manageDataGrants) return null
-  return <p className="text-text-2">{t('move.whoCan')}</p>
+  return <CutText text={t('move.whoCan')} />
 }
 
 /**
