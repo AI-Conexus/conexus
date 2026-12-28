@@ -100,7 +100,7 @@ test('the operator reads the set list, one set, its questions, a search and one 
   const found = await read(
     hub,
     operator,
-    `/datasets/${set.id}/items?search=${encodeURIComponent('Firm 0014')}&perPage=50`,
+    `/datasets/${set.id}/items?search=${encodeURIComponent('depósito')}&perPage=50`,
   )
   assert.equal(found.items.length, 3)
 

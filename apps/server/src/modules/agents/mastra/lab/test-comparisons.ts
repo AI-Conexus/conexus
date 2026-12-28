@@ -33,7 +33,7 @@ function rightReply(gold: Gold): string {
   if (gold.kind === 'list') return gold.items.join('\n')
   if (gold.kind === 'analysis') {
     const written = gold.numbers.map(({ anyOf }) =>
-      anyOf[0]?.value.toLocaleString('pt-BR', { maximumFractionDigits: 4 }),
+      anyOf[0]?.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 }),
     )
     return `Os números: ${written.join('; ')}.`
   }
