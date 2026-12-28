@@ -46,7 +46,9 @@ test('Execuções: a rodada com erro de código do Hub ou da AWS diz só a frase
   })
   const main = await tab({ runs: { [TABLE.id]: [lost] } }, 'Execuções')
   const alert = await main.findByRole('alert')
-  expect(alert.textContent).toBe('A cópia parou antes de terminar. A próxima execução tenta de novo.')
+  expect(alert.textContent).toBe(
+    'A cópia parou antes de terminar. A próxima execução tenta de novo.',
+  )
   expect(main.queryByText(/Essential container/)).toBeNull()
   expect(main.queryByText(/respondeu/)).toBeNull()
 })

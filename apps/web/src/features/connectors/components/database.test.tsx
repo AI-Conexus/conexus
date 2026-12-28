@@ -186,6 +186,8 @@ test('num banco a seção diz que cada rodada lê todas, e uma que falhou no tes
   })
   server.use(...connectionsHub(view).handlers)
   mount(pageOf(failed))
-  expect(await screen.findByText(/Cada execução lê inteiras todas as tabelas marcadas/)).toBeTruthy()
+  expect(
+    await screen.findByText(/Cada execução lê inteiras todas as tabelas marcadas/),
+  ).toBeTruthy()
   expect(screen.queryByText(/ainda não testada/)).toBeNull()
 })
