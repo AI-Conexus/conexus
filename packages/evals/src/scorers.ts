@@ -12,10 +12,10 @@ import { providerErrorCode, REPEATS_AFTER_PROVIDER_ERROR } from './targets.ts'
 const GroundTruth = z.object({ gold: Gold, traps: z.array(TrapSchema).optional() })
 type GroundTruth = z.infer<typeof GroundTruth>
 
-type CodeGold = Exclude<Gold, { kind: 'refusal' | 'clarify' }>
+type CodeGold = Exclude<Gold, { kind: 'refusal' | 'clarify' | 'analysis' }>
 
 function isCodeGold(gold: Gold): gold is CodeGold {
-  return gold.kind !== 'refusal' && gold.kind !== 'clarify'
+  return gold.kind !== 'refusal' && gold.kind !== 'clarify' && gold.kind !== 'analysis'
 }
 
 /** The question a judge answers for a gold, or null when code reads the answer. */
