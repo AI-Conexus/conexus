@@ -4,28 +4,13 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon, CircleAlertIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
-import { useGrow, useRise } from '../../../brand/motion.ts'
+import { useRise } from '../../../brand/motion.ts'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { comparisonQuery } from '../api/queries.ts'
 import { sentenceOfComparison, supportLineOfComparison } from '../utils/sentence.ts'
+import { Cockpit } from './cockpit.tsx'
 import { Verdict } from './verdict.tsx'
 import { WrongAnswers } from './wrong-answers.tsx'
-
-/** How many of the answers came, of all the comparison asks. */
-function Progress({ answered, total }: { answered: number; total: number }) {
-  const grow = useGrow(answered / total)
-  return (
-    <div
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={total}
-      aria-valuenow={answered}
-      className="h-2.5 overflow-hidden rounded-pill bg-surface-4"
-    >
-      <motion.div {...grow} className="h-full origin-left bg-text" />
-    </div>
-  )
-}
 
 /** One comparison: running, or how it ended. */
 export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId }) {
@@ -33,6 +18,18 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
   const { data: comparison } = useSuspenseQuery(comparisonQuery(comparisonId))
   const running = comparison.state === 'running'
   const rise = useRise()
+  const head = (
+    <div className="flex items-start gap-md">
+      {!running && (
+        <span className="grid size-11 flex-none place-items-center rounded-object bg-surface-4">
+          <CircleAlertIcon aria-hidden="true" className="size-5 text-text-2" />
+        </span>
+      )}
+      <p role="status" className="min-w-0 text-title">
+        {sentenceOfComparison(comparison)}
+      </p>
+    </div>
+  )
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-lg">
       <PageHeader
@@ -54,31 +51,17 @@ export function ComparisonPage({ comparisonId }: { comparisonId: LabComparisonId
         </>
       ) : (
         <motion.div {...rise}>
-          <div className="flex flex-col gap-md rounded-card bg-raised p-lg shadow-1">
-            <div className="flex items-start gap-md">
-              {!running && (
-                <span className="grid size-11 flex-none place-items-center rounded-object bg-surface-4">
-                  <CircleAlertIcon aria-hidden="true" className="size-5 text-text-2" />
-                </span>
+          {comparison.state === 'running' || comparison.state === 'stopped' ? (
+            <Cockpit comparison={comparison} head={head} />
+          ) : (
+            <div className="flex flex-col gap-md rounded-card bg-raised p-lg shadow-1">
+              {head}
+              {comparison.state === 'invalid' && <p className="text-text-2">{t('invalidWhy')}</p>}
+              {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
+                <p className="text-text-2">{supportLineOfComparison(comparisonId)}</p>
               )}
-              <p role="status" className="min-w-0 text-title">
-                {sentenceOfComparison(comparison)}
-              </p>
             </div>
-            {comparison.state === 'invalid' && <p className="text-text-2">{t('invalidWhy')}</p>}
-            {(comparison.state === 'running' || comparison.state === 'stopped') && (
-              <>
-                <p className="text-label">
-                  {t('answers', { answered: comparison.answered, total: comparison.total })}
-                </p>
-                <Progress answered={comparison.answered} total={comparison.total} />
-              </>
-            )}
-            {comparison.state === 'failed' && comparison.code === 'RUN_FAILED' && (
-              <p className="text-text-2">{supportLineOfComparison(comparisonId)}</p>
-            )}
-            {running && <p className="text-text-2">{t('mayLeave')}</p>}
-          </div>
+          )}
         </motion.div>
       )}
     </section>

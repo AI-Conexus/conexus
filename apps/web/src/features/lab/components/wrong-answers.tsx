@@ -5,14 +5,14 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSlide, useUnfold } from '../../../brand/motion.ts'
+import { AnswerMark } from '../../../components/answer-mark.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { cn } from '../../../lib/cn.ts'
 import { sentenceOf, supportLineOf } from '../../../lib/hub.ts'
-import type { Question } from '../api/queries.ts'
+import type { Answered } from '../api/queries.ts'
 import { questionsQuery } from '../api/queries.ts'
 import { goldText } from '../utils/gold.ts'
-import { Mark } from './mark.tsx'
 
 type Finished = Extract<LabComparison, { state: 'finished' }>
 
@@ -29,7 +29,7 @@ function Side({ name, said, right, expected, from }: SideProps) {
       )}
     >
       <span className="flex items-center gap-xs text-fact text-text-2">
-        <Mark right={right} />
+        <AnswerMark right={right} label={t(right ? 'right' : 'wrong')} />
         {name}
       </span>
       <p className="break-words text-label">{said || t('noAnswer')}</p>
@@ -48,7 +48,7 @@ type SideProps = {
   from: number
 }
 
-type Row = Question & { currentRight: boolean; draftRight: boolean }
+type Row = Answered & { currentRight: boolean; draftRight: boolean }
 
 function WrongRow({ row, open, onToggle }: { row: Row; open: boolean; onToggle: () => void }) {
   const { t } = useTranslation('lab')
@@ -63,8 +63,8 @@ function WrongRow({ row, open, onToggle }: { row: Row; open: boolean; onToggle: 
         onClick={onToggle}
         className="flex min-h-row-table w-full items-center gap-sm rounded-control px-sm text-left hover:bg-surface-3"
       >
-        <Mark right={row.currentRight} />
-        <Mark right={row.draftRight} />
+        <AnswerMark right={row.currentRight} label={t(row.currentRight ? 'right' : 'wrong')} />
+        <AnswerMark right={row.draftRight} label={t(row.draftRight ? 'right' : 'wrong')} />
         {t('question', { number: row.number, asked: row.asked })}
         {moved !== undefined && (
           <span
@@ -111,7 +111,7 @@ function WrongRow({ row, open, onToggle }: { row: Row; open: boolean; onToggle: 
 }
 
 /** The questions either version got wrong; the first that changed starts open. */
-function rowsOf(comparison: Finished, questions: readonly Question[]): Row[] {
+function rowsOf(comparison: Finished, questions: readonly Answered[]): Row[] {
   const current = new Set<string>(comparison.baseline.wrong.map((one) => one.itemId))
   const draft = new Set<string>(comparison.candidate.wrong.map((one) => one.itemId))
   return questions

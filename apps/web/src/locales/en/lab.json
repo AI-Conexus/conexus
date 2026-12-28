@@ -52,5 +52,14 @@
   "gold.refuse": "Refuse",
   "setTitle": "Lab questions",
   "gold.analysis": "Analysis: check against its list",
-  "question": "{{number}}. {{asked}}"
+  "question": "{{number}}. {{asked}}",
+  "cockpit.maximum": "maximum {{maximum}}",
+  "cockpit.noPrice": "no price yet",
+  "cockpit.cost": "Cost: {{spent}}, {{maximum}}",
+  "cockpit.questions": "Questions",
+  "cockpit.cell.waiting": "Question {{number}}: waiting",
+  "cockpit.cell.running": "Question {{number}}: in progress",
+  "cockpit.cell.right": "Question {{number}}: right",
+  "cockpit.cell.wrong": "Question {{number}}: wrong",
+  "cockpit.right": "{{right}} right of {{done}} in the new one"
 }

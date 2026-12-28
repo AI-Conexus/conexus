@@ -52,5 +52,14 @@
   "gold.refuse": "Recusar",
   "setTitle": "Perguntas do Lab",
   "gold.analysis": "Análise: conferir pela lista",
-  "question": "{{number}}. {{asked}}"
+  "question": "{{number}}. {{asked}}",
+  "cockpit.maximum": "máximo {{maximum}}",
+  "cockpit.noPrice": "sem preço",
+  "cockpit.cost": "Custo: {{spent}}, {{maximum}}",
+  "cockpit.questions": "Perguntas",
+  "cockpit.cell.waiting": "Pergunta {{number}}: esperando",
+  "cockpit.cell.running": "Pergunta {{number}}: em andamento",
+  "cockpit.cell.right": "Pergunta {{number}}: certa",
+  "cockpit.cell.wrong": "Pergunta {{number}}: errada",
+  "cockpit.right": "{{right}} certas de {{done}} na nova"
 }

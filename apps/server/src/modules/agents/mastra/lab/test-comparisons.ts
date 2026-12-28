@@ -77,6 +77,8 @@ export type Behaviour = {
   down?: (version: 'current' | 'draft', index: number) => boolean
   inputTokens?: number
   hold?: Promise<void>
+  /** The agent call, counted from 1, that `hold` starts at; every call without it. */
+  holdFrom?: number
 }
 
 /** Stand-ins for the company's accounts: no call leaves the machine. */
@@ -98,6 +100,9 @@ export function standInModels(behaviour: Behaviour) {
     }
     return behaviour.wrong?.(version, index) ? 'Resposta: -7' : rightReply(item.groundTruth.gold)
   }
+  async function held(): Promise<void> {
+    if (calls.agent >= (behaviour.holdFrom ?? 0)) await behaviour.hold
+  }
   function modelOf(modelId: string, reply: (prompt: readonly { content: unknown }[]) => string) {
     const usage = {
       inputTokens: behaviour.inputTokens ?? 100,
@@ -108,17 +113,18 @@ export function standInModels(behaviour: Behaviour) {
       provider: 'anthropic',
       modelId,
       doGenerate: async ({ prompt }) => {
-        await behaviour.hold
+        const text = reply(prompt)
+        await held()
         return {
           finishReason: 'stop' as const,
           usage,
           warnings: [],
-          content: [{ type: 'text' as const, text: reply(prompt) }],
+          content: [{ type: 'text' as const, text }],
         }
       },
       doStream: async ({ prompt }) => {
-        await behaviour.hold
         const delta = reply(prompt)
+        await held()
         return {
           stream: simulateReadableStream({
             chunks: [

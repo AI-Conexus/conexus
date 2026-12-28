@@ -490,6 +490,20 @@ and 7.6, the sidebar's text on the frame 6.3 and 8.9, ink on the lit ipê 9.1 at
 notice 15.7. A state colour reaches 3 to 1 on the sheet and on what floats, the measure of a dot and
 an icon.
 
+**The kind of a step.** In a trace or a run, three kinds of step have a colour of their own (founder,
+2026-12-28). The set is closed, and it serves no other use; every other kind, the agent's included, is
+`text-2`. A colour says the kind, never the state, which stays `success` and `danger`, and the icon
+and name say the kind too.
+
+| Token | Kind | Light | Dark | Contrast on the sheet, on what floats, and on its own 16% chip over what floats, light | Dark |
+| --- | --- | --- | --- | --- | --- |
+| `step-model` | a call to the model | `#7a49d6` | `#c4a5ff` | 5.5, 5.6, 4.5 | 8.5, 7.1, 5.2 |
+| `step-tool` | a call to a tool | `#b25000` | `#ffa657` | 5.1, 5.2, 4.2 | 9.1, 7.6, 5.5 |
+| `step-score` | the judge giving the grade | `#0b62c4` | `#79c0ff` | 5.8, 5.9, 4.7 | 9.0, 7.6, 5.4 |
+
+All three reach 3 to 1, the measure of an icon and a bar, everywhere the pieces draw them. The code
+adds the three tokens to the front matter and to `brand/colors.css` together.
+
 ## Typography
 
 One grotesque for everything: one x-height and one rhythm from greeting to row label. Hanken Grotesk
@@ -589,100 +603,84 @@ edge. Overlays (sheet, dialog, drawer backdrop) dim with the desk at 80%, not bl
 The lit ipê carries its own gloss: a light line inside its top, a darker one inside its foot and a
 warm 1px ring, and under the mouse it brightens and casts a short warm glow.
 
-**Motion.** This section is the one owner of how the Hub moves (V26). The Hub is a work surface,
-and motion is there to make it clearer, not to decorate it. It does three things and no other:
+**Motion.** This section is the one owner of how the Hub moves (V26). Motion makes the work clearer:
+it confirms a touch, shows where a piece came from, shows work running and lets a result arrive. A
+piece moves by a name or a rule below, or it is there at once.
 
-1. **Confirms** that a person reached and worked a piece: the colour that changes under the mouse,
-   the button that gives, the switch that turns, the box that ticks.
-2. **Explains where** what entered the screen came from: the menu that opens from its button, the
-   drawer that rises from the foot, the panel that comes in from the side, the sheet that fades on
-   a change of area.
-3. **Shows that work is running** on the server: the Encaixe mark, the composer's ring, the shimmer
-   of the working line.
+Limits for every screen:
 
-Two movements have an author: the mark's pieces parting and fitting back while the agent works, and
-the cable of a connection (`LinkStage`), whose plug seats when the system answers, with a light
-running along it while the Hub tests it. There is no third. What repeats a lot moves little: the mouse changes only
-colour and shadow, and nothing in navigation takes more than 200ms. The two springs, which are
-longer, stay on what a person presses or switches.
+- Under `prefers-reduced-motion` nothing animates, not even a fade: every piece is in its final state
+  at once, and what confirms an action stays visible.
+- Focus never moves. An error, a validation and a notice written in the page appear at once.
+- No width, margin or layout position animates, but the frame's sidebar and place marker; height
+  only in `unfold`.
+- A loop runs only while real work runs.
+- `motion` is the one animation library, and only a screen that uses it loads it.
 
-`brand/motion.css` writes each name below once, and a piece takes the name instead of a number of
-its own. Two still write a number: the message scroller's button and the memory status in the room.
+**Times and curves**, written once in `brand/motion.css`; a piece takes the name, not a number.
 
 | Name | Value | For |
 | --- | --- | --- |
-| `duration-row` | 75ms | the colour of a sidebar, menu or palette row; a menu's or tooltip's exit |
-| `duration-control` | 160ms | the colour and shadow of a button, tab, table row, field or card; a transition that names no time |
-| `duration-press` | 420ms | the press: a button gives to 96% and comes back |
-| `duration-state` | 560ms | a switch or a checkbox changing state |
+| `duration-row` | 75ms | a sidebar, menu or palette row's colour; a menu's or tooltip's exit |
+| `duration-control` | 160ms | the colour and shadow of a control, row or card; the default |
+| `duration-press` | 420ms | the press: to 96% and back |
+| `duration-state` | 560ms | a switch or checkbox |
 | `duration-menu` | 120ms | a menu, popover, select, combobox or tooltip entering |
-| `duration-window` | 150ms | a dialog and its veil; the exit of a drawer, side panel or toast |
-| `duration-move` | 200ms | a drawer, side panel or toast entering |
+| `duration-window` | 150ms | a dialog and veil; a drawer, side panel or toast leaving |
+| `duration-move` | 200ms | a drawer, side panel or toast entering, a tab's thumb, the sidebar's width |
 | `duration-page` | 160ms | a change of screen |
-| `ease-enter` | `cubic-bezier(0.22, 1, 0.36, 1)` | what enters |
-| `ease-exit` | `ease-in` | what leaves |
-| `ease-fit` | `cubic-bezier(0.65, 0, 0.35, 1)` | what moves without entering or leaving: the mark |
-| `ease-spring-press` | `linear()` spring | the press |
-| `ease-spring-state` | `linear()` spring, calmer | the change of state |
 
-The same file names the two movements that pieces share: `button-motion` (the press and the mouse
-on a button) and `popup-motion` (a popup entering and leaving). The two springs are CSS `linear()`
-curves, and there is no animation library.
+`ease-enter` (`cubic-bezier(0.22, 1, 0.36, 1)`) is for what enters, `ease-exit` (`ease-in`) for what
+leaves, `ease-fit` (`cubic-bezier(0.65, 0, 0.35, 1)`) for the mark, and the `linear()` springs
+`ease-spring-press` and `ease-spring-state` for the press and a change of state.
 
-What moves, and how:
+**Movements any screen may use**, written once in `brand/motion.ts`:
 
-- **The mouse** changes colour and shadow only. **A press** gives to 96% and comes back. **A switch
-  or a checkbox** moves its colour and its thumb. **Focus** never moves: the ring shows at once.
-- **Menu, popover, select, combobox** enter by opacity and scale from 96% to 100%, from their
-  trigger, and leave faster. A select that opens over its trigger, as it does under a mouse or the
-  keyboard, is there at once. **Tooltip** the same entry, and passing from one tooltip to the next
-  opens the second with no transition.
-- **Dialog**: opacity only, of the window and its veil. **Drawer and side panel**: a short slide
-  in on `ease-enter` and out on `ease-exit`; no transition while a finger drags.
-- **Tabs**: the thumb slides in `duration-move` on `ease-enter`.
-- **The cable**: the plug moves in `duration-state` on `ease-spring-state`; while testing, the light
-  runs every 1.2s (`ease-fit`) and the mark's pieces part and fit.
-- **A change of screen**, every change of the address's path, from the sidebar or after an action,
-  fades only the sheet; the sidebar does not blink. With a drawer or a window open the screen changes
-  at once, and they leave in their own time. A page's load, a change of the address's search alone
-  (the sidebar's search and tab) and a change that arrives during a fade apply at once too.
-- **Toast**, only for what went well: it enters by a short rise and opacity, leaves by opacity and
-  goes away by itself; its height never animates, so the ones under it take its place at once.
-- **AI pieces** (tool line, trail, task panel) **and tables** move only under the
-  mouse; their folding panels and new messages are at once, as below. **Skeleton** keeps its pulse.
-- **The frame**: the sidebar's width moves in `duration-move` on `ease-enter`; the current place's
-  marker slides by its top and bottom on the two springs; the phone drawer's groups enter 30ms apart,
-  90ms at most. Nothing else in the frame stretches.
-- **At once**: a place's own column, whose collapse button changes its
-  icon at once too; a folding panel (tool line, reasoning, group); a new message and arriving text
-  (only the scroll to the end is smooth); a row entering or leaving a list; a page turning ready on
-  the first-entry panel, whose word and dot change when the server saves, with nothing lighting up
-  in sequence. A button's "doing" and "done" stay at once until their pieces are born, and then move
-  by `transform` and opacity only.
-- **Never**: errors and validation, a notice written in the page included (what a person has to
-  read waits for no entrance, and an error never goes away by itself); focus; width, height, margin
-  or layout position; a page's load, where nothing enters in sequence; and a loop that is not work
-  in progress. Beyond colour and shadow, only opacity, scale and a `transform` translation move.
-- **Ambient**, only while the server says work runs: a busy composer's ring turns in 2.8s, working
-  text shimmers in 1.8s, the mark's pieces part and fit back in 1.2s (`ease-fit`), a cable being
-  tested carries its light every 1.2s; the mark arrives in 0.9s (`ease-enter`).
+| Name | What moves | Time and curve |
+| --- | --- | --- |
+| `rise` | a section or card entering: opacity, 10px up | 280ms, `ease-enter` |
+| `stagger` | rows or pieces entering one after another | 50ms apart |
+| `spring` | a piece sliding to its place: a selection mark, a detail, a tooltip | spring 420/36 |
+| `turn` | a verdict entering from 96%, its icon turning into place | spring 300/14 |
+| `pop` | a mark appearing from nothing | spring 600/18 |
+| `grow` | a bar filling once, by scale | spring 120/22 |
+| `count` | a number counting up | 700ms, `ease-enter` |
+| `unfold` | a row or branch opening by height and opacity, its chevron turning | 260ms, `ease-enter` |
+| `run` | while work runs: the item in progress pulses to 108% and a light crosses it, a ring leaves its dot, an arc advances, the shown item changes 14px up | 800ms; ring 1.4s; change 180ms |
+| `replay` | a record of past work: its bars grow behind a playhead, once, or again on a button | 3 to 4s, linear |
+| `lift` | under the mouse a tile rises 3px or a chevron moves 2px | spring 420/36 |
+
+Under reduced motion `run` keeps a 2px ring on the item in progress.
+
+**What the shared pieces do.**
+
+- The mouse changes colour and shadow (`lift` apart); a press gives (`button-motion`); a switch moves
+  its colour and thumb.
+- A menu, popover, select, combobox or tooltip enters from its trigger by opacity and scale from 96%
+  and leaves faster (`popup-motion`); a select opening over its trigger, and the next tooltip, are at
+  once.
+- A dialog fades. A drawer or side panel slides, and not while a finger drags. A toast, only for good
+  news, rises in and fades out by itself; its height never animates.
+- A change of path fades the sheet, not the sidebar; with a drawer or window open, on load, or on a
+  change of search alone it is at once. Nothing in navigation takes more than 200ms.
+- The place marker slides on the two springs; the phone drawer's groups enter 30ms apart, 90ms at
+  most; a place's own column collapses at once.
+- A new message and arriving text are at once; only the scroll to the end is smooth. A skeleton
+  pulses.
+- Running work: the mark's pieces part and fit every 1.2s (`ease-fit`), the composer's ring turns in
+  2.8s, working text shimmers in 1.8s, and a cable under test (`LinkStage`) carries a light every
+  1.2s after its plug seats. The mark arrives in 0.9s.
 
 **Entry screens.** The pages outside the frame (sign-in, password, invitation, connection link, an app
-refused, no company) are the one exception to the rules above, and to the 2% of ipê (founder,
-2026-12-25). They carry one piece of art, the mark's two blocks with the ipê light between them, seen
-from three distances: the whole mark on sign-in, its pieces apart on an invitation, a slit of its
-light on the others (`components/layouts/entry/`). The art starts after the form, comes to rest by
-itself and never loops except while work runs. It shows the screen's state, which the words say too,
-and it answers the pointer, touch and typing: after its first frame a key waits at most about one
-frame, for while it moves it is drawn smaller, and it sharpens at rest. Their buttons and fields rise under the pointer and on focus,
-and the focus halo shows at once. The title is `heading`, the wordmark 26px (24px below 1200px), and
-the buttons are as wide as the column. Under reduced motion, and on the sign-in of a session that
-ended, the art is drawn once and nothing moves. With no video card a ready picture stands in for it,
-and with no picture the form stands alone.
-
-Under `prefers-reduced-motion` nothing animates, not even a fade: every duration is zero and every
-loop stops, with the final state readable. What confirms an action stays visible without motion:
-the switch changes colour, the window appears.
+refused, no company) are the one exception to the rules above and to the 2% of ipê (founder,
+2026-12-25). Each carries one piece of art, the mark's two blocks and the ipê light between them: the
+whole mark on sign-in, its pieces apart on an invitation, a slit of light on the others
+(`components/layouts/entry/`). The art starts after the form, rests by itself, loops only while work
+runs, shows the screen's state, which the words say too, and answers the pointer, touch and typing;
+while it moves it is drawn smaller, so a key waits at most about a frame. Buttons and fields rise
+under the pointer and on focus, and the focus halo shows at once. The title is `heading`, the wordmark
+26px (24px below 1200px), the buttons as wide as the column. Under reduced motion, on a session that
+ended and with no video card the art is still; with no picture the form stands alone.
 
 ## Shapes
 
@@ -842,6 +840,20 @@ which shadcn file it was copied from; the front matter holds their values. Their
   `text-2`: a step done has a check in its 20px pill, the current one a ring in `accent`, the name in
   `text` at 500 and `aria-current="step"`, the later ones their number. It is a list to read, never a
   control; `vertical` stacks the steps in a window's side column, and a done step is lit. Below `sm` the row gives way to one line, "Passo n de N · name" (V62).
+- **Status dot** (`components/status-dot.tsx`). A 10px dot beside the words it colours: `success`,
+  `danger`, `accent` while it runs, with the `run` ring, and `line-strong` otherwise.
+- **Empty pair** (`components/empty-pair.tsx`). Where two things are yet to be compared: two small
+  sheets on a ringed card that `rise`, `spring` in from each side and `grow` their lines.
+- **Cost gauge** (`components/cost-gauge.tsx`). What was spent of a maximum, on a half circle whose
+  arc advances (`run`), the amount in `heading` and the maximum in `fact` inside it.
+- **Progress cells** (`components/progress-cells.tsx`). One 36px cell per item, eight to a row: its
+  number while it waits, an `accent` ring, pulse and light while it runs (`run`), a check or a cross
+  on `success` or `danger` once done, each with its name for a screen reader.
+- **Answer mark** (`components/answer-mark.tsx`). A 24px pill that says an answer was right or wrong:
+  a check or a cross with its name for a screen reader, on `success` or `danger`; it `pop`s in.
+- **Measure bars** (`components/measure-bars.tsx`). One measure of two things, bar against bar, the
+  second in `text` and the first in `line-strong`, with how far it moved in `success` or `danger`;
+  the bars `grow` and the values `count` up.
 - **Tabs** (`components/ui/tabs.tsx`, coss ui's `tabs`). A rail on `surface-3` with `object` corners
   and `xs` inset; `spacing.control-sm` triggers in `label` that reach 44 on touch. Base UI's
   `Tabs.Indicator` is a `raised` thumb with shadow `1` that slides to the open one in

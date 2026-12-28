@@ -36,24 +36,8 @@ export const comparisonsQuery = queryOptions({
 })
 
 const Sets = z.object({ datasets: z.array(z.object({ id: z.string() })) })
-const Items = z.object({ pagination: z.object({ total: z.number().int() }) })
-
-/** The set of questions the Lab holds: and how many it asks. None before the first seed. */
-export const questionSetQuery = queryOptions({
-  queryKey: ['listDatasets'],
-  queryFn: async ({ signal }) => {
-    const [set] = Sets.parse(
-      await readLabMastra(signal, (client) => client.listDatasets()),
-    ).datasets
-    if (!set) return null
-    const items = await readLabMastra(signal, (client) =>
-      client.listDatasetItems(set.id, { perPage: 1 }),
-    )
-    return { id: set.id, questions: Items.parse(items).pagination.total }
-  },
-})
-
-const QuestionItems = z.object({
+const Items = z.object({
+  pagination: z.object({ total: z.number().int() }),
   items: z.array(
     z.object({
       id: z.string(),
@@ -62,6 +46,36 @@ const QuestionItems = z.object({
       groundTruth: z.object({ gold: Gold }),
     }),
   ),
+})
+
+/** One question of the set: what it asks and what it expects, under both of its names. */
+export type Question = {
+  id: string
+  itemId: z.infer<typeof ItemIdSchema>
+  number: number
+  asked: string
+  expected: Gold
+}
+
+/** The set of questions the Lab holds, in its own order. None before the first seed. */
+export const questionSetQuery = queryOptions({
+  queryKey: ['listDatasets'],
+  queryFn: async ({ signal }) => {
+    const [set] = Sets.parse(
+      await readLabMastra(signal, (client) => client.listDatasets()),
+    ).datasets
+    if (!set) return null
+    const held = Items.parse(
+      await readLabMastra(signal, (client) => client.listDatasetItems(set.id, { perPage: 100 })),
+    )
+    const items: Question[] = held.items
+      .toSorted((a, b) => a.externalId.localeCompare(b.externalId))
+      .map((item, at) => ({
+        ...{ id: item.id, itemId: item.externalId, number: at + 1, asked: item.input },
+        expected: item.groundTruth.gold,
+      }))
+    return { id: set.id, questions: held.pagination.total, items }
+  },
 })
 
 /** A version's stored answers. `output` is what the runner read from the agent's turn. */
@@ -74,15 +88,8 @@ const Results = z.object({
   ),
 })
 
-/** One question of a finished comparison: what it expects, and what each version answered. */
-export type Question = {
-  itemId: string
-  number: number
-  asked: string
-  expected: Gold
-  current: string | undefined
-  draft: string | undefined
-}
+/** A question with what each version answered. */
+export type Answered = Question & { current: string | undefined; draft: string | undefined }
 
 function answersIn(held: unknown): Map<string, string | undefined> {
   return new Map(Results.parse(held).results.map((row) => [row.itemId, row.output?.text]))
@@ -92,26 +99,20 @@ function answersIn(held: unknown): Map<string, string | undefined> {
 export function questionsQuery(comparisonId: LabComparisonId) {
   return queryOptions({
     queryKey: ['listDatasetExperimentResults', comparisonId],
-    queryFn: async ({ client: queries, signal }): Promise<Question[]> => {
+    queryFn: async ({ client: queries, signal }): Promise<Answered[]> => {
       const set = await queries.query(questionSetQuery)
       if (!set) return []
-      function read(from: (client: LabMastra) => Promise<unknown>) {
-        return readLabMastra(signal, from)
-      }
-      const [items, current, draft] = await Promise.all([
-        read((client) => client.listDatasetItems(set.id, { perPage: 100 })),
-        read(resultsOf(set.id, `${comparisonId}.current`)),
-        read(resultsOf(set.id, `${comparisonId}.draft`)),
-      ])
+      const [current, draft] = await Promise.all(
+        ['current', 'draft'].map((version) =>
+          readLabMastra(signal, resultsOf(set.id, `${comparisonId}.${version}`)),
+        ),
+      )
       const said = { current: answersIn(current), draft: answersIn(draft) }
-      return QuestionItems.parse(items)
-        .items.toSorted((a, b) => a.externalId.localeCompare(b.externalId))
-        .map((item, at) => ({
-          ...{ itemId: item.externalId, number: at + 1, asked: item.input },
-          expected: item.groundTruth.gold,
-          current: said.current.get(item.id),
-          draft: said.draft.get(item.id),
-        }))
+      return set.items.map((one) => ({
+        ...one,
+        current: said.current.get(one.id),
+        draft: said.draft.get(one.id),
+      }))
     },
   })
 }

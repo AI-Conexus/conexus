@@ -75,7 +75,7 @@ export function rowSentenceOf(comparison: LabComparison): string {
   }
 }
 
-export type Tone = 'good' | 'bad' | 'running' | 'quiet'
+import type { Tone } from '../../../components/status-dot.tsx'
 
 /** The colour a comparison's dot takes. */
 export function toneOf(comparison: LabComparison): Tone {

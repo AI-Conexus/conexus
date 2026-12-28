@@ -4,6 +4,7 @@ import { FEEDBACK } from './feedback.tsx'
 import { FIELDS } from './fields.tsx'
 import { NAVIGATION } from './navigation.tsx'
 import { OVERLAYS } from './overlays.tsx'
+import { PROGRESS } from './progress.tsx'
 import { SHELL } from './shell.tsx'
 import { SYSTEMS } from './systems.tsx'
 import type { ShowcaseEntry } from './types.ts'
@@ -15,6 +16,7 @@ export const SHOWCASE: readonly ShowcaseEntry[] = [
   ...NAVIGATION,
   ...SHELL,
   ...DATA,
+  ...PROGRESS,
   ...SYSTEMS,
   ...FEEDBACK,
   ...OVERLAYS,

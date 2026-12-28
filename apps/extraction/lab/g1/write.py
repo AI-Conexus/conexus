@@ -14,12 +14,13 @@ from pathlib import Path
 import pyarrow.parquet as pq
 
 from .check import check_two_paths
+from .failure import G1Failure
 from .model import World
 from .projections import PROJECTIONS
-from .templates import G1Failure, ItemDraft
+from .templates import ItemDraft
 from .vocabularies import metrics
 
-GENERATOR_VERSION = 2
+GENERATOR_VERSION = 3
 # Pinned so the bytes depend on the data alone; pyarrow writes no time into a file.
 PARQUET: dict[str, t.Any] = {
     "compression": "zstd",
@@ -48,7 +49,14 @@ def _hashes(folder: Path) -> dict[str, str]:
     }
 
 
-def write_version(world: World, items: list[ItemDraft], out: Path, *, commit: str) -> str:
+def write_version(
+    world: World,
+    items: list[ItemDraft],
+    out: Path,
+    *,
+    commit: str,
+    pt_items: list[ItemDraft] | None = None,
+) -> str:
     """Writes the version and returns its digest, the SHA-256 over every file's own hash. Each
     generation writes in a folder of its own and removes it on any failure."""
     if out.exists():
@@ -56,7 +64,7 @@ def write_version(world: World, items: list[ItemDraft], out: Path, *, commit: st
     out.parent.mkdir(parents=True, exist_ok=True)
     partial = Path(tempfile.mkdtemp(dir=out.parent, prefix=f".{out.name}.partial-"))
     try:
-        digest = _write(world, items, partial, commit)
+        digest = _write(world, items, pt_items, partial, commit)
         try:
             partial.rename(out)
         except OSError as error:
@@ -67,7 +75,23 @@ def write_version(world: World, items: list[ItemDraft], out: Path, *, commit: st
     return digest
 
 
-def _write(world: World, items: list[ItemDraft], partial: Path, commit: str) -> str:
+def _dataset(path: Path, name: str, world: World, items: list[ItemDraft], commit: str) -> None:
+    dataset = {
+        "name": name,
+        "version": version_of(world.seed),
+        "generator": {"commit": commit, "seed": world.seed},
+        "items": [item.as_json() for item in items],
+    }
+    _json(path, dataset)
+
+
+def _write(
+    world: World,
+    items: list[ItemDraft],
+    pt_items: list[ItemDraft] | None,
+    partial: Path,
+    commit: str,
+) -> str:
     for projection in PROJECTIONS:
         lake = partial / projection.lake
         lake.mkdir()
@@ -76,13 +100,9 @@ def _write(world: World, items: list[ItemDraft], partial: Path, commit: str) -> 
         glossary = {"lake": projection.lake, **projection.glossary(), "metrics": metrics()}
         _json(lake / "glossary.json", glossary)
     version = version_of(world.seed)
-    dataset = {
-        "name": "g1",
-        "version": version,
-        "generator": {"commit": commit, "seed": world.seed},
-        "items": [item.as_json() for item in items],
-    }
-    _json(partial / "dataset.json", dataset)
+    _dataset(partial / "dataset.json", "g1", world, items, commit)
+    if pt_items:
+        _dataset(partial / "dataset-pt.json", "g1-pt", world, pt_items, commit)
     mismatches = check_two_paths(partial)
     if mismatches:
         first = mismatches[0]

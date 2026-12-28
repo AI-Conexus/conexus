@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useGrow, useRise, useSlide } from '../../../brand/motion.ts'
+import { useGrow, useRise, useSlide } from '../brand/motion.ts'
 
 /** A line of a sheet, filling to its share of the sheet's width. */
 function Line({ share, delay }: { share: number; delay: number }) {
@@ -7,7 +7,7 @@ function Line({ share, delay }: { share: number; delay: number }) {
   return <motion.span {...grow} className="block h-2 origin-left rounded-pill bg-surface-4" />
 }
 
-/** One of the two answers a comparison holds, drawn small, coming from its side. */
+/** One of the two sheets, drawn small, coming from its side. */
 function Sheet({ from, lines }: { from: number; lines: readonly number[] }) {
   const slide = useSlide(from, 0.1)
   return (
@@ -19,8 +19,8 @@ function Sheet({ from, lines }: { from: number; lines: readonly number[] }) {
   )
 }
 
-/** The Lab before its first comparison. */
-export function NoComparison({ sentence }: { sentence: string }) {
+/** Where two things are yet to be compared: two empty sheets and the words. */
+export function EmptyPair({ sentence }: { sentence: string }) {
   const rise = useRise()
   return (
     <motion.div
