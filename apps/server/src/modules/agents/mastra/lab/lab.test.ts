@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import { mastraCost } from '@conexus/evals'
+import { Agent } from '@mastra/core/agent'
 import { Mastra } from '@mastra/core/mastra'
+import { MastraLanguageModelV2Mock, simulateReadableStream } from '@mastra/core/test-utils/llm-mock'
 import { PostgresStore } from '@mastra/pg'
 import { memberOn, plantCompany } from '../../../../platform/identity/test-library.ts'
-import { TEST_ORIGIN } from '../../../../testing/test-database.ts'
+import { silent, TEST_ORIGIN } from '../../../../testing/test-database.ts'
 import type { Hub, Person } from '../../../../testing/test-hub.ts'
 import {
   ANA,
@@ -16,6 +19,7 @@ import {
   problem,
 } from '../../../../testing/test-hub.ts'
 import { unreachableMastraPool } from '../../../../testing/test-lab.ts'
+import { createLabMastra } from './lab.ts'
 
 const LAB = '/api/lab/mastra'
 
@@ -177,4 +181,42 @@ test('no Mastra route outside the four is served', async (t) => {
     })
     assert.equal(response.statusCode, 404, `${method} ${url}`)
   }
+})
+
+test("after one turn the Lab's store answers its trace and a price", async (t) => {
+  const hub = await hubOn(t)
+  const mastra = createLabMastra(hub.test.mastraPool, silent)
+  const usage = { inputTokens: 1000, outputTokens: 200, totalTokens: 1200 }
+  const text = 'Seven.'
+  const model = new MastraLanguageModelV2Mock({
+    provider: 'anthropic',
+    modelId: 'claude-sonnet-5-5',
+    doGenerate: async () => ({
+      finishReason: 'stop' as const,
+      usage,
+      warnings: [],
+      content: [{ type: 'text' as const, text }],
+    }),
+    doStream: async () => ({
+      stream: simulateReadableStream({
+        chunks: [
+          { type: 'stream-start' as const, warnings: [] },
+          { type: 'text-start' as const, id: '1' },
+          { type: 'text-delta' as const, id: '1', delta: text },
+          { type: 'text-end' as const, id: '1' },
+          { type: 'finish' as const, finishReason: 'stop' as const, usage },
+        ],
+      }),
+    }),
+  })
+  const agent = new Agent({ id: 'traced', name: 'traced', instructions: 'Answer.', model })
+  mastra.addAgent(agent)
+  const result = await agent.generate('How many?')
+  const traceId = String(result.traceId)
+
+  const cost = await mastraCost(mastra)({ traceId, threadId: 'none' })
+  assert.ok(typeof cost === 'number' && cost > 0, String(cost))
+  const store = await mastra.getStorage()?.getStore('observability')
+  const trace = await store?.getTrace({ traceId })
+  assert.ok((trace?.spans.length ?? 0) > 0)
 })

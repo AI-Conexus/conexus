@@ -1,12 +1,11 @@
 import type { Agent } from '@mastra/core/agent'
 import type { AgentController } from '@mastra/core/agent-controller'
 import { Mastra } from '@mastra/core/mastra'
-import { SpanType } from '@mastra/core/observability'
 import type { MastraCompositeStore } from '@mastra/core/storage'
 import type { AnyWorkflow, SchedulerConfig } from '@mastra/core/workflows'
-import { MastraStorageExporter, Observability } from '@mastra/observability'
 import type { FailureLog } from '../../../infra/failure.ts'
 import { HubLogger } from './logger.ts'
+import { observabilityOf } from './observability.ts'
 import { RETENTION_WORKFLOW, retentionOf } from './workflows/retention.ts'
 
 export type { BuilderDeps } from '@conexus/agents'
@@ -19,9 +18,6 @@ export { type MastraRouteKey, mountMastra } from './mount.ts'
 export { createMastraStorage, RETENTION_DAYS } from './storage.ts'
 export { mountStudio, studioAuth } from './studio.ts'
 export { COPY_WORKFLOW, RETENTION_WORKFLOW, retentionOf, storageOf } from './workflows/retention.ts'
-
-/** The messages of a step the trace keeps whole. */
-const MESSAGES_KEPT = 500
 
 /** Ticks a schedule whose workflow is missing survives before Mastra deletes it. */
 const MISSES_BEFORE_DELETE = 5
@@ -64,20 +60,6 @@ export function createMastra(deps: {
     // re-issues their paid model calls and reads the schedule table every minute (D27); the Hub
     // restarts nothing (`@mastra/core` 1.91.0 `mastra/index.d.ts:428-518`).
     recovery: { workflows: 'off' },
-    observability: new Observability({
-      configs: {
-        default: {
-          serviceName: 'conexus-hub',
-          exporters: [new MastraStorageExporter()],
-          // One row per streamed chunk says nothing a step does not; Mastra's own platform exporter
-          // drops them too (`@mastra/observability` 1.25.3, `DEFAULT_PLATFORM_SPAN_FILTER`).
-          excludeSpanTypes: [SpanType.MODEL_CHUNK],
-          // Mastra keeps the first 50 items of a list (`@mastra/observability` 1.25.3
-          // `dist/index.js:208`): a long conversation's step would lose its newest messages,
-          // the ones a provider refusal is about.
-          serializationOptions: { maxArrayLength: MESSAGES_KEPT },
-        },
-      },
-    }),
+    observability: observabilityOf('conexus-hub'),
   })
 }
