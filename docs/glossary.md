@@ -10,8 +10,8 @@ the founder has not settled. A word in `code` is an identifier that keeps its ol
 
 ## The product
 
-**Conexus**: The whole product: the web app, the server, the edge and the data tasks. Screens, code
-and documents still say "Hub" for parts of it.
+**Conexus**: The whole product: the web app, the server, the edge and the data tasks. Code and
+documents still say "Hub" for parts of it.
 _Avoid_: Hub.
 
 **Web app**: The screens of Conexus that run in the browser, for the people who prepare a company and

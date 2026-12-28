@@ -137,23 +137,23 @@ test('a gaveta aberta pelo teclado prende o Tab, com contorno em cada parada', a
   await page.close()
 })
 
-test('na gaveta, Estado do Hub é um link: seguido, muda o endereço, fecha a gaveta e devolve o foco a "Abrir navegação"', async () => {
+test('na gaveta, Estado do Conexus é um link: seguido, muda o endereço, fecha a gaveta e devolve o foco a "Abrir navegação"', async () => {
   const page = await open('/operations/clients/new', PHONE, central('NONE'))
   const opener = page.getByRole('button', { name: 'Abrir navegação' })
   await opener.click()
   await page
     .getByRole('dialog', { name: 'Navegação' })
-    .getByRole('link', { name: 'Estado do Hub' })
+    .getByRole('link', { name: 'Estado do Conexus' })
     .click()
   await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 2000 })
-  await page.getByRole('main').getByRole('heading', { name: 'Estado do Hub' }).waitFor()
+  await page.getByRole('main').getByRole('heading', { name: 'Estado do Conexus' }).waitFor()
   assert.equal(new URL(page.url()).pathname, '/operations/status')
   assert.equal(await opener.evaluate((button) => button === document.activeElement), true)
   await opener.click()
   const panel = page
     .getByRole('dialog', { name: 'Navegação' })
     .locator('[data-slot="sidebar-menu"]')
-  const current = panel.getByRole('link', { name: 'Estado do Hub' })
+  const current = panel.getByRole('link', { name: 'Estado do Conexus' })
   await current.waitFor()
   assert.equal(await current.getAttribute('aria-current'), 'page')
   await page.close()

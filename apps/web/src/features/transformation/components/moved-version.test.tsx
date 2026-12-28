@@ -84,6 +84,6 @@ test('a proposta regravada diz que o Hub trocou o nome', async () => {
   fireEvent.click(await page.findByRole('link', { name: /Espera aprovação/ }))
   fireEvent.click(await page.findByRole('button', { name: /^Aprovar a v\d+$/ }))
   expect((await screen.findByRole('alertdialog')).textContent).toContain(
-    'O Hub trocou o nome de uma tabela nesta proposta, ao mover: silver.sankhya__notas → silver.vendas__notas.',
+    'O Conexus trocou o nome de uma tabela nesta proposta, ao mover: silver.sankhya__notas → silver.vendas__notas.',
   )
 })

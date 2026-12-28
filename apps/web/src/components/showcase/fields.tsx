@@ -259,7 +259,7 @@ export const FIELDS: readonly ShowcaseEntry[] = [
   entry(
     'form.tsx',
     'Campos',
-    'Um formulário que valida antes de enviar e traz a frase do Hub.',
+    'Um formulário que valida antes de enviar e traz a frase do Conexus.',
     () => <NameForm />,
     [['invalid', () => <NameForm invalid />]],
   ),
@@ -279,7 +279,7 @@ export const FIELDS: readonly ShowcaseEntry[] = [
   entry(
     'picker.tsx',
     'Campos',
-    'Escolher um item de uma lista que pode ser longa, buscada no Hub a partir de 7 linhas.',
+    'Escolher um item de uma lista que pode ser longa, buscada no Conexus a partir de 7 linhas.',
     () => (
       <Folders
         names={FOLDERS}
@@ -295,7 +295,7 @@ export const FIELDS: readonly ShowcaseEntry[] = [
         () => (
           <Folders
             names={[]}
-            read={{ kind: 'FAILED', sentence: 'Não conseguimos falar com o Hub. Tente de novo.' }}
+            read={{ kind: 'FAILED', sentence: 'Não conseguimos falar com o Conexus. Tente de novo.' }}
           />
         ),
       ],

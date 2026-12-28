@@ -44,3 +44,13 @@ for (const file of namespacesOf('en')) {
     }
   })
 }
+
+test('nenhum texto de tela diz Hub, que se chama Conexus', () => {
+  for (const language of ['en', 'pt-BR']) {
+    for (const file of namespacesOf(language)) {
+      for (const [key, text] of Object.entries(catalog(language, file))) {
+        assert.doesNotMatch(text, /\bhub\b/i, `${language} ${file} ${key}`)
+      }
+    }
+  }
+})
