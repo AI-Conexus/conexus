@@ -64,12 +64,12 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     './b.ts',
     { 'apps/server/src/infra/b.ts': importing('./a.ts') },
   ],
-  'no-loose-file-in-a-subject': [
+  'no-loose-file-in-a-module': [
     'apps/server/src/modules/loose.ts',
     '../infra/config/config.ts',
     { 'apps/server/src/infra/config/config.ts': PUBLIC },
   ],
-  'subject-only-through-public': [
+  'module-only-through-public': [
     'apps/server/src/modules/a/x.ts',
     '../b/inner.ts',
     { 'apps/server/src/modules/b/inner.ts': PUBLIC },
@@ -79,12 +79,12 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../identity/api/queries.ts',
     { 'apps/web/src/features/identity/api/queries.ts': PUBLIC },
   ],
-  'subject-does-not-import-the-agents-settings': [
+  'module-does-not-import-the-agents-settings': [
     'apps/server/src/modules/a/h.ts',
     '../../modules/agents/network/index.ts',
     { 'apps/server/src/modules/agents/network/index.ts': PUBLIC },
   ],
-  'infra-does-not-import-subject': [
+  'infra-does-not-import-module': [
     'apps/server/src/infra/p.ts',
     '../modules/a/index.ts',
     { 'apps/server/src/modules/a/index.ts': PUBLIC },
@@ -244,7 +244,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../lakehouse/ingestion/index.ts',
     { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },
   ],
-  'subject-does-not-reach-lake': [
+  'module-does-not-reach-lake': [
     'apps/server/src/platform/projects/x.ts',
     '../../modules/lakehouse/ingestion/index.ts',
     { 'apps/server/src/modules/lakehouse/ingestion/index.ts': PUBLIC },

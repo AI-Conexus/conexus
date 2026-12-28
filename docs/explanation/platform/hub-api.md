@@ -56,7 +56,7 @@ refuses it at typecheck. The handler gets a `door` bound to the person, the comp
 the handler names no action. An answer given without opening the door is an
 `INTERNAL_UNEXPECTED`.
 
-The other operations still check access in their subject.
+The other operations still check access in their module.
 [`access-not-declared.json`](../../../apps/server/src/platform/identity/access-not-declared.json) lists
 them, and [`access-declared.test.ts`](../../../apps/server/src/platform/identity/access-declared.test.ts)
 fails for an operation that is neither declared nor listed. To take a migrated operation off the
@@ -151,7 +151,7 @@ the public one for every other.
 
 | What | Code |
 | --- | --- |
-| Operations, schemas and failure rows, by [subject](../../glossary.md#code) | [`packages/contracts/src/`](../../../packages/contracts/src/) |
+| Operations, schemas and failure rows, by [module](../../glossary.md#code) | [`packages/contracts/src/`](../../../packages/contracts/src/) |
 | The client | [`packages/client/src/`](../../../packages/client/src/) |
 | The route | [`operation-route.ts`](../../../apps/server/src/infra/http/operation-route.ts), [`http.ts`](../../../apps/server/src/infra/http/http.ts) |
 | The emitter | [`emit-openapi.ts`](../../../scripts/emit-openapi.ts) |
@@ -164,7 +164,7 @@ the public one for every other.
 ## How to change it
 
 Declare the operation with `defineOperation`, export it from the package's `index.ts` and register
-it in its subject: a member's operation declares `access` and takes `serveMember`, any other takes
+it in its module: a member's operation declares `access` and takes `serveMember`, any other takes
 `serve`. A new failure code takes a row in the failure tables.
 
 ## Decisions and rules

@@ -37,7 +37,7 @@ module.exports = [
   },
   {
     name: 'connectors-kit-only-in-the-executor',
-    comment: 'Only the Hub subject that opens a credential uses the kit (security S36).',
+    comment: 'Only the Hub module that opens a credential uses the kit (security S36).',
     severity: 'error',
     // tests/ for the local Hub's double (tests/e2e/live-hub.ts) and the QA; packages/app-sdk/src/ by the next two rules.
     from: {

@@ -4,7 +4,7 @@ import MODULES from './modules.json'
 
 /** The how-tos for someone changing the code. Every other file of docs/how-to is in Operate. */
 export const DEVELOP = [
-  'docs/how-to/add-a-subject',
+  'docs/how-to/add-a-module',
   'docs/how-to/local-database',
   'docs/how-to/app-authoring-in-claude-code',
   'docs/how-to/run-conexus',

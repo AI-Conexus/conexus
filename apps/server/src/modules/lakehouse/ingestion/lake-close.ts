@@ -130,7 +130,7 @@ function columnsOf(end: RunEnd) {
 }
 
 /**
- * The treatment's side of the copies' end, given by the Hub's start (subjects do not import each
+ * The treatment's side of the copies' end, given by the Hub's start (modules do not import each
  * other): its rounds share the copy's task definition and queue, and a copy's complete end tells it.
  */
 export type TreatmentHooks = Readonly<{

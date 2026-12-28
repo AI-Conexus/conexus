@@ -3,7 +3,7 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { Email } from '@conexus/contracts'
 import { testMail } from '../../infra/mail/test-mail.ts'
-import { createHub, subjectsOf } from '../../main.ts'
+import { createHub, modulesOf } from '../../main.ts'
 import { testAppPorts } from '../../testing/test-app-ports.ts'
 import {
   createTestDatabase,
@@ -32,7 +32,7 @@ async function linked(t: TestContext) {
     log: silent,
     sendMail,
   })
-  const subjects = subjectsOf({
+  const modules = modulesOf({
     mastraPool: test.mastraPool,
     database: test.database,
     config,
@@ -41,7 +41,7 @@ async function linked(t: TestContext) {
     ...testAppPorts(config),
     log: silent,
   })
-  const app = await createHub(config, { status, identity, ...subjects })
+  const app = await createHub(config, { status, identity, ...modules })
   t.after(() => app.close())
   const { link } = await identity.firstPerson({
     name: 'Ana Lima',

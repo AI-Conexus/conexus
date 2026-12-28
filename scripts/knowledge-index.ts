@@ -1,5 +1,5 @@
 // Writes docs/llms.txt (the format of llmstxt.org): the pages of docs/explanation/ by module, the
-// documents site/published.json publishes, and the subjects no page covers. Before it, writes the
+// documents site/published.json publishes, and the folders no page covers. Before it, writes the
 // page of the workspaces from their package.json files. check-docs.ts reads the same way and refuses
 // either one when stale. llms.txt is the only map of the repository's documents.
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -224,7 +224,7 @@ function documentSections(root: string): [string, string[]][] {
 /** Each server folder with a door, each web subject and each workspace package that no page's `code` reaches into. */
 function undocumented(root: string, pages: readonly Page[]): string[] {
   const code = pages.flatMap(({ page }) => page.code)
-  // A path in code reaches a subject when it holds the subject's folder or lies inside it.
+  // A path in code reaches a folder when it holds it or lies inside it.
   function covered(folder: string): boolean {
     return code.some((path) => covers(path, folder) || covers(folder, path))
   }

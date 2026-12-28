@@ -21,7 +21,7 @@ export type LakeDeps = {
   aws: LakeStacks
   /** The lake's tables, which AWS refuses to drop the stack under. */
   tables: LakeTables
-  /** The company's copies, their rows and clocks, once the tables are gone (modules/lakehouse/ingestion, injected: subjects do not import each other). */
+  /** The company's copies, their rows and clocks, once the tables are gone (modules/lakehouse/ingestion, injected: modules do not import each other). */
   eraseCopies: (companyId: CompanyId) => Promise<'ERASED' | 'LEFT'>
   config: Config
   log: FailureLog

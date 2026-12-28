@@ -43,7 +43,7 @@ export function copiesReadsOf(source: CopySource, treatment: () => Treatment) {
 
 /**
  * The treatment of the Hub: its routes and its runs, which share the copies' task and queue; the
- * copies reach the runs through `hooks`, given at the Hub's start (subjects do not import each other).
+ * copies reach the runs through `hooks`, given at the Hub's start (modules do not import each other).
  */
 export function createTreatment(deps: Omit<TreatmentRouteDeps, 'runs'> & TreatmentRunDeps) {
   const runs = createTreatmentRuns(deps)

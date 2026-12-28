@@ -126,7 +126,7 @@ The Builder asks for models through three functions the server supplies in
   `conexus:auto` takes the cheap model of its provider.
 
 The person and [company](../../glossary.md#people-and-access) come from the conversation's `resourceId`. The accounts themselves belong
-to the model-accounts [subject](../../glossary.md#code).
+to the model-accounts [module](../../glossary.md#code).
 
 ### Conversations
 

@@ -55,7 +55,7 @@ const controller = new AgentController({
 ```
 
 The package never reaches the Hub by itself. The host hands it everything as `BuilderDeps`, in
-`subjectsOf` ([`main.ts`](../../../apps/server/src/main.ts)):
+`modulesOf` ([`main.ts`](../../../apps/server/src/main.ts)):
 
 | Dependency | What the Hub gives |
 | --- | --- |

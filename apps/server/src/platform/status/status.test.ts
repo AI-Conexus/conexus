@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { Version } from '@conexus/contracts'
 import { testMastraPool } from '../../infra/database/test-mastra-database.ts'
 import { testMail } from '../../infra/mail/test-mail.ts'
-import { createHub, subjectsOf } from '../../main.ts'
+import { createHub, modulesOf } from '../../main.ts'
 import { testAppPorts } from '../../testing/test-app-ports.ts'
 import {
   createTestDatabase,
@@ -30,7 +30,7 @@ async function hubOn(t: Parameters<typeof createTestDatabase>[0]) {
     log: silent,
     sendMail,
   })
-  const subjects = subjectsOf({
+  const modules = modulesOf({
     mastraPool: test.mastraPool,
     database: test.database,
     config,
@@ -39,7 +39,7 @@ async function hubOn(t: Parameters<typeof createTestDatabase>[0]) {
     ...testAppPorts(config),
     log: silent,
   })
-  const app = await createHub(config, { status, identity, ...subjects })
+  const app = await createHub(config, { status, identity, ...modules })
   t.after(() => app.close())
   return { app, status, test }
 }
@@ -134,7 +134,7 @@ async function hubWithoutDatabase(t: Parameters<typeof unreachableDatabase>[0]) 
   const config = testConfig(await unreachableDatabaseUrl())
   const sendMail = testMail(config)
   const identity = createIdentity({ database, config, log: silent, sendMail })
-  const subjects = subjectsOf({
+  const modules = modulesOf({
     mastraPool: testMastraPool(t, config),
     database,
     config,
@@ -143,7 +143,7 @@ async function hubWithoutDatabase(t: Parameters<typeof unreachableDatabase>[0]) 
     ...testAppPorts(config),
     log: silent,
   })
-  const app = await createHub(config, { status, identity, ...subjects })
+  const app = await createHub(config, { status, identity, ...modules })
   t.after(() => app.close())
   return app
 }

@@ -240,7 +240,7 @@ async function kitConnection(deps: Deps, at: Where): Promise<CopyConnection> {
 }
 
 /**
- * The connection as the lake copy reads it (decision 0056: this subject alone opens a seal and
+ * The connection as the lake copy reads it (decision 0056: this module alone opens a seal and
  * imports the kit), in a company scope with no person. The dictionary is the kit's one discovery
  * (`discoverTables`), on the connection's one session, as a live read is.
  */

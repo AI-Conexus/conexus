@@ -30,7 +30,7 @@ export async function resealOne(
 }
 
 /**
- * Moves a subject's sealed values to the key that seals (security S32), one company at a time, in
+ * Moves a module's sealed values to the key that seals (security S32), one company at a time, in
  * its scope with no person: `companies` names them before any company is known, and `work` reseals
  * one company's rows. When none opens, the key file is wrong, and this fails rather than hide it.
  */

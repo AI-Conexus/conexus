@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { hashPassword } from 'better-auth/crypto'
 import { testMastraPool } from '../../infra/database/test-mastra-database.ts'
 import { testMail } from '../../infra/mail/test-mail.ts'
-import { createHub, subjectsOf } from '../../main.ts'
+import { createHub, modulesOf } from '../../main.ts'
 import { testAppPorts } from '../../testing/test-app-ports.ts'
 import type { TestDatabase } from '../../testing/test-database.ts'
 import {
@@ -37,7 +37,7 @@ async function hubOn(t: TestContext, database: TestDatabase['database'], config:
   const status = createStatus({ version: config.version, database })
   const sendMail = testMail(config)
   const identity = createIdentity({ database, config, log: silent, sendMail })
-  const subjects = subjectsOf({
+  const modules = modulesOf({
     mastraPool: testMastraPool(t, config),
     database,
     config,
@@ -47,7 +47,7 @@ async function hubOn(t: TestContext, database: TestDatabase['database'], config:
     log: silent,
   })
   const webRoot = testWebRoot(t)
-  const app = await createHub(config, { status, identity, ...subjects, webRoot })
+  const app = await createHub(config, { status, identity, ...modules, webRoot })
   t.after(() => app.close())
   return app
 }
