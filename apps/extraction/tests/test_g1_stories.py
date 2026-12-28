@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import re
 import shutil
 import typing as t
 from collections import defaultdict
@@ -31,6 +32,8 @@ from lab.g1.templates import analysis
 SEED = 20261211
 OTHER_SEED = 7
 SCHEMA = Path(__file__).parents[3] / "packages/evals/dataset.schema.json"
+# The Hub refuses a longer query; its contract owns the number.
+CONTRACT = Path(__file__).parents[3] / "packages/contracts/src/data/company-data.ts"
 
 
 @pytest.fixture(scope="module")
@@ -205,6 +208,23 @@ def test_the_portuguese_set_is_twenty_numbers_and_fifteen_analyses(version: Path
     assert {item["metadata"]["lake"] for item in items} == {"g1-clean"}
     assert all(item["input"].startswith("Hoje é 31/03/2026. ") for item in items)
     assert check_two_paths(version) == []
+
+
+def test_every_reference_sql_fits_the_query_the_hub_accepts(version: Path) -> None:
+    found = re.search(r"export const QUERY_SQL_MAX = (\d+)\n", CONTRACT.read_text())
+    assert found, "QUERY_SQL_MAX left company-data.ts"
+    lengths = [
+        (len(sql), item["externalId"])
+        for path in sorted(version.glob("dataset*.json"))
+        for item in json.loads(path.read_text())["items"]
+        for sql in [
+            item["groundTruth"]["referenceSql"],
+            *(n["referenceSql"] for n in item["groundTruth"]["gold"].get("numbers", [])),
+        ]
+        if sql
+    ]
+
+    assert [pair for pair in lengths if pair[0] > int(found[1])] == []
 
 
 def test_the_portuguese_set_validates_against_the_dataset_schema(version: Path) -> None:
