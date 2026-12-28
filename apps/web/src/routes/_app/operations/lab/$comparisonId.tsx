@@ -6,7 +6,7 @@ import { idOrNotFound, readOrNotFound } from '../../../../lib/hub.ts'
 import { i18n } from '../../../../lib/i18n.ts'
 
 export const Route = createFileRoute('/_app/operations/lab/$comparisonId')({
-  staticData: { place: i18n.t('lab:comparisonTitle') },
+  staticData: { place: i18n.t('lab:setTitle') },
   loader: ({ context, params }) =>
     readOrNotFound(
       context.queryClient.query(
