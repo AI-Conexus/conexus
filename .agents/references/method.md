@@ -52,3 +52,10 @@ On 2026-12-27 the founder answered "Aprovo glossario e tabelas com hub saindo" a
 and for the night of 2026-12-28 asked: "Trocar os nomes antigos". The rules and the retro skill say
 "module" for a server folder that owns one product theme (issue #2562). Rule identifiers are
 unchanged.
+
+## Method change: the connector skill learns the long-lived key
+
+On 2026-12-28 the founder asked for the piece that keeps a Meta login alive: "Quero sim que construa
+e ja veja baseado nas referencias para implementarmos tanto em logica, como em folder strcuture
+arquivos, anstracoes e de acordo com nossa metodologia". `conexus-connector`'s `sources.md` gets the
+row of the `longLived` login and `gaps.md` the two pieces it leaves (card #2586, pull request #2592).

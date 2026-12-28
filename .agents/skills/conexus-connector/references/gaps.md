@@ -28,6 +28,8 @@ system's documentation, and tools check it ([factory](factory.md)). Its `live` t
 
 | Gap | What happens | Where it gets built |
 | --- | --- | --- |
+| Copying the data of a `longLived` login to the lake | `oauth2Code` refuses it as `SHAREABLE`: the access key renews itself, and 0077 hands the copy task the access key so that it cannot renew | the first connector that needs a copy, with a decision on 0077 |
+| A refusal whose `error` is an object (Meta's `{ error: { code } }`) | The login's `refusals` match a string `error` only, so a revoked long key is read as `UNREADABLE` at renewal; it asks to connect again at its end or when an API call answers 401 | [#1682](https://github.com/AI-Conexus/conexus/issues/1682) |
 | Paging by page number | dlt has `PageNumberPaginator` (:265); the kit does not | the first connector that needs it |
 | A retry of a passing 5xx on a live call | The copy task retries a page up to 5 times (`apps/extraction/tap/src/pass.ts`); the executor returns `UNREACHABLE` with no new attempt | no card yet |
 | Copying an exclusive credential | No exclusive credential copies to the lake until the task can ask the Hub to renew | [#1672](https://github.com/AI-Conexus/conexus/issues/1672), milestone P1 |

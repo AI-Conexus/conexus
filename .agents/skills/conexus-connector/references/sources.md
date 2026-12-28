@@ -34,6 +34,7 @@ Open the file and copy its shape, not its provider's facts.
 | --- | --- | --- |
 | A login by pasted fields | `sankhya/definition.ts#sankhya` (`clientCredentials`) | `sankhya/sankhya.test.ts` |
 | An OAuth login | `mercado-livre/definition.ts#mercadoLivre`, `google-agenda/definition.ts#googleAgenda` | `mercado-livre/mercado-livre.test.ts`, `google-agenda/google-agenda.test.ts` |
+| An OAuth login with no refresh token: the short key traded for a long one that renews itself (`longLived`, Meta) | `connector-sdk/src/test-connector-key.ts` | `connector-sdk/src/oauth.test.ts`, `apps/server/src/modules/connectors/connections-long-key.test.ts` |
 | A list paged by `OFFSET` | `mercado-livre/operations/vendas.ts#pedidos` | `mercado-livre/operations-list.test.ts` |
 | A list paged by `CURSOR` | `mercado-livre/operations/anuncios.ts#anuncios` | `mercado-livre/operations-list.test.ts` |
 | A list paged by the next page's URL (`LINK`) | `connector-sdk/src/test-connector-link.ts` | `connector-sdk/src/link.test.ts` |
