@@ -55,6 +55,25 @@ or {
     },
     register_diagnostic(span=$only, message="C53: a catch that only returns a literal hides the failure; rethrow, log it, or return a typed result that names it.")
   },
+  // The same swallow after other statements: a log handles nothing. A catch that throws anywhere
+  // handles its own error and passes the others on, so it is not this shape. Nor is a last `return`
+  // with no value: a form shows the error to the person and stops there.
+  JsCatchClause(body=JsBlockStatement(statements=$statements)) as $clause where {
+    $statements <: [$_, ..., $last],
+    $last <: JsReturnStatement(argument=$literal),
+    $literal <: or {
+      `null`,
+      `undefined`,
+      `true`,
+      `false`,
+      JsStringLiteralExpression(),
+      JsNumberLiteralExpression(),
+      `[]`,
+      `{}`
+    },
+    ! $clause <: contains JsThrowStatement(),
+    register_diagnostic(span=$last, message="C53: a catch that ends in a literal return and never throws hides the failure; rethrow what it does not handle, or return a typed result that names it.")
+  },
   JsCatchClause(body=JsBlockStatement(statements=[])) as $clause where {
     register_diagnostic(span=$clause, message="C53: an empty catch hides the failure even with a comment; rethrow, log it, or return a typed result that names it.")
   },

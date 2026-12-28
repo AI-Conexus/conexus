@@ -30,6 +30,11 @@ const BAD: Record<string, [string, string]> = {
     `${SERVER}/c53b.ts`,
     'export function f() {\n  try {\n    g()\n  } catch (e) {\n    return\n  }\n}\nfunction g() {}\n',
   ],
+  'C53 log then literal': [
+    `${SERVER}/c53h.ts`,
+    'export function f(g: () => number[]) {\n  try {\n    return g()\n  } catch (e) {\n    console.info(e)\n    return []\n  }\n}\n',
+  ],
+  noConsole: [`${SERVER}/log.ts`, "console.log('x')\n"],
   'C53 comment only': [
     `${SERVER}/c53c.ts`,
     'export function f() {\n  try {\n    g()\n  } catch {\n    // ignore\n  }\n}\nfunction g() {\n  return 1\n}\n',
@@ -103,12 +108,21 @@ const GOOD: Record<string, string> = {
   ].join('\n'),
   [`${SERVER}/ok2.ts`]: [
     "export const e = new Error('the reply passed the cap')",
-    'export function f(g: () => number, log: (e: unknown) => void) {',
+    // A catch that handles its own error and throws the rest, and one that shows it and stops.
+    'export function i(g: () => number, mine: (e: unknown) => boolean) {',
     '  try {',
     '    return g()',
     '  } catch (error) {',
-    '    log(error)',
+    '    if (!mine(error)) throw error',
     '    return null',
+    '  }',
+    '}',
+    'export function j(g: () => void, show: (e: unknown) => void) {',
+    '  try {',
+    '    g()',
+    '  } catch (error) {',
+    '    show(error)',
+    '    return',
     '  }',
     '}',
     'export function h(traceId: string, keyId: string, id: number) {',
@@ -116,6 +130,9 @@ const GOOD: Record<string, string> = {
     '}',
     '',
   ].join('\n'),
+  // A terminal program and a Worker write to the console on purpose.
+  'packages/connectors/scripts/ok8.ts': "console.log('usage')\n",
+  'apps/app-dispatcher/src/ok9.ts': "console.error('{}')\n",
   'apps/web/src/features/ok3.ts': 'export function f(companyId: string) {\n  return companyId\n}\n',
   'apps/server/src/infra/neon/neon.ts':
     "export const COMPANY_DATABASE = 'neondb'\nexport const OWNER_ROLE = 'neondb_owner'\n",

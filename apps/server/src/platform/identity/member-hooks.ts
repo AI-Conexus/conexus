@@ -75,6 +75,7 @@ export function memberHooks(deps: Deps) {
       )
     } catch {
       deps.log().error(who, 'APP_ACCESS_NOT_TAKEN')
+      // biome-ignore lint/plugin: the person is already removed, so a failure here must not fail the request (C53)
       return []
     }
   }
@@ -94,6 +95,7 @@ export function memberHooks(deps: Deps) {
       return await getSessionFromCtx(ctx)
     } catch {
       deps.log().error({ path: ctx.path }, 'SESSION_NOT_READ')
+      // biome-ignore lint/plugin: with no session this hook does nothing and the library's own checks still run (C53)
       return null
     }
   }
