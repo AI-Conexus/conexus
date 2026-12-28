@@ -21,9 +21,31 @@ function replyInJudgePrompt(prompt: string): string {
   return /Reply:\n([\s\S]*?)\n\nQuestion about the reply:/.exec(prompt)?.[1] ?? ''
 }
 
+/** The verdicts on a rubric prompt of `@mastra/evals`, or null when the prompt is not one. */
+function rubricAnswer(
+  prompt: string,
+  satisfied: (reply: string, criterion: string) => boolean,
+): string | null {
+  const parts =
+    /Rubric criteria:\n([\s\S]*?)\n\nAgent output to grade:\n([\s\S]*?)\n\nFor every criterion/.exec(
+      prompt,
+    )
+  if (!parts) return null
+  const [, list = '', reply = ''] = parts
+  const criteria = [...list.matchAll(/^\d+\. \[(required|optional)\] (.*)$/gm)].map(
+    ([, kind, criterion = '']) => ({
+      criterion,
+      satisfied: satisfied(reply, criterion),
+      required: kind === 'required',
+      reasoning: 'by rule',
+    }),
+  )
+  return JSON.stringify({ criteria, overallAssessment: 'by rule' })
+}
+
 /** A model for the judge scorers that says yes or no by a rule over the reply, as a stand-in for the paid judge. */
 export function ruleJudgeModel(
-  yes: (reply: string, ask: JudgeAsk) => boolean,
+  yes: (reply: string, ask: JudgeAsk, criterion?: string) => boolean,
   outage: { failFirst: number; status: number } | null = null,
 ) {
   let calls = 0
@@ -39,6 +61,8 @@ export function ruleJudgeModel(
   }
   function answer(prompt: readonly { content: unknown }[]): string {
     const text = promptText(prompt)
+    const rubric = rubricAnswer(text, (reply, criterion) => yes(reply, 'analysis', criterion))
+    if (rubric !== null) return rubric
     const ask = JUDGE_ASKS.find((name) => text.includes(JUDGE_QUESTIONS[name])) ?? 'clarify'
     return JSON.stringify({ yes: yes(replyInJudgePrompt(text), ask), why: 'by rule' })
   }

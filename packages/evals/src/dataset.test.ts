@@ -213,6 +213,7 @@ test('an analysis question without a number, a criterion or a reference SQL is r
     { ...gold, numbers: [{ ...number, anyOf: [] }] },
     { ...gold, numbers: [{ ...number, referenceSql: '' }] },
     { ...gold, rubric: ['Says three lamps ran out of stock.'] },
+    { ...gold, rubric: [{ description: 'Proposes to chase the supplier.', required: false }] },
   ]) {
     assert.throws(() => parseDatasetFile(file([analysisItem(broken)])), DatasetItemInvalid)
   }

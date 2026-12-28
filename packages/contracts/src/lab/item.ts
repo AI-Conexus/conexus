@@ -49,6 +49,10 @@ export const Gold = z.discriminatedUnion('kind', [
     rubric: z
       .array(z.object({ description: z.string().min(1), required: z.boolean() }))
       .min(1)
+      .refine((rubric) => rubric.some((criterion) => criterion.required), {
+        // With none required the judge's scorer requires them all.
+        message: 'a rubric needs a required criterion',
+      })
       .describe('Judged one by one; a criterion that is not required never fails the answer.'),
   }),
 ])
