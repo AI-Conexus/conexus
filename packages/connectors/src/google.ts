@@ -1,6 +1,7 @@
 // What every Google connector shares: the login, whose account it is, and how Google says no.
 // A file, never a folder: each folder of `src/` is a connector.
 import type {
+  Answered,
   CredentialClass,
   Failure,
   Native,
@@ -14,6 +15,7 @@ import {
   nativeOf,
   oauth2Code,
   rfc6749Answer,
+  shapeOf,
 } from '@conexus/connector-sdk'
 import { z } from 'zod'
 
@@ -109,3 +111,50 @@ export function googleFailureOf(answer: ProviderAnswer): Failure | null {
  * developers.google.com/workspace/gmail/api/guides/handle-errors.
  */
 export { located as googleLocated }
+
+// The causes of a refusal, where Drive puts them (`errors`) and where Sheets does (`details`).
+const Causes = z.array(z.looseObject({ reason: z.string().optional() }))
+const Caused = z.looseObject({
+  error: z.looseObject({ errors: Causes.optional(), details: Causes.optional() }),
+})
+
+function causesOfBody(body: unknown): ReadonlySet<string | undefined> {
+  const { errors = [], details = [] } = Caused.safeParse(body).data?.error ?? {}
+  return new Set([...errors, ...details].map(({ reason }) => reason))
+}
+
+/** The wait when Google limits and names none: it counts the reads of each minute. */
+const RATE_WAIT_MS = 60_000
+
+/** A limit a 403 names where `googleFailureOf` does not look: in `details` (Sheets), the day's, or a quota (YouTube, Search Console). */
+const LIMIT_CAUSES = ['RATE_LIMIT_EXCEEDED', 'dailyLimitExceeded', 'quotaExceeded']
+
+/**
+ * Google's refusals, and ours of a 403 that refuses nothing of the account: an API the installation's project never
+ * enabled, a scope the login lacks, or a limit. Read as the refusal of one thing of the account, any would
+ * have a copy take every table of it as gone from the source.
+ */
+function googleReadFailureOf(answer: ProviderAnswer): Failure | null {
+  if (answer.status === 403) {
+    const causes = causesOfBody(answer.body)
+    const native = nativeOf(answer, located)
+    if (causes.has('accessNotConfigured') || causes.has('SERVICE_DISABLED'))
+      return { kind: 'UNREADABLE', native }
+    if (causes.has('ACCESS_TOKEN_SCOPE_INSUFFICIENT')) return { kind: 'AUTH_REFUSED', native }
+    if (LIMIT_CAUSES.some((cause) => causes.has(cause)))
+      return { kind: 'BUSY', native, waitMs: answer.retryAfterMs ?? RATE_WAIT_MS }
+  }
+  const failure = googleFailureOf(answer)
+  if (failure?.kind !== 'BUSY') return failure
+  return { ...failure, waitMs: failure.waitMs ?? RATE_WAIT_MS }
+}
+
+/** The answer of a read: its refusal, or its body as `output` reads it. */
+export function googleRead<O>(answer: ProviderAnswer, output: z.ZodType<O>): Answered<O> {
+  const failure = googleReadFailureOf(answer)
+  if (failure !== null) return failure
+  const parsed = output.safeParse(answer.body)
+  if (parsed.success) return { kind: 'OK', value: parsed.data }
+  const native = nativeOf(answer, located)
+  return { kind: 'UNREADABLE', native: { ...native, reason: shapeOf(parsed.error, answer.body) } }
+}

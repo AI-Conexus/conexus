@@ -1,0 +1,41 @@
+{
+  "service": "https://www.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "rows": [
+      {
+        "keys": [
+          "2026-12-01",
+          "https://www.exemplo.test/produtos/"
+        ],
+        "clicks": 6,
+        "impressions": 90,
+        "ctr": 0.06666666666666667,
+        "position": 4.0
+      },
+      {
+        "keys": [
+          "2026-12-01",
+          "https://www.exemplo.test/pedido?email=ana%40exemplo.test"
+        ],
+        "clicks": 2,
+        "impressions": 30,
+        "ctr": 0.06666666666666667,
+        "position": 7.0
+      },
+      {
+        "keys": [
+          "2026-12-01",
+          "https://www.exemplo.test/pedido?email=bia%40exemplo.test"
+        ],
+        "clicks": 1,
+        "impressions": 20,
+        "ctr": 0.05,
+        "position": 9.0
+      }
+    ],
+    "responseAggregationType": "byPage"
+  }
+}

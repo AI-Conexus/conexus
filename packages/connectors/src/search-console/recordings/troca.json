@@ -1,0 +1,13 @@
+{
+  "service": "https://oauth2.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "access_token": "inventado",
+    "refresh_token": "inventado",
+    "expires_in": 3599,
+    "scope": "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/webmasters.readonly",
+    "token_type": "Bearer"
+  }
+}

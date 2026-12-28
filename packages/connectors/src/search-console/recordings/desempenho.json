@@ -1,0 +1,38 @@
+{
+  "service": "https://www.googleapis.com",
+  "recordedAt": "2026-12-28",
+  "writtenFrom": "documentation",
+  "status": 200,
+  "body": {
+    "rows": [
+      {
+        "keys": [
+          "2026-12-01"
+        ],
+        "clicks": 12,
+        "impressions": 300,
+        "ctr": 0.04,
+        "position": 8.5
+      },
+      {
+        "keys": [
+          "2026-12-02"
+        ],
+        "clicks": 7,
+        "impressions": 210,
+        "ctr": 0.03333333333333333,
+        "position": 9.25
+      },
+      {
+        "keys": [
+          "2026-12-03"
+        ],
+        "clicks": 1,
+        "impressions": 3,
+        "ctr": 0.3333333333333333,
+        "position": 3.0
+      }
+    ],
+    "responseAggregationType": "byProperty"
+  }
+}

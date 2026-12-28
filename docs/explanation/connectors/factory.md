@@ -125,7 +125,7 @@ body into a recording of invented values is not built: a person still does it, o
 ## Where it lives
 
 The tools are in [`packages/connectors/scripts/`](../../../packages/connectors/scripts/). The check
-reads `facts.json` from a connector's folder, or from `--facts`; only `google-drive` has one.
+reads `facts.json` from a connector's folder, or from `--facts`; a connector built before the factory may have none.
 
 ## What exists today
 

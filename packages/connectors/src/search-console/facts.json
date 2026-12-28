@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "origins": [
+    "https://www.googleapis.com",
+    "https://accounts.google.com",
+    "https://oauth2.googleapis.com"
+  ],
+  "routes": {
+    "GET /webmasters/v3/sites": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/sites/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "HTTP request GET https://www.googleapis.com/webmasters/v3/sites",
+        "sha256": "1146a3c9fd7470816293d21fdd2b7a521445de0432394df9539f9801bc4a87dc"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": "siteEntry"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/sites/list?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "siteEntry[] list Contains permission level information about a Search Console site.",
+        "sha256": "c1b42f3f6d06a13f06cab2db7133146649ccbac82a65ff97f324b42a3ab73b45"
+      }
+    ],
+    "POST /webmasters/v3/sites/{siteUrl}/searchAnalytics/query": [
+      {
+        "says": {
+          "about": "route"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "HTTP request POST https://www.googleapis.com/webmasters/v3/sites/",
+        "sha256": "8476ed88cef68d5a8b34e70ba9a3fa65bba0b2c296e560e0bbcdfb519e2bd4f1"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "siteUrl",
+          "in": "path",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "Path parameters siteUrl string The URL of the property as defined in Search Console.",
+        "sha256": "e7c009bf76a7e6224cbbd9feea78dec43cb05920e2bdc546cab816da532d9178"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "startDate",
+          "in": "body",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "startDate string [ Required ] Start date of the requested date range",
+        "sha256": "456404281a331835d38cc6ce8f7c030507b95115e3572cc502eb20f5d261c13c"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "endDate",
+          "in": "body",
+          "required": true
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "endDate string [ Required ] End date of the requested date range",
+        "sha256": "4ef7aeba7bbf4eb2f12e4dbf1ade7670b62510dff59d3a883f99283daa62ae1d"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "dimensions",
+          "in": "body",
+          "required": false
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "dimensions[] list [ Optional ] Zero or more dimensions to group results by.",
+        "sha256": "0c541ecd5241b83458cfd8e9df65dfb70eb57f41c2d3fd9536a1eb7e13b35adb"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "type",
+          "in": "body",
+          "required": false,
+          "default": "web",
+          "values": [
+            "discover",
+            "googleNews",
+            "news",
+            "image",
+            "video",
+            "web"
+          ]
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "type string [ Optional ] Filter results to the following type: \" discover \": Discover results \" googleNews \": Results from news.google.com and the Google News app on Android and iOS. Doesn't include results from the \"News\" tab in Google Search. \" news \": Search results from the \"News\" tab in Google Search. \" image \": Search results from the \"Image\" tab in Google Search. \" video \": Video search results \" web \": [ Default ]",
+        "sha256": "384a72dd476bd26ce21e7ea2440120480e5a3f01d0e6aad816803f7f0065550f"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "scope",
+          "in": "body",
+          "required": false,
+          "default": "overall",
+          "values": [
+            "overall",
+            "generativeAi"
+          ]
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "scope string [ Optional ] Specifies the performance scope of the returned data for the requested type . Acceptable values are: \" overall \": [ Default ] Overall performance, including results from generative AI features. \" generativeAi \"",
+        "sha256": "deca1d15050bf2c428acbb1174e6c90c9e97bbdfa16f1bdd97de8d2aa404852d"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "aggregationType",
+          "in": "body",
+          "required": false,
+          "default": "auto"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "aggregationType string [ Optional ] How data is aggregated. If aggregated by property, all data for the same property is aggregated; if aggregated by page, all data is aggregated by canonical URI. If you filter or group by page, choose auto",
+        "sha256": "9d6721a7e9b5d0394dc32b7a1796e86fc8fe786b96c2ec60d22726a1f0a046ad"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "rowLimit",
+          "in": "body",
+          "required": false,
+          "pages": true,
+          "default": 1000,
+          "min": 1,
+          "max": 25000
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "rowLimit integer [ Optional; Valid range is 1–25,000; Default is 1,000 ]",
+        "sha256": "d3dd04f522d01a84c54785c224710e14d93197586fdd2d1bb750ee74032defb5"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "startRow",
+          "in": "body",
+          "required": false,
+          "pages": true,
+          "default": 0
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "startRow integer [ Optional; Default is 0 ] Zero-based index of the first row in the response.",
+        "sha256": "7929637f6d9434d1d99596f6ec2e9f4dbd98795d190be28f0e087a10d79bace2"
+      },
+      {
+        "says": {
+          "about": "parameter",
+          "name": "dataState",
+          "in": "body",
+          "required": false,
+          "default": "final"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "dataState string [ Optional ] If \"all\" (case-insensitive), data will include fresh data . If \"final\" (case-insensitive) or if this parameter is omitted",
+        "sha256": "2a6feeee95c9d4b9576cbc9514ff8004812f609e9b1b842e2da744f949641fc3"
+      },
+      {
+        "says": {
+          "about": "rows",
+          "field": "rows"
+        },
+        "by": "agent",
+        "address": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query?hl=en",
+        "date": "2026-12-28",
+        "excerpt": "rows[] list A list of rows grouped by the key values in the order given in the query.",
+        "sha256": "01b8c2acd2b3009b1999837dc2a4d6e00f566a4c9194cc2365eb79e8ab8eaa42"
+      }
+    ]
+  },
+  "answers": []
+}

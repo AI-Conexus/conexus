@@ -9,7 +9,7 @@ import type {
 } from '@conexus/connector-sdk'
 import { defineOperation, defineTables, SourceTable } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { read } from './answer.ts'
+import { googleRead as read } from '../google.ts'
 import { linhas } from './operations/linhas.ts'
 import { Files, filesRequest } from './operations/planilhas.ts'
 import {

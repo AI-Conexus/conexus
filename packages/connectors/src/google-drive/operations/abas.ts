@@ -1,6 +1,6 @@
 import { defineOperation, Rows } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { read } from '../answer.ts'
+import { googleRead as read } from '../../google.ts'
 import { gridTabs, SpreadsheetId, Tabs, tabsRequest } from '../sheet.ts'
 import { planilhas } from './planilhas.ts'
 

@@ -250,6 +250,7 @@ const DELETES = {
   gmail: [],
   // Its tables are each account's own: none is declared.
   'google-drive': [],
+  'search-console': [],
   hubspot: [['negocios', 'FULL', 'WHOLE_READ']],
   'google-agenda': [['eventos', 'CHANGED', 'MARKED status']],
 }
