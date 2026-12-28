@@ -2,12 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { AccountOf, ConnectorId, GrantAnswered } from '@conexus/connectors'
 import { authorizeUrl } from '@conexus/connectors'
 import type { Connection, SignInCompleted } from '@conexus/contracts'
-import {
-  ConnectionId,
-  ConnectionName,
-  ConnectionSignInId,
-  REDIRECT_PATH,
-} from '@conexus/contracts'
+import { ConnectionId, ConnectionName, ConnectionSignInId, REDIRECT_PATH } from '@conexus/contracts'
 import { and, eq, lte, sql } from 'drizzle-orm'
 import { Credential, open, seal } from '../../infra/crypto/seal.ts'
 import { Secret } from '../../infra/crypto/secret.ts'
